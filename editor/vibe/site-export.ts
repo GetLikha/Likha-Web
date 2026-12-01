@@ -5,7 +5,15 @@ export function renderPage(editor: Editor, index: number, projectName: string): 
   const page = editor.Pages.getAll()[index]
   if (!page) throw new Error('Page not found.')
   const component = page.getMainComponent()
-  return htmlDocument(String(page.get('seoTitle') || page.getName() || projectName), editor.getHtml({ component }), editor.getCss({ component }) || '')
+  return htmlDocument(
+    String(page.get('seoTitle') || page.getName() || projectName),
+    editor.getHtml({ component }),
+    editor.getCss({ component }) || '',
+    {
+      description: typeof page.get('seoDescription') === 'string' ? String(page.get('seoDescription')) : undefined,
+      noindex: Boolean(page.get('seoNoindex')),
+    },
+  )
 }
 export async function buildSiteArchive(editor: Editor, projectName: string): Promise<Uint8Array> {
   const project = editor.getProjectData()
@@ -25,8 +33,8 @@ export async function buildSiteArchive(editor: Editor, projectName: string): Pro
     return path
   })
   editor.Pages.getAll().forEach((page, index) => {
-    const filename = pageFilename(page.getId(), index)
-    if (files[filename]) throw new Error('Two page filenames collide. Change the duplicate page ID before exporting.')
+    const filename = pageFilename(page.getId(), index, typeof page.get('slug') === 'string' ? String(page.get('slug')) : undefined, Boolean(page.get('is404')))
+    if (files[filename]) throw new Error('Two page filenames collide. Change the duplicate page slug or ID before exporting.')
     files[filename] = strToU8(extractAssets(renderPage(editor, index, projectName)))
   })
   files['_headers'] = strToU8('/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src \'self\'; script-src \'none\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: https:; media-src \'self\' https:; font-src \'self\' data: https:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'self\' https:; frame-ancestors \'self\'\n')

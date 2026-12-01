@@ -71,11 +71,28 @@ export function parseProject(text: string): ProjectFile {
 export function serializeProject(name: string, data: ProjectData): string {
   return JSON.stringify({ format: 'silex-vibe', version: 1, name, data } satisfies ProjectFile, null, 2)
 }
-export function pageFilename(id: string, index: number): string {
-  return index === 0 ? 'index.html' : `${id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80) || `page-${index}`}.html`
+export function pageFilename(id: string, index: number, slug?: string, is404?: boolean): string {
+  if (index === 0) return 'index.html'
+  if (is404) return '404.html'
+  const base = (slug?.trim() || id).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80) || `page-${index}`
+  return `${base}.html`
 }
-export function htmlDocument(title: string, html: string, css: string): string {
-  const escaped = title.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
+export interface PageMeta {
+  description?: string
+  noindex?: boolean
+}
+function escapeHtmlAttr(value: string): string {
+  return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
+}
+export function htmlDocument(title: string, html: string, css: string, meta?: PageMeta): string {
+  const escaped = escapeHtmlAttr(title)
+  const desc = meta?.description?.trim()
+  const metaTags = [
+    desc ? `<meta name="description" content="${escapeHtmlAttr(desc)}">` : '',
+    `<meta property="og:title" content="${escaped}">`,
+    desc ? `<meta property="og:description" content="${escapeHtmlAttr(desc)}">` : '',
+    meta?.noindex ? '<meta name="robots" content="noindex,nofollow">' : '',
+  ].filter(Boolean).join('')
   // Escaping the closing style delimiter prevents CSS from breaking out into HTML.
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escaped}</title><style>${css.replace(/<\/style/gi, '<\\/style')}</style></head>${html}</html>`
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escaped}</title>${metaTags}<style>${css.replace(/<\/style/gi, '<\\/style')}</style></head>${html}</html>`
 }

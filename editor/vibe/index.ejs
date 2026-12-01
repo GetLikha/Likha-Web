@@ -24,7 +24,7 @@
 <div class="devicebar">
   <button id="toggle-left" aria-expanded="true" aria-controls="left-panel"><span data-icon="layers"></span><span>Panels</span></button>
   <label class="current-page-control">Page <select id="current-page" aria-label="Current page"></select></label>
-  <label>Viewport <select id="device"><option value="Desktop">Desktop · 1280</option><option value="Tablet">Tablet · 768</option><option value="Mobile">Mobile · 390</option><option value="Reflow">Reflow · 320</option></select></label>
+  <label>Viewport <select id="device"><option value="Desktop">Desktop · 1280</option><option value="Tablet">Tablet · 768</option><option value="Mobile">Mobile · 390</option><option value="Reflow">Reflow · 320</option></select><button id="manage-breakpoints" type="button" title="Add or manage custom breakpoints" aria-label="Manage custom breakpoints"><span data-icon="add"></span></button></label>
   <label class="zoom-control">Zoom <select id="zoom"><option value="fit">Fit</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option></select></label>
   <label class="mode-control">Controls <select id="mode"><option value="guided">Guided</option><option value="advanced">Advanced</option></select></label>
   <span class="device-note">Base styles apply at every size. Smaller breakpoints add overrides.</span>
@@ -52,7 +52,7 @@
     <section data-pane="pages" hidden><div class="panel-heading"><h2>Pages</h2><p>The first page is exported as index.html.</p><button id="add-page">Add page</button></div><div id="pages-list"></div></section>
     <section data-pane="layers" hidden><div class="panel-heading"><h2>Layers</h2><p>Drag to reorder or nest. Select a layer to edit its properties.</p></div><label class="search-label"><span class="sr-only">Search layers</span><input id="layer-search" type="search" placeholder="Find an element"></label><div id="layer-results" hidden></div><div id="layers"></div></section>
     <section data-pane="components" hidden><div class="panel-heading"><h2>Components</h2><p>Linked instances share design changes.</p><button id="create-component">Create from selection</button></div><div id="components-list"></div></section>
-    <section data-pane="assets" hidden><div class="panel-heading"><h2>Images</h2><p>Images stay inside your project. PNG, JPEG, WebP or GIF, up to 1 MiB each.</p><label class="file-label">Add images<input id="asset-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple></label></div><div id="assets-list"></div></section>
+    <section data-pane="assets" hidden><div class="panel-heading"><h2>Images</h2><p>Images stay inside your project. PNG, JPEG, WebP or GIF, up to 1 MiB each.</p><label class="file-label">Add images<input id="asset-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple></label><button id="asset-url" type="button">Add HTTPS image URL</button></div><div id="assets-list"></div></section>
     <section data-pane="cms" hidden><div class="panel-heading"><h2>Content collections</h2><p>Write once, use across your site. Drafts stay out of generated website pages.</p><button id="add-collection">New collection</button></div><div id="cms-panel"></div></section>
     <section data-pane="site" hidden><div class="panel-heading"><h2>Shared site layout</h2><p>Your header and footer are linked across every page. Edit one instance to update all pages.</p><div class="site-actions"><button id="edit-header">Edit site header</button><button id="edit-footer">Edit site footer</button><button id="sync-layout">Add layout to every page</button></div><p>Navigation links use the filenames in Pages. CMS lists link to their generated detail pages automatically.</p><a class="editor-home-link" href="/">Silex Vibe home</a></div></section>
     <footer class="panel-footnote">Your work stays in this browser.<br>Export a project file for a separate backup.</footer>
@@ -79,7 +79,7 @@
       <section id="settings-pane" role="tabpanel" aria-labelledby="settings-tab" data-inspector-pane="settings" hidden>
         <div class="settings-section-title">Element attributes</div><div id="traits"></div>
         <div class="settings-section-title">Arrange element</div>
-        <div class="selection-actions"><button id="duplicate"><span data-icon="copy"></span>Duplicate</button><button id="delete"><span data-icon="trash"></span>Delete</button><button id="move-up" aria-label="Move selected element before previous sibling"><span data-icon="up"></span>Move up</button><button id="move-down" aria-label="Move selected element after next sibling"><span data-icon="down"></span>Move down</button></div>
+        <div class="selection-actions"><button id="duplicate"><span data-icon="copy"></span>Duplicate</button><button id="wrap-container"><span data-icon="square"></span>Wrap</button><button id="delete"><span data-icon="trash"></span>Delete</button><button id="move-up" aria-label="Move selected element before previous sibling"><span data-icon="up"></span>Move up</button><button id="move-down" aria-label="Move selected element after next sibling"><span data-icon="down"></span>Move down</button></div>
       </section>
     </div>
   </aside>

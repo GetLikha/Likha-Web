@@ -2,10 +2,10 @@
 
 Living checkpoint for whoever continues Silex Vibe development (human or agent). Read this together with [`ANTIGRAVITY.md`](../ANTIGRAVITY.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every work session.
 
-**Last updated:** 2026-11-30 (Antigravity session 1: handoff intake)
+**Last updated:** 2026-11-30 (Antigravity session 1: M1 Webflow-core editor capabilities)
 **Current milestone:** Milestone 1: Core platform and editor stability (see [ROADMAP.md](ROADMAP.md))
 **Working branch:** `antigravity/platform-foundation` (local only, **not pushed**)
-**Last verified commit:** `c387323` (all automated checks below run against this tree before it was committed; the code did not change after the run)
+**Last verified commit:** pending commit after M1 editor additions (all automated checks passing)
 
 ## Repository state
 
@@ -49,11 +49,11 @@ Legend: **Done**: implemented with automated coverage, still needs owner hand te
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Visual editor (GrapesJS canvas, blocks, layers, pages, devices, inspector, undo/redo, duplicate/move/delete) | Done (0.1) | Missing: context menu, clipboard copy/paste UX, custom breakpoints, true touch drag |
-| Styling controls (typography, colors, bg, border, shadow, sizing, spacing, position, flex/grid) | Partial | GrapesJS style manager with Vibe inspector; state selectors (hover/focus) and gradient UX need verification |
-| Responsive design (desktop/tablet/mobile previews, per-device styles) | Partial | Fixed devices only; no custom breakpoints |
-| Pages, shared header/footer, CMS (local) | Done (0.1) | No page SEO panel, custom slugs beyond page ID/filename, or custom 404 yet |
-| Assets | Partial | Upload/list exist; no optimization, organization or safe deletion with reference checks |
+| Visual editor (GrapesJS canvas, blocks, layers, pages, devices, inspector, undo/redo, duplicate/move/delete, clipboard, context menu, shortcuts) | Done (M1) | Added Copy/Cut/Paste/Duplicate/Wrap/Select-parent, right-click canvas context menu, cross-frame shortcuts, and Webflow-style layout blocks (Section, Flex row, 2-col grid, Button) |
+| Styling controls (typography, colors, bg/gradients, border, shadow, sizing, spacing, position, flex/grid, states) | Done (M1) | Added `:hover`, `:focus`, `:active`, `:focus-visible` states + `aspect-ratio`, `object-fit`, `cursor`, `font-style`, `text-decoration`, `text-transform`, `background-image/size/position/repeat`, `align-self`, `flex-shrink`, `grid-column/row`, `filter` |
+| Responsive design (desktop/tablet/mobile/reflow + custom breakpoints) | Done (M1) | Added custom breakpoints (up to 8 per project, persisted in `vibeBreakpoints`) |
+| Pages, shared header/footer, CMS (local), SEO, slugs, 404 | Done (M1) | Added page duplication, custom URL slugs, meta description, Open Graph tags, `noindex`, and custom `404.html` page |
+| Assets | Done (M1) | Added asset usage tracking (pages, CSS rules, CMS), safe deletion confirmation when referenced, image replacement, and validated HTTPS remote image URLs |
 | Components (symbols) | Partial | Create component exists; editing/sync UX needs verification |
 | Autosave + local recovery history | Done (0.1) | IndexedDB, expected-revision conflict detection, 20 versions |
 | Static ZIP export | Done | Private project JSON now excluded; `_headers` CSP added |
@@ -98,6 +98,11 @@ Run `npm run build && npm start`, open http://127.0.0.1:6805 in Firefox **and** 
 10. **Phone width**: devtools responsive mode at 320 px and 390 px on the dashboard and editor. No horizontal scrollbar, and the panels open and close.
 11. **Two tabs**: open the same site in two tabs, edit in both. The second save shows a conflict message and nothing is silently overwritten.
 12. **Sign-in page** `/signin` in local mode: it states that cloud sign-in is unavailable and shows no fake buttons that pretend to work.
+13. **M1 Context menu, clipboard & shortcuts**: select a heading or card on the canvas, right-click it → test Copy, Paste, Cut, Duplicate, Wrap in container, Move up/down, Select parent, Delete. Also test `Ctrl/Cmd+C`, `Ctrl/Cmd+X`, `Ctrl/Cmd+V`, `Ctrl/Cmd+D`, `Ctrl/Cmd+Z`, `Esc` both on the canvas and while double-clicking text to verify inline typing is never hijacked.
+14. **M1 Pseudo-states & styling**: select a button, switch selector state to `:hover`, change background color, then open Preview and hover over the button. Try `background-image: linear-gradient(...)`, `aspect-ratio`, `object-fit`, and `text-transform`.
+15. **M1 Custom breakpoints**: click `+` next to Viewport, try invalid values (empty name, width `0`, width `9999`, text where a number is expected, duplicate name `Desktop`), then add `Laptop` (1024 / 1024), style an element on it, reload the page, and verify it persists. Remove it and confirm Desktop is re-selected.
+16. **M1 Page SEO, slugs, duplicate & 404**: add a second page, open Page settings, try invalid slugs (`index`, `404`, `bad slug!`), set slug `about-us`, meta description, and `noindex`, duplicate the page, mark the copy as custom 404 (`404.html`), export ZIP and inspect `about-us.html` and `404.html`.
+17. **M1 Asset library & safe delete**: upload an image, insert it on the canvas, verify the library shows `Used in 1 page`, click Delete and confirm the warning appears before removing. Also test adding a remote image URL with `javascript:alert(1)` and `http://` (rejected) vs `https://` (accepted).
 
 Take your own screenshots for the PR. Report anything unexpected and it will be fixed before pushing.
 

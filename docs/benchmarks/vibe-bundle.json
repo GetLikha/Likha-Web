@@ -25,8 +25,8 @@
     },
     "dashboard.html": {
       "htmlBytes": 3946,
-      "initialJavaScriptBytes": 72688,
-      "initialAssetBytes": 87258,
+      "initialJavaScriptBytes": 73027,
+      "initialAssetBytes": 87597,
       "files": [
         {
           "path": "css/dashboard.46cd4488.css",
@@ -44,9 +44,9 @@
           "gzipBytes": 12129
         },
         {
-          "path": "js/62.af9ee863.js",
-          "bytes": 15129,
-          "gzipBytes": 5578
+          "path": "js/62.a0094e88.js",
+          "bytes": 15468,
+          "gzipBytes": 5689
         },
         {
           "path": "js/dashboard.53ea49a5.js",
@@ -56,14 +56,14 @@
       ]
     },
     "editor.html": {
-      "htmlBytes": 11257,
-      "initialJavaScriptBytes": 1299729,
-      "initialAssetBytes": 1383197,
+      "htmlBytes": 11545,
+      "initialJavaScriptBytes": 1319657,
+      "initialAssetBytes": 1405076,
       "files": [
         {
-          "path": "css/main.65d5b99e.css",
-          "bytes": 83468,
-          "gzipBytes": 17051
+          "path": "css/main.32573901.css",
+          "bytes": 85419,
+          "gzipBytes": 17387
         },
         {
           "path": "js/runtime.94116d6a.js",
@@ -86,14 +86,14 @@
           "gzipBytes": 7946
         },
         {
-          "path": "js/62.af9ee863.js",
-          "bytes": 15129,
-          "gzipBytes": 5578
+          "path": "js/62.a0094e88.js",
+          "bytes": 15468,
+          "gzipBytes": 5689
         },
         {
-          "path": "js/main.e9b9f456.js",
-          "bytes": 92733,
-          "gzipBytes": 27483
+          "path": "js/main.d1ac6e02.js",
+          "bytes": 112322,
+          "gzipBytes": 33579
         }
       ]
     }

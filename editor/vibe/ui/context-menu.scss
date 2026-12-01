@@ -1,0 +1,49 @@
+/* Context menu for canvas and layer element actions. */
+.vibe-context-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 204px;
+  padding: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vibe-context-menu[hidden] { display: none; }
+.vibe-context-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.vibe-context-item:hover:not(:disabled),
+.vibe-context-item:focus-visible:not(:disabled) {
+  background: var(--raised);
+  outline: none;
+}
+.vibe-context-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.vibe-context-item.danger:not(:disabled) {
+  color: var(--danger, #b32840);
+}
+.vibe-context-item kbd {
+  font-family: inherit;
+  font-size: 10px;
+  color: var(--muted);
+}

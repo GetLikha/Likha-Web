@@ -2,10 +2,15 @@
 import './styles.scss'
 import './ui/workspace.scss'
 import './ui/command-palette.scss'
+import './ui/context-menu.scss'
 import { applyTheme, setTheme } from './ui/theme'
 import { iconMarkup, installIcons, IconName } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
 import { Command, createCommandPalette } from './ui/command-palette'
+import { attachContextMenuAndShortcuts, wrapInContainer } from './ui/context-menu'
+import { BUILTIN_DEVICES, BreakpointManager, renderDeviceSelect } from './breakpoints'
+import { duplicatePage, resolvePageFilename, updatePageSettings } from './page-settings'
+import { addRemoteImageAsset, findAssetUsage, formatAssetUsageSummary } from './asset-manager'
 import grapesjs, { Component, Editor, ProjectData } from 'grapesjs'
 import basicBlocks from 'grapesjs-blocks-basic'
 import forms from 'grapesjs-plugin-forms'
@@ -20,12 +25,13 @@ import { ensureSharedLayout, selectShared, syncSharedLayout } from './shared-lay
 import { baseCss, initialProject, sections, createTemplate, isTemplateId, templateCatalog } from './templates'
 import { ProjectRecord, ProjectRepository } from './project-store'
 import { currentAccount, openRepository } from './platform-client'
-import { MAX_PROJECT_BYTES, pageFilename, parseProject, safeUrl, serializeProject, validateProject } from './project-format'
+import { MAX_PROJECT_BYTES, parseProject, safeUrl, serializeProject, validateProject } from './project-format'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 let store: ProjectRepository
 let editor: Editor
 let cms: LocalCms
+let breakpoints: BreakpointManager
 let selectedCollectionId: string | undefined
 let current: ProjectRecord
 let generation = 0
@@ -165,6 +171,7 @@ async function openProject(project: ProjectRecord) {
     editor.UndoManager.clear()
     editor.clearDirtyCount()
     status(store.savedLabel)
+    renderDeviceSelect($<HTMLSelectElement>('device'), editor)
     renderPages(); renderComponents(); renderAssets(); renderCms(); updateSelection()
     modal.close()
     document.title = `${project.name} · Silex Vibe`
@@ -225,22 +232,61 @@ function renderPages() {
     const title = button(page.getName() || 'Untitled page', () => { editor.Pages.select(page); closeMobilePanels() })
     title.className = 'item-title'
     title.setAttribute('aria-pressed', String(page === editor.Pages.getSelected()))
-    title.append(element('small', `${page.get('vibeCmsEntryId') ? 'CMS · ' : ''}${pageFilename(page.getId(), index)}`))
+    title.append(element('small', `${page.get('vibeCmsEntryId') ? 'CMS · ' : ''}${resolvePageFilename(page, index)}`))
     row.append(title, button('Edit', () => {
       const body = openDialog('Page settings')
       if (page.get('vibeCmsEntryId')) {
         body.append(element('p', 'This page is generated from a CMS entry. Edit the source entry to change its title, content, or draft status.'), button('Edit CMS entry', () => editCmsEntry(String(page.get('vibeCmsCollectionId')), String(page.get('vibeCmsEntryId')))))
         return
       }
+      const isFirst = index === 0
       const nameField = field('Page name', page.getName())
-      const seoField = field('Search title', String(page.get('seoTitle') || page.getName()))
-      body.append(nameField.wrapper, seoField.wrapper, button('Save settings', () => {
-        if (!nameField.input.value.trim()) throw new Error('Enter a page name.')
-        page.set({ name: nameField.input.value.trim(), seoTitle: seoField.input.value.trim() })
-        changed(); renderPages(); modal.close()
-      }, true))
-      if (page.get('vibeCmsEntryId')) body.append(element('p', 'This detail page is generated from a CMS entry. Edit its content or return it to draft in the CMS panel.'))
-      if (editor.Pages.getAll().length > 1 && !page.get('vibeCmsEntryId')) body.append(button('Delete page', () => confirmAction('Delete page?', 'This removes the page from the project. Earlier saved revisions are available in History.', () => { editor.Pages.remove(page); changed(); renderPages() })))
+      const slugField = field('URL slug (optional, e.g. about-us)', String(page.get('slug') || ''))
+      slugField.input.maxLength = 64
+      slugField.input.disabled = isFirst
+      const seoField = field('Search title (SEO)', String(page.get('seoTitle') || page.getName()))
+      const descLabel = element('label', 'Meta description (SEO)')
+      const descInput = element('textarea')
+      descInput.rows = 3; descInput.maxLength = 320; descInput.value = String(page.get('seoDescription') || '')
+      descLabel.append(descInput)
+      const noindexLabel = element('label', undefined, 'dialog-checkbox')
+      const noindexInput = element('input'); noindexInput.type = 'checkbox'; noindexInput.checked = Boolean(page.get('seoNoindex'))
+      noindexLabel.append(noindexInput, document.createTextNode('Hide from search engines (noindex)'))
+      const notFoundLabel = element('label', undefined, 'dialog-checkbox')
+      const notFoundInput = element('input'); notFoundInput.type = 'checkbox'; notFoundInput.checked = Boolean(page.get('is404'))
+      notFoundLabel.append(notFoundInput, document.createTextNode('Use as custom 404 page (exports as 404.html)'))
+      notFoundLabel.hidden = isFirst
+      notFoundInput.onchange = () => { slugField.input.disabled = isFirst || notFoundInput.checked }
+      slugField.input.disabled = isFirst || notFoundInput.checked
+      body.append(
+        nameField.wrapper,
+        slugField.wrapper,
+        ...(isFirst ? [element('p', 'The first page always exports as index.html.')] : []),
+        seoField.wrapper,
+        descLabel,
+        noindexLabel,
+        notFoundLabel,
+        button('Save settings', () => {
+          updatePageSettings(editor, page, {
+            name: nameField.input.value,
+            slug: slugField.input.value,
+            seoTitle: seoField.input.value,
+            seoDescription: descInput.value,
+            seoNoindex: noindexInput.checked,
+            is404: notFoundInput.checked,
+          })
+          changed(); renderPages(); modal.close()
+        }, true),
+      )
+      const extraActions = element('div', undefined, 'dialog-actions')
+      extraActions.append(button('Duplicate page', () => {
+        const copy = duplicatePage(editor, page)
+        syncSharedLayout(editor); editor.Pages.select(copy); changed(); renderPages(); modal.close()
+      }))
+      if (editor.Pages.getAll().length > 1) {
+        extraActions.append(button('Delete page', () => confirmAction('Delete page?', 'This removes the page from the project. Earlier saved revisions are available in History.', () => { editor.Pages.remove(page); changed(); renderPages() })))
+      }
+      body.append(extraActions)
     }))
     $('pages-list').append(row)
   })
@@ -262,18 +308,52 @@ function renderComponents() {
   })
 }
 function renderAssets() {
-  $('assets-list').replaceChildren()
-  editor.Assets.getAll().forEach(asset => {
-    const btn = button('Insert image', () => {
-      const selected = editor.getSelected()
-      if (selected?.is('image')) selected.set('src', asset.getSrc())
-      else insert({ type: 'image', src: asset.getSrc(), attributes: { alt: 'Describe this image' } })
-      closeMobilePanels()
-    })
-    btn.className = 'asset-row'
-    const img = element('img'); img.src = asset.getSrc(); img.alt = ''
-    btn.prepend(img)
-    $('assets-list').append(btn)
+  const list = $('assets-list')
+  list.replaceChildren()
+  const assets = editor.Assets.getAll()
+  if (!assets.length) {
+    list.append(element('p', 'No images in this project yet. Upload files or add an HTTPS image URL.', 'panel-heading'))
+    return
+  }
+  assets.forEach((asset, index) => {
+    const src = asset.getSrc()
+    const name = String(asset.get('name') || `Image ${index + 1}`)
+    const usage = findAssetUsage(editor, src)
+    const card = element('div', undefined, 'asset-card')
+    const img = element('img'); img.src = src; img.alt = ''
+    const meta = element('div', undefined, 'asset-meta')
+    meta.append(element('strong', name), element('small', formatAssetUsageSummary(usage)))
+    const actions = element('div', undefined, 'asset-actions')
+    const selectedIsImage = Boolean(editor.getSelected()?.is('image'))
+    actions.append(
+      button(selectedIsImage ? 'Replace' : 'Insert', () => {
+        const selected = editor.getSelected()
+        if (selected?.is('image')) selected.set('src', src)
+        else insert({ type: 'image', src, attributes: { alt: name } })
+        changed()
+        renderAssets()
+        closeMobilePanels()
+      }),
+      button('Delete', () => {
+        const currentUsage = findAssetUsage(editor, src)
+        const removeNow = () => {
+          editor.Assets.remove(asset)
+          changed()
+          renderAssets()
+        }
+        if (currentUsage.count > 0) {
+          confirmAction(
+            'Image is in use',
+            `“${name}” is referenced in ${formatAssetUsageSummary(currentUsage).toLowerCase()}. Removing it from the library will not erase existing tags, but you may lose quick reuse. Remove it anyway?`,
+            removeNow,
+          )
+        } else {
+          removeNow()
+        }
+      }),
+    )
+    card.append(img, meta, actions)
+    list.append(card)
   })
 }
 function insert(content: string | Record<string, unknown>) {
@@ -313,10 +393,13 @@ function updateSelection() {
   $('inspector-empty').hidden = Boolean(selected)
   $('inspector-content').hidden = !selected
   const device = editor.Devices.getSelected()
-  $('inspector-breakpoint').textContent = parseFloat(device?.get('widthMedia') || '0') > 0 ? `Overrides ≤ ${device!.get('widthMedia')}` : 'Base styles'
+  const activeState = editor.Selectors.getState()
+  const baseLabel = parseFloat(device?.get('widthMedia') || '0') > 0 ? `Overrides ≤ ${device!.get('widthMedia')}` : 'Base styles'
+  $('inspector-breakpoint').textContent = activeState ? `${baseLabel} · :${activeState}` : baseLabel
   propertySearch?.refresh()
-  $('selection-help').textContent = editor.Pages.getSelected()?.get('vibeCmsEntryId') ? 'CMS detail page. Edit its content in CMS; the header and footer remain shared.' : selected ? 'Edit styles below. Double-click text on the canvas to write.' : 'Click the canvas or choose a layer.'
+  $('selection-help').textContent = editor.Pages.getSelected()?.get('vibeCmsEntryId') ? 'CMS detail page. Edit its content in CMS; the header and footer remain shared.' : selected ? 'Edit styles below. Right-click elements for quick actions. Double-click text to write.' : 'Click the canvas or choose a layer.'
   $<HTMLButtonElement>('duplicate').disabled = !editable || selected?.get('copyable') === false
+  $<HTMLButtonElement>('wrap-container').disabled = !editable || selected?.get('draggable') === false || selected?.get('removable') === false
   $<HTMLButtonElement>('delete').disabled = !editable || selected?.get('removable') === false
   ;['move-up', 'move-down'].forEach(id => $<HTMLButtonElement>(id).disabled = !editable || selected?.get('draggable') === false)
   $<HTMLButtonElement>('create-component').disabled = !editable || !!(selected && editor.Components.getSymbolInfo(selected).isSymbol)
@@ -369,7 +452,7 @@ function renderLayerSearch() {
 function pageOutput(index: number): string { return renderPage(editor, index, current.name) }
 function renderPreview(index: number) {
   const frame = preview.querySelector('iframe')!
-  const paths = editor.Pages.getAll().map((page, at) => pageFilename(page.getId(), at))
+  const paths = editor.Pages.getAll().map((page, at) => resolvePageFilename(page, at))
   const csp = `default-src 'none'; script-src ${location.origin}/vibe-preview.js; style-src 'unsafe-inline'; img-src data: https:; media-src https:; font-src https:; form-action 'none'; base-uri 'none'`
   const navigation = `<script src="${location.origin}/vibe-preview.js" data-token="${previewToken}" data-pages="${encodeURIComponent(JSON.stringify(paths))}" data-page="${paths[index]}"></script>`
   frame.srcdoc = pageOutput(index).replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`).replace('</body>', `${navigation}</body>`)
@@ -507,6 +590,50 @@ function bindCmsControls() {
   action($('sync-layout'), () => { ensureSharedLayout(editor); changed(); notify('Shared header and footer are present on every page.') })
 }
 
+function manageBreakpointsDialog() {
+  const body = openDialog('Custom breakpoints')
+  body.append(element('p', 'Built-in viewports (Desktop 1280, Tablet 768, Mobile 390, Reflow 320) are always available. Add up to 8 custom breakpoints for this project.'))
+  const existing = breakpoints.list()
+  if (existing.length) {
+    existing.forEach(bp => {
+      const row = element('div', undefined, 'breakpoint-row')
+      const info = element('div')
+      info.append(element('strong', bp.name), element('small', `Preview ${bp.width}px · ${bp.widthMedia > 0 ? `@media (max-width: ${bp.widthMedia}px)` : 'Base styles'}`))
+      row.append(info, button('Remove', () => {
+        breakpoints.remove(bp.id)
+        renderDeviceSelect($<HTMLSelectElement>('device'), editor)
+        changed()
+        fitCanvas()
+        updateSelection()
+        manageBreakpointsDialog()
+      }))
+      body.append(row)
+    })
+  }
+  const form = element('form')
+  const nameField = field('Breakpoint name (e.g. Laptop)', '')
+  nameField.input.maxLength = 32; nameField.input.required = true
+  const widthField = field('Preview width (240–2560 px)', '1024')
+  widthField.input.type = 'number'; widthField.input.min = '240'; widthField.input.max = '2560'; widthField.input.required = true
+  const mediaField = field('Media query max-width (0 for base styles, or 240–2560 px)', '1024')
+  mediaField.input.type = 'number'; mediaField.input.min = '0'; mediaField.input.max = '2560'; mediaField.input.required = true
+  const submit = element('button', 'Add breakpoint', 'primary'); submit.type = 'submit'
+  form.append(nameField.wrapper, widthField.wrapper, mediaField.wrapper, submit)
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      const created = breakpoints.add({ name: nameField.input.value, width: Number(widthField.input.value), widthMedia: Number(mediaField.input.value) })
+      editor.Devices.select(created.id)
+      renderDeviceSelect($<HTMLSelectElement>('device'), editor)
+      changed()
+      fitCanvas()
+      updateSelection()
+      modal.close()
+      notify(`Added breakpoint “${created.name}”.`)
+    } catch (error) { report(error) }
+  })
+  body.append(form)
+}
 function bindPalette() {
   const palette = createCommandPalette(() => {
     const commands: Command[] = [
@@ -519,6 +646,7 @@ function bindPalette() {
       { id: 'history', label: 'Version history', section: 'Actions', keywords: 'restore recovery revisions', run: historyDialog },
       { id: 'undo', label: 'Undo', section: 'Actions', disabled: () => !editor.UndoManager.hasUndo(), run: () => editor.UndoManager.undo() },
       { id: 'redo', label: 'Redo', section: 'Actions', disabled: () => !editor.UndoManager.hasRedo(), run: () => editor.UndoManager.redo() },
+      { id: 'breakpoints', label: 'Manage custom breakpoints', section: 'Responsive', keywords: 'device screen media query width', run: manageBreakpointsDialog },
       { id: 'add-page', label: 'Add a page', section: 'Pages', run: () => { showTab('pages'); $('add-page').click() } },
       { id: 'header', label: 'Edit shared header', section: 'Site', run: () => { showTab('site'); $('edit-header').click() } },
       { id: 'footer', label: 'Edit shared footer', section: 'Site', run: () => { showTab('site'); $('edit-footer').click() } },
@@ -561,7 +689,29 @@ function bindControls() {
   action($('redo'), () => editor.UndoManager.redo())
   action($('export'), exportSite)
   action($('duplicate'), () => editor.runCommand('tlb-clone'))
+  action($('wrap-container'), () => { if (wrapInContainer(editor)) changed() })
   action($('delete'), () => editor.runCommand('tlb-delete'))
+  action($('manage-breakpoints'), manageBreakpointsDialog)
+  action($('asset-url'), () => {
+    const body = openDialog('Add HTTPS image URL')
+    body.append(element('p', 'Remote images stay hosted on that third-party server. Visitors’ browsers will request them directly when your site is published.'))
+    const form = element('form')
+    const urlField = field('Image URL (https://…)', '')
+    urlField.input.type = 'url'; urlField.input.maxLength = 1000; urlField.input.required = true
+    const nameField = field('Label (optional)', '')
+    const submit = element('button', 'Add to library', 'primary'); submit.type = 'submit'
+    form.append(urlField.wrapper, nameField.wrapper, submit)
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      try {
+        addRemoteImageAsset(editor, urlField.input.value, nameField.input.value)
+        changed(); renderAssets(); modal.close()
+        notify('Remote image added to your asset library.')
+      } catch (error) { report(error) }
+    })
+    body.append(form)
+    urlField.input.focus()
+  })
   action($('move-up'), () => { const c = editor.getSelected(); if (c?.parent() && c.index() > 0) c.move(c.parent()!, { at: c.index() - 1 }) })
   action($('move-down'), () => { const c = editor.getSelected(); if (c?.parent() && c.index() < c.parent()!.components().length - 1) c.move(c.parent()!, { at: c.index() + 2 }) })
   action($('add-page'), () => askName('Add page', 'New page', name => {
@@ -589,7 +739,7 @@ function bindControls() {
   window.addEventListener('message', event => {
     const frame = preview.querySelector('iframe')!
     if (!preview.open || event.source !== frame.contentWindow || event.origin !== 'null' || !previewToken || event.data?.token !== previewToken || event.data?.type !== 'vibe:preview:navigate') return
-    const index = editor.Pages.getAll().findIndex((page, at) => pageFilename(page.getId(), at) === event.data.path)
+    const index = editor.Pages.getAll().findIndex((page, at) => resolvePageFilename(page, at) === event.data.path)
     if (index >= 0) renderPreview(index)
     else notify('External destinations open from your exported website. Preview stays inside this project.')
   })
@@ -604,7 +754,7 @@ function bindControls() {
       setTheme(theme)
     }), button('Keyboard shortcuts', () => {
       const content = openDialog('Keyboard shortcuts')
-      content.append(element('p', 'Ctrl / Cmd + K: search pages, tools and settings. Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z: redo. Ctrl / Cmd + C and V: copy and paste elements. Delete: remove selection. Double-click text: edit it. Escape: close a dialog. Resize panels using arrow keys on their dividers.'))
+      content.append(element('p', 'Ctrl / Cmd + K: search pages, tools and settings. Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z or Y: redo. Ctrl / Cmd + C, X, V: copy, cut and paste elements. Ctrl / Cmd + D: duplicate. Delete / Backspace: remove selection. Right-click canvas: element context menu. Escape: select parent or close dialog. Double-click text: edit inline. Arrow keys on panel dividers: resize panels.'))
     }))
     body.append(actions, element('p', `Silex Vibe by Asensado. Based on Silex by lexoyo and Silex Labs. Free software under AGPLv3. ${store.kind === 'cloud' ? 'You are using a private cloud workspace.' : 'You are using browser-local storage.'} Direct publishing connections and live collaboration are still in development.`))
     const source = element('a', 'Upstream source and credits')
@@ -707,19 +857,19 @@ async function start() {
     parser: { optionsHtml: { allowScripts: false, allowUnsafeAttr: false, allowUnsafeAttrValue: false } },
     canvas: { allowExternalDrop: false, frameContent: '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; style-src \'unsafe-inline\'; img-src data: https:; media-src https:; font-src https:; form-action \'none\'; base-uri \'none\'"></head><body></body></html>' },
     i18n: { locale: 'en', messages: { en: { styleManager: { sectors: { general: 'Layout', dimension: 'Size', typography: 'Typography', decorations: 'Appearance', flex: 'Flex & grid', position: 'Position & overflow', extra: 'Effects' } } } } },
-    deviceManager: { devices: [{ id: 'desktop', name: 'Desktop', width: '1280px', widthMedia: '0px' }, { id: 'tablet', name: 'Tablet', width: '768px', widthMedia: '991px' }, { id: 'mobile', name: 'Mobile', width: '390px', widthMedia: '767px' }, { id: 'reflow', name: 'Reflow', width: '320px', widthMedia: '375px' }] },
+    deviceManager: { devices: BUILTIN_DEVICES.map(d => ({ ...d })) },
     blockManager: { appendTo: '#blocks', appendOnClick: (block) => { insert(block.getContent() as string); closeMobilePanels() } },
     layerManager: { appendTo: '#layers' }, traitManager: { appendTo: '#traits' },
     // Mount selectors explicitly: the engine's shallow editor also inherits appendTo.
-    selectorManager: { appendTo: '' },
+    selectorManager: { appendTo: '', states: [{ name: 'hover', label: 'Hover' }, { name: 'focus', label: 'Focus' }, { name: 'active', label: 'Active' }, { name: 'focus-visible', label: 'Focus visible' }] },
     styleManager: { appendTo: '#styles', sectors: [
-      { id: 'general', name: 'Layout', open: true, properties: ['display', { property: 'gap', type: 'integer', units: ['px', 'rem', '%'] }] },
-      { id: 'dimension', name: 'Size & spacing', open: false, properties: ['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'margin', 'padding'] },
-      { id: 'typography', name: 'Typography', open: false, properties: ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'text-align', 'color'] },
-      { id: 'decorations', name: 'Appearance', open: false, properties: ['background-color', 'border', 'border-radius', 'box-shadow', 'opacity'] },
-      { id: 'flex', name: 'Flex & grid', open: false, properties: ['flex-direction', 'justify-content', 'align-items', 'flex-wrap', 'flex-grow', 'order', { property: 'grid-template-columns', type: 'base' }, { property: 'grid-template-rows', type: 'base' }] },
+      { id: 'general', name: 'Layout', open: true, properties: ['display', { property: 'gap', type: 'integer', units: ['px', 'rem', '%'] }, { property: 'cursor', type: 'select', defaults: 'auto', options: [{ id: 'auto', label: 'Auto' }, { id: 'pointer', label: 'Pointer' }, { id: 'default', label: 'Default' }, { id: 'text', label: 'Text' }, { id: 'not-allowed', label: 'Not allowed' }] }] },
+      { id: 'dimension', name: 'Size & spacing', open: false, properties: ['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', { property: 'aspect-ratio', type: 'base' }, { property: 'object-fit', type: 'select', defaults: 'fill', options: [{ id: 'fill', label: 'Fill' }, { id: 'cover', label: 'Cover' }, { id: 'contain', label: 'Contain' }, { id: 'none', label: 'None' }] }, 'margin', 'padding'] },
+      { id: 'typography', name: 'Typography', open: false, properties: ['font-family', 'font-size', 'font-weight', { property: 'font-style', type: 'select', defaults: 'normal', options: [{ id: 'normal', label: 'Normal' }, { id: 'italic', label: 'Italic' }] }, 'line-height', 'letter-spacing', 'text-align', { property: 'text-decoration', type: 'select', defaults: 'none', options: [{ id: 'none', label: 'None' }, { id: 'underline', label: 'Underline' }, { id: 'line-through', label: 'Strikethrough' }] }, { property: 'text-transform', type: 'select', defaults: 'none', options: [{ id: 'none', label: 'None' }, { id: 'uppercase', label: 'Uppercase' }, { id: 'lowercase', label: 'Lowercase' }, { id: 'capitalize', label: 'Capitalize' }] }, 'color'] },
+      { id: 'decorations', name: 'Appearance', open: false, properties: ['background-color', { property: 'background-image', type: 'base' }, { property: 'background-size', type: 'select', defaults: 'auto', options: [{ id: 'auto', label: 'Auto' }, { id: 'cover', label: 'Cover' }, { id: 'contain', label: 'Contain' }] }, { property: 'background-position', type: 'base' }, { property: 'background-repeat', type: 'select', defaults: 'repeat', options: [{ id: 'repeat', label: 'Repeat' }, { id: 'no-repeat', label: 'No repeat' }, { id: 'repeat-x', label: 'Repeat X' }, { id: 'repeat-y', label: 'Repeat Y' }] }, 'border', 'border-radius', 'box-shadow', 'opacity'] },
+      { id: 'flex', name: 'Flex & grid', open: false, properties: ['flex-direction', 'justify-content', 'align-items', { property: 'align-self', type: 'select', defaults: 'auto', options: [{ id: 'auto', label: 'Auto' }, { id: 'flex-start', label: 'Start' }, { id: 'center', label: 'Center' }, { id: 'flex-end', label: 'End' }, { id: 'stretch', label: 'Stretch' }] }, 'flex-wrap', 'flex-grow', { property: 'flex-shrink', type: 'number', defaults: '1', min: 0 }, 'order', { property: 'grid-template-columns', type: 'base' }, { property: 'grid-template-rows', type: 'base' }, { property: 'grid-column', type: 'base' }, { property: 'grid-row', type: 'base' }] },
       { id: 'position', name: 'Position & overflow', open: false, properties: ['position', 'top', 'right', 'bottom', 'left', 'z-index', 'overflow'] },
-      { id: 'extra', name: 'Effects', open: false, properties: ['transform', 'transition'] },
+      { id: 'extra', name: 'Effects', open: false, properties: ['transform', 'transition', { property: 'filter', type: 'base' }] },
     ] },
     assetManager: { upload: false, embedAsBase64: false, assets: [] },
     plugins: [
@@ -756,13 +906,17 @@ async function start() {
   })
   editor.on('destroy', () => blockObserver.disconnect())
   sections.forEach(section => editor.Blocks.add(section.id, section))
+  editor.Blocks.add('section-block', { label: 'Section', category: 'Layout', content: '<section class="wrap"><h2>Section heading</h2><p>Add your content here.</p></section>' })
+  editor.Blocks.add('flex-row', { label: 'Flex row', category: 'Layout', content: '<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:220px"><p>Column one</p></div><div style="flex:1;min-width:220px"><p>Column two</p></div></div>' })
+  editor.Blocks.add('grid-2', { label: '2-column grid', category: 'Layout', content: '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px"><div class="card"><h3>Column one</h3><p>Edit this card.</p></div><div class="card"><h3>Column two</h3><p>Edit this card.</p></div></div>' })
+  editor.Blocks.add('cta-button', { label: 'Button', category: 'Elements', content: '<a class="button" href="#">Call to action</a>' })
   editor.Blocks.add('heading', { label: 'Heading', category: 'Elements', content: '<h2>Your heading</h2>' })
   editor.Blocks.add('divider', { label: 'Divider', category: 'Elements', content: '<hr>' })
   editor.Blocks.add('list', { label: 'List', category: 'Elements', content: '<ul><li>First item</li><li>Second item</li></ul>' })
-  const blockIcons: Record<string, IconName> = { text: 'text', heading: 'heading', image: 'image', video: 'video', link: 'link', container: 'square', divider: 'section', list: 'list', navigation: 'list', hero: 'section', cards: 'grid', footer: 'section' }
+  const blockIcons: Record<string, IconName> = { text: 'text', heading: 'heading', image: 'image', video: 'video', link: 'link', 'cta-button': 'link', container: 'square', 'section-block': 'section', 'flex-row': 'grid', 'grid-2': 'grid', divider: 'section', list: 'list', navigation: 'list', hero: 'section', cards: 'grid', footer: 'section' }
   editor.Blocks.getAll().forEach(block => block.set('media', iconMarkup(blockIcons[block.getId()] || 'form')))
   editor.on('update', changed)
-  editor.on('component:selected component:deselected undo redo', updateSelection)
+  editor.on('component:selected component:deselected undo redo selector:state', updateSelection)
   editor.on('page:select', renderPages)
   editor.on('asset:add asset:remove', renderAssets)
   let layerRefresh: ReturnType<typeof setTimeout>
@@ -771,6 +925,16 @@ async function start() {
   })
   editor.on('destroy', () => clearTimeout(layerRefresh))
   cms = new LocalCms(editor)
+  breakpoints = new BreakpointManager(editor)
+  const contextMenu = attachContextMenuAndShortcuts(editor, {
+    onCreateComponent: selected => askName('Create linked component', selected.getName(), name => {
+      const symbol = editor.Components.addSymbol(selected)
+      symbol.set('name', name)
+      changed(); renderComponents()
+    }),
+    onNotify: notify,
+  })
+  editor.on('destroy', () => contextMenu.dispose())
   editor.on('vibe:cms:change', () => { changed(); renderPages(); renderCms() })
   bindControls()
   bindPalette()
