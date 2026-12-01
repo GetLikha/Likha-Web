@@ -1,6 +1,6 @@
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { Editor } from 'grapesjs'
-import { htmlDocument, MAX_PROJECT_BYTES, pageFilename, serializeProject, validateProject } from './project-format'
+import { htmlDocument, MAX_PROJECT_BYTES, pageFilename, validateProject } from './project-format'
 export function renderPage(editor: Editor, index: number, projectName: string): string {
   const page = editor.Pages.getAll()[index]
   if (!page) throw new Error('Page not found.')
@@ -29,7 +29,7 @@ export async function buildSiteArchive(editor: Editor, projectName: string): Pro
     if (files[filename]) throw new Error('Two page filenames collide. Change the duplicate page ID before exporting.')
     files[filename] = strToU8(extractAssets(renderPage(editor, index, projectName)))
   })
-  files['project.silex.json'] = strToU8(serializeProject(projectName, project))
-  files['README.txt'] = strToU8('Open index.html to view your site. Each page includes its CSS. Local images are included in assets/. Remote image URLs remain external dependencies. CMS entries included in the website become static detail pages; drafts stay in the editable project only. project.silex.json is the editable backup and may contain private drafts; keep it private when uploading your public website. Forms need a backend for submissions. No Silex Vibe runtime is needed.\n')
+  files['_headers'] = strToU8('/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src \'self\'; script-src \'none\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: https:; media-src \'self\' https:; font-src \'self\' data: https:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'self\' https:; frame-ancestors \'self\'\n')
+  files['README.txt'] = strToU8('Open index.html to view your site. Each page includes its CSS. Local images are included in assets/. Remote image URLs remain external dependencies. Only CMS entries included in the website generate public pages. Editable project data and drafts are deliberately excluded from this upload ZIP: use Export editable project in Silex Vibe to download a separate private backup. Forms need an external backend for submissions. The _headers file supplies a script-disabled Content Security Policy on hosts supporting that format; configure equivalent HTTP headers on other hosts. No Silex Vibe runtime is needed.\n')
   return zipSync(files, { level: 6 })
 }

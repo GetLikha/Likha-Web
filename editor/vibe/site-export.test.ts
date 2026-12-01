@@ -6,6 +6,7 @@ import { buildSiteArchive } from './site-export'
 import { LocalCms } from './cms'
 import { ensureSharedLayout, sharedSymbol } from './shared-layout'
 import { initialProject, baseCss } from './templates'
+import { serializeProject } from './project-format'
 Object.assign(globalThis, { structuredClone: (value: unknown) => deserialize(serialize(value)) })
 let editor: Editor
 afterEach(() => editor?.destroy())
@@ -22,7 +23,7 @@ it('exports a standalone CMS website with shared layout, responsive CSS, images 
   cms.insertCollection('articles')
   sharedSymbol(editor, 'header')!.components().at(0).components('Shared brand')
   const files = unzipSync(await buildSiteArchive(editor, 'CMS website'))
-  expect(Object.keys(files).sort()).toEqual(['README.txt', 'assets/image-1.png', 'cms-articles-published-story.html', 'index.html', 'project.silex.json'].sort())
+  expect(Object.keys(files).sort()).toEqual(['README.txt', '_headers', 'assets/image-1.png', 'cms-articles-published-story.html', 'index.html'].sort())
   const home = strFromU8(files['index.html'])
   const article = strFromU8(files['cms-articles-published-story.html'])
   for (const html of [home, article]) {
@@ -36,7 +37,9 @@ it('exports a standalone CMS website with shared layout, responsive CSS, images 
   expect(home).toContain('href="cms-articles-published-story.html"')
   expect(article).toContain('The article content.')
   expect(article).toContain('src="assets/image-1.png"')
-  const backup = JSON.parse(strFromU8(files['project.silex.json']))
+  expect(files['project.silex.json']).toBeUndefined()
+  expect(strFromU8(files['_headers'])).toContain('script-src \'none\'')
+  const backup = JSON.parse(serializeProject('CMS website', editor.getProjectData()))
   expect(backup.data.vibeCms.collections[0].entries[1].title).toBe('Private draft title')
   expect(backup.data.symbols).toHaveLength(2)
   expect(Array.from(files['assets/image-1.png'].slice(0, 4))).toEqual([137, 80, 78, 71])
