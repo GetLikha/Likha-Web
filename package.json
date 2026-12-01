@@ -1,6 +1,6 @@
 {
   "name": "@asensado/silex-vibe",
-  "version": "0.1.0-alpha.2",
+  "version": "0.2.0-alpha.1",
   "description": "Free, portable visual website builder based on Silex.",
   "author": "Asensado",
   "license": "AGPL-3.0-only",
@@ -84,9 +84,12 @@
     "build:upstream": "run-s build:client build:server build:public",
     "start:upstream": "node dist/server/server/",
     "dev:upstream": "pnpm run build:server && pnpm run build:client && run-p watch start:debug",
-    "typecheck": "tsc --noEmit -p tsconfig.vibe.json",
+    "typecheck": "tsc --noEmit -p tsconfig.vibe.json && tsc --noEmit -p tsconfig.platform.json",
     "security:secrets": "node scripts/check-secrets.mjs",
-    "benchmark:bundles": "node scripts/measure-bundles.mjs"
+    "benchmark:bundles": "node scripts/measure-bundles.mjs",
+    "test:platform": "node scripts/test-platform.mjs",
+    "dev:platform": "wrangler dev --config wrangler.platform.jsonc",
+    "build:platform": "wrangler deploy --dry-run --config wrangler.platform.jsonc --outdir dist/platform-preview"
   },
   "watch": {
     "build:client": {
@@ -138,6 +141,7 @@
     "grapesjs-style-bg": "^2.0.2",
     "grapesjs-style-border": "1.0.4",
     "grapesjs-style-filter": "^1.0.2",
+    "jose": "^6.2.18",
     "lit": "^3.3.3",
     "lit-html": "3.3.3",
     "locale": "0.1.0",
@@ -152,6 +156,7 @@
     "uuid": "^14.0.3"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@types/express": "5.0.6",
@@ -161,6 +166,7 @@
     "@typescript-eslint/parser": "^8.72.2",
     "connect-livereload": "^0.6.1",
     "css-loader": "^7.1.5",
+    "esbuild": "^0.28.2",
     "eslint": "^10.14.0",
     "fake-indexeddb": "6.2.5",
     "globals": "^17.14.0",
@@ -170,6 +176,7 @@
     "jest-environment-jsdom": "30.5.2",
     "livereload": "0.10.3",
     "mini-css-extract-plugin": "^2.10.2",
+    "miniflare": "^4.20260730.0",
     "nodemon": "3.1.14",
     "npm-run-all": "^4.1.5",
     "npm-watch": "0.13.0",
@@ -180,7 +187,8 @@
     "tsc-alias": "^1.9.10",
     "typescript": "6.0.3",
     "webpack": "5.112.2",
-    "webpack-cli": "7.3.1"
+    "webpack-cli": "7.3.1",
+    "wrangler": "^4.169.1"
   },
   "packageManager": "pnpm@10.34.4",
   "pnpm": {

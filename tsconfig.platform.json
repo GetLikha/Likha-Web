@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "lib": ["ES2023"], "types": ["@cloudflare/workers-types"],
+    "strict": true, "noEmit": true, "skipLibCheck": true,
+    "paths": { "~/editor/*": ["./editor/*"] }
+  },
+  "include": ["server/vibe/**/*.ts"],
+  "exclude": ["**/*.test.ts"]
+}

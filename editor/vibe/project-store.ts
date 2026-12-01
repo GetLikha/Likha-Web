@@ -1,17 +1,34 @@
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { ProjectData } from 'grapesjs'
 
-export interface ProjectRecord {
+export interface ProjectOverview { heading: string; excerpt: string; pages: number }
+export interface ProjectListing {
   id: string
   name: string
   revision: number
   updatedAt: string
-  data: ProjectData
+  summary?: ProjectOverview
+}
+export interface ProjectRecord extends ProjectListing { data: ProjectData }
+export interface ProjectRepository {
+  readonly kind: 'local' | 'cloud'
+  readonly savedLabel: string
+  readonly historyVersions: number
+  list(): Promise<ProjectListing[]>
+  get(id: string): Promise<ProjectRecord | undefined>
+  history(id: string): Promise<ProjectListing[]>
+  version(id: string, revision: number): Promise<ProjectRecord | undefined>
+  save(record: ProjectRecord, expectedRevision: number): Promise<ProjectRecord>
+  remove(id: string, expectedRevision: number): Promise<void>
+  close(): Promise<void>
 }
 export class ConflictError extends Error {
   constructor() { super('This project changed in another tab. Export your edits before reopening it.'); this.name = 'ConflictError' }
 }
 export class ProjectStore {
+  readonly kind = 'local' as const
+  readonly savedLabel = 'Saved in this browser'
+  readonly historyVersions = 20
   private db: Promise<IDBDatabase>
   constructor(name = 'silex-vibe-v1', factory: IDBFactory = indexedDB) {
     this.db = new Promise((resolve, reject) => {
@@ -37,6 +54,9 @@ export class ProjectStore {
   async history(id: string): Promise<ProjectRecord[]> {
     const records = await this.read<ProjectRecord[]>('history', store => store.getAll(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])))
     return records.sort((a, b) => b.revision - a.revision)
+  }
+  async version(id: string, revision: number): Promise<ProjectRecord | undefined> {
+    return this.read('history', store => store.get([id, revision]))
   }
   private async read<T>(name: string, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await this.db
