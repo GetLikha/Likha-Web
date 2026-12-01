@@ -6,8 +6,26 @@ const MAX_BYTES = 512 * 1024
 const HISTORY = 10
 interface ProjectRow { id: string; name: string; owner_id: string; revision: number; updated_at: string; overview_heading: string; overview_excerpt: string; page_count: number }
 interface VersionRow { project_id: string; revision: number; name: string; updated_at: string }
-const forbiddenTags = new Set(['script', 'iframe', 'object', 'embed', 'base', 'meta', 'link', 'style', 'svg', 'math'])
+const forbiddenTags = new Set(['script', 'object', 'embed', 'base', 'meta', 'link', 'style', 'svg', 'math'])
 const uriAttributes = new Set(['href', 'src', 'poster', 'action', 'formaction', 'xlink:href', 'background'])
+const ALLOWED_SANDBOX_TOKENS = new Set(['allow-scripts', 'allow-same-origin', 'allow-forms', 'allow-popups', 'allow-popups-to-escape-sandbox', 'allow-presentation'])
+const PRIVATE_HOST_RE = /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|\[?::1\]?|\[?fe80:.*|\[?fc[0-9a-f]{2}:.*|\[?fd[0-9a-f]{2}:.*)$/i
+const PUBLIC_HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i
+const UNSAFE_CSS_RE = /(?:javascript|vbscript):|expression\s*\(|@import|<\/style|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i
+function safeEmbedUrl(raw: string): boolean {
+  const value = raw.trim()
+  if (!value || value.length > 2048 || /[\s\r\n\0]|&#|&colon;/i.test(value)) return false
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false
+    const host = parsed.hostname.toLowerCase()
+    return Boolean(host && !PRIVATE_HOST_RE.test(host) && PUBLIC_HOST_RE.test(host))
+  } catch { return false }
+}
+function safeSandbox(raw: string | undefined): boolean {
+  if (!raw || !raw.trim()) return false
+  return raw.trim().toLowerCase().split(/\s+/).every(t => ALLOWED_SANDBOX_TOKENS.has(t))
+}
 function safeUrl(value: string): boolean {
   if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z\d+/=]+$/i.test(value)) return true
   if (/&#|&colon;/i.test(value)) return false
@@ -37,12 +55,19 @@ export async function projectData(value: unknown): Promise<string> {
       if (['__proto__', 'constructor', 'prototype'].includes(lower)) throw new HttpError(400, 'Unsafe project property.')
       if (['script', 'scripts', 'script-export'].includes(lower) && item && (!Array.isArray(item) || item.length)) throw new HttpError(400, 'Executable project content is not supported.')
       if (lower === 'head' && item && JSON.stringify(item) !== '{"type":"head"}' && (!Array.isArray(item) || item.length)) throw new HttpError(400, 'Custom frame headers are not supported.')
-      if ((lower === 'tagname' || lower === 'type') && ['script', 'iframe', 'object', 'embed', 'svg', 'math', 'custom-code'].includes(String(item).toLowerCase())) throw new HttpError(400, 'Unsupported executable component.')
+      if ((lower === 'tagname' || lower === 'type') && ['script', 'object', 'embed', 'svg', 'math', 'custom-code'].includes(String(item).toLowerCase())) throw new HttpError(400, 'Unsupported executable component.')
+      if ((lower === 'tagname' || lower === 'type') && String(item).toLowerCase() === 'iframe') {
+        const obj = node as Record<string, unknown>
+        const attrs = (obj.attributes && typeof obj.attributes === 'object' ? obj.attributes : {}) as Record<string, unknown>
+        const src = String(attrs.src ?? obj.src ?? '')
+        const sandbox = typeof attrs.sandbox === 'string' ? attrs.sandbox : undefined
+        if ('srcdoc' in attrs || !safeEmbedUrl(src) || !safeSandbox(sandbox)) throw new HttpError(400, 'Only strictly sandboxed HTTPS iframe embeds are allowed.')
+      }
       if (lower === 'tagname' && forbiddenTags.has(String(item).toLowerCase())) throw new HttpError(400, 'Unsupported executable element.')
       if (lower === 'attributes' && item && typeof item === 'object') attributes(Object.entries(item))
       if (lower === 'style' && item && typeof item === 'object' && !Array.isArray(item)) {
         for (const val of Object.values(item)) {
-          if (typeof val === 'string' && /(?:javascript|vbscript):|expression\s*\(|@import/i.test(val)) throw new HttpError(400, 'Unsafe CSS value in project.')
+          if (typeof val === 'string' && UNSAFE_CSS_RE.test(val)) throw new HttpError(400, 'Unsafe CSS value in project.')
         }
       }
       if (lower === 'src' && typeof item === 'string' && !safeUrl(item)) throw new HttpError(400, 'Unsafe image or media URL.')
@@ -55,6 +80,9 @@ export async function projectData(value: unknown): Promise<string> {
   }
   visit(value)
   try { if (data.vibeCms !== undefined) validateCms(data.vibeCms) } catch { throw new HttpError(400, 'CMS data is invalid.') }
+  if (typeof data.vibeCustomCss === 'string' && (new TextEncoder().encode(data.vibeCustomCss).length > 32 * 1024 || UNSAFE_CSS_RE.test(data.vibeCustomCss))) {
+    throw new HttpError(400, 'Custom CSS is invalid or exceeds the 32 KiB limit.')
+  }
   const serialized = JSON.stringify(value)
   if (new TextEncoder().encode(serialized).length > MAX_BYTES) throw new HttpError(413, 'This free-tier cloud edition allows 512 KiB per site. Download a backup and reduce embedded images; larger local projects remain available.')
   for (const html of markup) {
@@ -62,7 +90,16 @@ export async function projectData(value: unknown): Promise<string> {
     // Parse HTML with the platform's inert streaming parser. It never executes
     // scripts or fetches referenced assets; browser imports validate again.
     await new HTMLRewriter().on('*', { element(element) {
-      try { if (forbiddenTags.has(element.tagName.toLowerCase())) unsafe = true; attributes(element.attributes) } catch { unsafe = true }
+      try {
+        const tag = element.tagName.toLowerCase()
+        if (forbiddenTags.has(tag)) unsafe = true
+        if (tag === 'iframe') {
+          const src = element.getAttribute('src') || ''
+          const sandbox = element.getAttribute('sandbox') || undefined
+          if (element.hasAttribute('srcdoc') || !safeEmbedUrl(src) || !safeSandbox(sandbox)) unsafe = true
+        }
+        attributes(element.attributes)
+      } catch { unsafe = true }
     } }).transform(new Response(html)).text()
     if (unsafe) throw new HttpError(400, 'Executable or unsupported HTML is not allowed in cloud projects.')
   }

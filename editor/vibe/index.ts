@@ -19,6 +19,7 @@ import { deleteUserComponent, detachComponentInstance, isDetachableInstance, lis
 import { getElementInteraction, htmlUsesInteractiveRuntime, setElementInteraction, syncInteractionsCanvasCss } from './interactions'
 import { CustomCssManager } from './custom-css'
 import { BUILTIN_CSS_PLUGINS, CssPluginManager, parseCssPluginFile, validateCssPlugin } from './css-plugins'
+import { buildSafeEmbedHtml, DEFAULT_EMBED_SANDBOX, EMBED_PROVIDER_PRESETS, parseEmbedInput, safeEmbedSandbox, safeEmbedUrl, sanitizeCustomHtml } from './custom-html'
 import { M2_SITE_BLOCKS } from './site-blocks'
 import grapesjs, { Component, Editor, ProjectData } from 'grapesjs'
 import basicBlocks from 'grapesjs-blocks-basic'
@@ -491,6 +492,76 @@ function editCustomCssDialog() {
   body.append(form)
   area.focus()
 }
+function insertEmbedDialog() {
+  const body = openDialog('Embed map, form, or widget')
+  body.append(element('p', 'Embed Google Maps, Google Forms, Calendly/Cal.com bookings, YouTube/Vimeo, or HTTPS widgets like Bawkbox. All embeds run in a sandboxed HTTPS iframe with automatic least-privilege CSP on export.'))
+  const form = element('form')
+  const presetLabel = element('label', 'Provider preset')
+  const presetSelect = element('select')
+  EMBED_PROVIDER_PRESETS.forEach(p => {
+    const opt = element('option', p.name); opt.value = p.id; presetSelect.append(opt)
+  })
+  presetLabel.append(presetSelect)
+  const hint = element('p', EMBED_PROVIDER_PRESETS[0].hint)
+  const codeLabel = element('label', 'Paste HTTPS embed URL or <iframe> HTML')
+  const area = element('textarea')
+  area.rows = 4; area.maxLength = 32768; area.required = true
+  area.placeholder = EMBED_PROVIDER_PRESETS[0].placeholder
+  area.style.fontFamily = 'ui-monospace, monospace'; area.style.fontSize = '12px'
+  codeLabel.append(area)
+  const titleField = field('Accessible title (optional)', '')
+  titleField.input.maxLength = 120
+  const heightField = field('Height in pixels (120–2400)', String(EMBED_PROVIDER_PRESETS[0].defaultHeight))
+  heightField.input.type = 'number'; heightField.input.min = '120'; heightField.input.max = '2400'
+  presetSelect.onchange = () => {
+    const preset = EMBED_PROVIDER_PRESETS.find(p => p.id === presetSelect.value) || EMBED_PROVIDER_PRESETS[0]
+    hint.textContent = preset.hint
+    area.placeholder = preset.placeholder
+    heightField.input.value = String(preset.defaultHeight)
+  }
+  const submit = element('button', 'Insert embed', 'primary'); submit.type = 'submit'
+  form.append(presetLabel, hint, codeLabel, titleField.wrapper, heightField.wrapper, submit)
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      const parsed = parseEmbedInput(area.value, {
+        title: titleField.input.value,
+        height: Number(heightField.input.value) || undefined,
+      })
+      insert(buildSafeEmbedHtml(parsed))
+      changed(); modal.close(); closeMobilePanels()
+      notify(parsed.strippedScripts
+        ? `${parsed.provider} embed added. Inline <script> tags were stripped for security.`
+        : `${parsed.provider} embed added. Preview or export to view it live.`)
+    } catch (error) { report(error) }
+  })
+  body.append(form)
+  area.focus()
+}
+function insertCustomHtmlDialog() {
+  const body = openDialog('Insert custom HTML')
+  body.append(element('p', 'Paste clean HTML markup (tables, badges, accordions, forms, or HTTPS iframe embeds, up to 32 KiB). Scripts, inline event handlers, and unsafe URLs are automatically stripped.'))
+  const form = element('form')
+  const area = element('textarea')
+  area.rows = 10; area.maxLength = 32768; area.required = true
+  area.placeholder = '<div style="padding:16px;border-radius:12px;background:#f8fafc;">\n  <h3>Store Hours</h3>\n  <p>Mon–Sun: 7am – 6pm</p>\n</div>'
+  area.style.fontFamily = 'ui-monospace, monospace'; area.style.fontSize = '12px'
+  const submit = element('button', 'Insert sanitized HTML', 'primary'); submit.type = 'submit'
+  form.append(area, submit)
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      const result = sanitizeCustomHtml(area.value)
+      insert(result.html)
+      changed(); modal.close(); closeMobilePanels()
+      notify(result.strippedUnsafe
+        ? 'Custom HTML inserted. Unsafe scripts or attributes were removed for security.'
+        : 'Custom HTML inserted.')
+    } catch (error) { report(error) }
+  })
+  body.append(form)
+  area.focus()
+}
 function renderAssets() {
   const list = $('assets-list')
   list.replaceChildren()
@@ -880,6 +951,8 @@ function bindPalette() {
       { id: 'redo', label: 'Redo', section: 'Actions', disabled: () => !editor.UndoManager.hasRedo(), run: () => editor.UndoManager.redo() },
       { id: 'breakpoints', label: 'Manage custom breakpoints', section: 'Responsive', keywords: 'device screen media query width', run: manageBreakpointsDialog },
       { id: 'custom-css', label: 'Edit site custom CSS', section: 'Style', keywords: 'stylesheet rules variables tokens', run: editCustomCssDialog },
+      { id: 'insert-embed', label: 'Embed map, form, booking, or video', section: 'Actions', keywords: 'google maps forms calendly cal youtube vimeo bawkbox iframe widget', run: insertEmbedDialog },
+      { id: 'insert-html', label: 'Insert custom HTML', section: 'Actions', keywords: 'code snippet embed widget markup', run: insertCustomHtmlDialog },
       { id: 'css-plugins', label: 'Manage CSS plugins', section: 'Style', keywords: 'extensions stylesheets glassmorphism brutalist import', run: manageCssPluginsDialog },
       { id: 'add-page', label: 'Add a page', section: 'Pages', run: () => { showTab('pages'); $('add-page').click() } },
       { id: 'header', label: 'Edit shared header', section: 'Site', run: () => { showTab('site'); $('edit-header').click() } },
@@ -933,6 +1006,10 @@ function bindControls() {
   action($('manage-css-plugins'), manageCssPluginsDialog)
   action($('import-css-plugin'), () => $<HTMLInputElement>('plugin-import-file').click())
   action($('edit-custom-css'), editCustomCssDialog)
+  action($('insert-embed'), insertEmbedDialog)
+  action($('quick-insert-embed'), insertEmbedDialog)
+  action($('insert-custom-html'), insertCustomHtmlDialog)
+  action($('quick-insert-html'), insertCustomHtmlDialog)
   $<HTMLInputElement>('plugin-import-file').onchange = async event => {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0]
@@ -1330,8 +1407,25 @@ async function start() {
   // Reject dangerous URLs entered through ordinary trait controls as well as imports.
   editor.on('component:update:attributes', (component: Component) => {
     const attributes = component.getAttributes()
+    const isIframe = String(component.get('tagName') || '').toLowerCase() === 'iframe'
     for (const [name, value] of Object.entries(attributes)) {
-      if (/^on/i.test(name) || name.toLowerCase() === 'srcdoc' || (['href', 'src', 'action', 'formaction'].includes(name.toLowerCase()) && !safeUrl(String(value)))) {
+      const lower = name.toLowerCase()
+      if (/^on/i.test(name) || lower === 'srcdoc') {
+        component.removeAttributes(name)
+        notify('Unsafe attribute removed.')
+        continue
+      }
+      if (isIframe && lower === 'src' && !safeEmbedUrl(String(value))) {
+        component.removeAttributes(name)
+        notify('Embed URL must be a valid public HTTPS URL.')
+        continue
+      }
+      if (isIframe && lower === 'sandbox' && !safeEmbedSandbox(String(value))) {
+        component.addAttributes({ sandbox: DEFAULT_EMBED_SANDBOX })
+        notify('Unsafe iframe sandbox tokens were reset to the safe default.')
+        continue
+      }
+      if (!isIframe && ['href', 'src', 'action', 'formaction'].includes(lower) && !safeUrl(String(value))) {
         component.removeAttributes(name)
         notify('Unsafe attribute removed. Use an HTTPS URL or a relative page link.')
       }

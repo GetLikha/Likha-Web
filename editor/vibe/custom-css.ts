@@ -3,7 +3,7 @@ import type { Editor } from 'grapesjs'
 import { BODY_CANVAS_CLASS, BODY_TAG_SELECTOR_RE } from '~/editor/grapesjs/body-remap'
 
 export const MAX_CUSTOM_CSS_BYTES = 32 * 1024
-const UNSAFE_CSS_RE = /<\/style|@import|javascript:|vbscript:|expression\s*\(/i
+const UNSAFE_CSS_RE = /<\/style|@import|javascript:|vbscript:|expression\s*\(|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i
 
 export function validateCustomCss(raw: string): string {
   const css = raw.trim()

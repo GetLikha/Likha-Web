@@ -2,20 +2,38 @@
 import DOMPurify from 'dompurify'
 import type { ProjectData } from 'grapesjs'
 import { validateCms } from './cms-data'
+import { safeEmbedSandbox, safeEmbedUrl } from './custom-html'
+import { validateCustomCss } from './custom-css'
+import { validateCssPlugin } from './css-plugins'
 
 export const MAX_PROJECT_BYTES = 8 * 1024 * 1024
 export interface ProjectFile { format: 'likha-web' | 'silex-vibe'; version: 1; name: string; data: ProjectData }
-const forbiddenTags = ['script', 'iframe', 'object', 'embed', 'base', 'meta', 'link', 'style', 'svg', 'math']
+const forbiddenTags = ['script', 'object', 'embed', 'base', 'meta', 'link', 'style', 'svg', 'math']
 const uriAttributes = new Set(['href', 'src', 'poster', 'action', 'formaction', 'xlink:href', 'background'])
+const UNSAFE_STYLE_VAL_RE = /(?:javascript|vbscript):|expression\s*\(|@import|<\/style|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i
 export function safeUrl(value: string): boolean {
   if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z\d+/=]+$/i.test(value)) return true
+  if (/&#|&colon;/i.test(value)) return false
   try { return ['https:', 'http:', 'mailto:', 'tel:'].includes(new URL(value, 'https://local.invalid/').protocol) }
   catch { return false }
 }
 export function safeHtml(html: string): string {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   if (parsed.querySelector(forbiddenTags.join(','))) throw new Error('Executable or unsupported HTML is not allowed in this release.')
-  const clean = DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: forbiddenTags, FORBID_ATTR: ['srcdoc', 'srcset', 'ping', 'autofocus'], ADD_ATTR: ['data-gjs-type'] })
+  for (const iframe of Array.from(parsed.querySelectorAll('iframe'))) {
+    const src = iframe.getAttribute('src') || ''
+    const sandbox = iframe.getAttribute('sandbox')
+    if (iframe.hasAttribute('srcdoc') || !safeEmbedUrl(src) || !safeEmbedSandbox(sandbox)) {
+      throw new Error('Only strictly sandboxed HTTPS iframe embeds are allowed.')
+    }
+  }
+  const clean = DOMPurify.sanitize(html, {
+    USE_PROFILES: { html: true },
+    ADD_TAGS: ['iframe'],
+    FORBID_TAGS: forbiddenTags,
+    FORBID_ATTR: ['srcdoc', 'srcset', 'ping', 'autofocus'],
+    ADD_ATTR: ['data-gjs-type', 'sandbox', 'loading', 'referrerpolicy', 'allowfullscreen', 'title', 'target', 'rel'],
+  })
   if (DOMPurify.removed.length) throw new Error('This project contains executable or unsupported HTML. Nothing was imported.')
   return clean
 }
@@ -32,7 +50,15 @@ export function validateProject(data: unknown): asserts data is ProjectData {
       if (['script', 'script-export', 'scripts'].includes(lower) && item && (!Array.isArray(item) || item.length)) throw new Error('Custom scripts and frame headers are not supported in this release.')
       if (lower === 'head' && item && JSON.stringify(item) !== '{"type":"head"}' && (!Array.isArray(item) || item.length)) throw new Error('Custom frame headers are not supported in this release.')
       if (lower === 'tagname' && forbiddenTags.includes(String(item).toLowerCase())) throw new Error('Unsupported executable element.')
-      if (lower === 'type' && ['script', 'iframe', 'custom-code', 'svg'].includes(String(item).toLowerCase())) throw new Error('Unsupported executable component.')
+      if ((lower === 'tagname' || lower === 'type') && String(item).toLowerCase() === 'iframe') {
+        const attrs = (obj.attributes && typeof obj.attributes === 'object' ? obj.attributes : {}) as Record<string, unknown>
+        const src = String(attrs.src ?? obj.src ?? '')
+        const sandbox = typeof attrs.sandbox === 'string' ? attrs.sandbox : undefined
+        if ('srcdoc' in attrs || !safeEmbedUrl(src) || !safeEmbedSandbox(sandbox)) {
+          throw new Error('Only strictly sandboxed HTTPS iframe embeds are allowed.')
+        }
+      }
+      if (lower === 'type' && ['script', 'custom-code', 'svg'].includes(String(item).toLowerCase())) throw new Error('Unsupported executable component.')
       if (['content', 'component', 'components'].includes(lower)) {
         if (typeof item === 'string') safeHtml(item)
         if (Array.isArray(item)) item.forEach(child => { if (typeof child === 'string') safeHtml(child) })
@@ -45,7 +71,7 @@ export function validateProject(data: unknown): asserts data is ProjectData {
       }
       if (lower === 'style' && item && typeof item === 'object' && !Array.isArray(item)) {
         for (const val of Object.values(item)) {
-          if (typeof val === 'string' && /(?:javascript|vbscript):|expression\s*\(|@import/i.test(val)) throw new Error('Unsafe CSS value in project.')
+          if (typeof val === 'string' && UNSAFE_STYLE_VAL_RE.test(val)) throw new Error('Unsafe CSS value in project.')
         }
       }
       if (lower === 'src' && typeof item === 'string' && !safeUrl(item)) throw new Error('Unsafe asset URL.')
@@ -63,6 +89,21 @@ export function validateProject(data: unknown): asserts data is ProjectData {
     }
   }
   if ((data as ProjectData).vibeCms !== undefined) validateCms((data as ProjectData).vibeCms)
+  const rawCustomCss = (data as Record<string, unknown>).vibeCustomCss
+  if (rawCustomCss !== undefined) {
+    if (typeof rawCustomCss !== 'string') throw new Error('Invalid custom CSS in project.')
+    if (rawCustomCss.trim()) validateCustomCss(rawCustomCss)
+  }
+  const rawPlugins = (data as Record<string, unknown>).vibeCssPlugins
+  if (rawPlugins !== undefined) {
+    if (!Array.isArray(rawPlugins)) throw new Error('Invalid CSS plugins list in project.')
+    for (const plugin of rawPlugins) {
+      if (!plugin || typeof plugin !== 'object' || Array.isArray(plugin)) throw new Error('Invalid CSS plugin entry.')
+      const candidate = plugin as Record<string, unknown>
+      if (typeof candidate.name !== 'string' || typeof candidate.css !== 'string') throw new Error('Invalid CSS plugin entry.')
+      validateCssPlugin(candidate as unknown as Parameters<typeof validateCssPlugin>[0])
+    }
+  }
   visit(data, 0)
 }
 export function parseProject(text: string): ProjectFile {

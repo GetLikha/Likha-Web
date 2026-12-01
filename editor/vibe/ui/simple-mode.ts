@@ -175,6 +175,7 @@ function friendlyElementLabel(component: Component): string {
     footer: 'Footer',
     nav: 'Navigation',
     form: 'Form',
+    iframe: 'Embed',
     div: 'Block',
   }
   return map[tag] || customName || 'Element'
@@ -237,7 +238,7 @@ export function createSimpleModeController(host: SimpleModeHost) {
     pickerLabel.append(swatch, input)
     wrap.append(pickerLabel)
 
-    const colorTokens = host.getTokens().filter(t => t.kind === 'color').slice(0, 4)
+    const colorTokens = host.getTokens().filter(t => t.kind === 'color').slice(0, 6)
     if (colorTokens.length > 0) {
       const tokenRow = el('div', 'simple-token-dots')
       tokenRow.setAttribute('aria-label', `${opts.label} brand colors`)
