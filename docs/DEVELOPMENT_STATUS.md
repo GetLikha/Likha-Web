@@ -5,16 +5,17 @@ Living checkpoint for whoever continues Silex Vibe development (human or agent).
 **Last updated:** 2026-12-01 (Antigravity session 1: rebranded to Likha Web with getlikha.com logo & palette)
 **Current milestone:** Milestone 1: Core platform and editor stability (see [ROADMAP.md](ROADMAP.md))
 **Working branch:** `antigravity/platform-foundation` (local only, **not pushed**)
-**Last verified commit:** pending commit after Likha Web rebrand (backward-compatible with `.silex.json` and existing local browser storage)
+**Last verified commit:** `bc7b3c4` (all automated checks passed after Likha Web rebrand; backward-compatible with `.silex.json` and existing local browser storage)
 
 ## Repository state
 
 | Item | State |
 | --- | --- |
 | Repository root | `/home/gabrielbuena/Documents/ChatGPT/Silex Vibe` |
-| `origin` | `https://github.com/Asensado/Silex-Vibe.git` (default branch `main` at `f7586a4`) |
+| `origin` | `https://github.com/GetLikha/Likha-Web.git` (private repo created 2026-12-01; not pushed yet) |
+| `silex-vibe` | `https://github.com/Asensado/Silex-Vibe.git` (earlier fork remote, `main` at `f7586a4`) |
 | `upstream` | `https://github.com/silexlabs/Silex.git` (grafted at `b159d24`) |
-| Local branches | `codex/foundation` (= `origin/main`), `codex/antigravity-handoff` (= origin, docs only), `antigravity/platform-foundation` (new, local) |
+| Local branches | `codex/foundation`, `codex/antigravity-handoff`, `antigravity/platform-foundation` (active, local) |
 | Codex working tree | Recovered and committed locally in three commits on `antigravity/platform-foundation`: `eff3ef3` platform API, `999ef59` dashboard/sign-in/admin/palette, `c387323` export hardening. Working tree clean after commit. |
 | Push status | Not pushed. Repository rules (`AGENTS.md`) require the owner to test by hand before anything is pushed. See "Owner hand-test checklist" below. |
 | Git auth | No credential helper and no `gh` login on this machine. The agent sandbox has no network and treats `.git` as read-only, so each Git write needs the owner's approval. |
