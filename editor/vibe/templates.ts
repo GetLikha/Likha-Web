@@ -10,3 +10,22 @@ export const sections = [
 export function initialProject(template: boolean, styles: unknown = []): ProjectData {
   return { pages: [{ id: 'home', name: 'Home', component: template ? sections.map(s => s.content).join('') : '<main class="wrap"><h1>Your story starts here.</h1><p>Select this text to edit it, or add a section from the left panel.</p></main>' }], styles }
 }
+
+export const templateCatalog = [
+  { id: 'studio', name: 'Studio', defaultName: 'My studio', headline: 'Ideas, made real.', description: 'A clear, welcoming home for your studio or small business.' },
+  { id: 'portfolio', name: 'Portfolio', defaultName: 'My portfolio', headline: 'A little of my world.', description: 'Introduce yourself and put your selected work in the spotlight.' },
+  { id: 'launch', name: 'Launch', defaultName: 'My next idea', headline: 'Something worth making.', description: 'A focused landing page for a product, service or new idea.' },
+  { id: 'blank', name: 'Blank canvas', defaultName: 'Untitled website', headline: 'Start with you.', description: 'A simple page with room for your own direction.' },
+] as const
+export type TemplateId = typeof templateCatalog[number]['id']
+export function isTemplateId(value: string | null): value is TemplateId { return templateCatalog.some(template => template.id === value) }
+export function createTemplate(id: TemplateId, styles: unknown = []): ProjectData {
+  const data = initialProject(id !== 'blank', styles)
+  if (id === 'portfolio' || id === 'launch') {
+    const html = String(data.pages![0].component)
+    data.pages![0].component = id === 'portfolio'
+      ? html.replace('Your studio', 'Your name').replace('A space for your ideas', 'Independent designer & maker').replace('Make something<br>that matters.', 'A little of<br>my world.').replace('Tell your story, share your work, and build a home for your next big idea.', 'A collection of selected projects, thoughtful details, and things I love to make.').replace('Thoughtfully made.', 'Selected work.').replace('Your studio. Made with care.', 'Your name. Open to good ideas.')
+      : html.replace('Your studio', 'Your next idea').replace('A space for your ideas', 'Made for your next chapter').replace('Make something<br>that matters.', 'Something<br>worth making.').replace('Tell your story, share your work, and build a home for your next big idea.', 'A simple idea, a thoughtful approach, and a better way to get things done.').replace('Thoughtfully made.', 'Small details. Big difference.').replace('Explore our work', 'See what makes it different')
+  }
+  return data
+}

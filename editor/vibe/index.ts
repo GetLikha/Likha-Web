@@ -1,8 +1,11 @@
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import './styles.scss'
 import './ui/workspace.scss'
+import './ui/command-palette.scss'
+import { applyTheme, setTheme } from './ui/theme'
 import { iconMarkup, installIcons, IconName } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
+import { Command, createCommandPalette } from './ui/command-palette'
 import grapesjs, { Component, Editor, ProjectData } from 'grapesjs'
 import basicBlocks from 'grapesjs-blocks-basic'
 import forms from 'grapesjs-plugin-forms'
@@ -14,12 +17,13 @@ import { buildSiteArchive, renderPage } from './site-export'
 import { LocalCms } from './cms'
 import { CmsCollection, CmsEntry } from './cms-data'
 import { ensureSharedLayout, selectShared, syncSharedLayout } from './shared-layout'
-import { baseCss, initialProject, sections } from './templates'
-import { ProjectRecord, ProjectStore } from './project-store'
+import { baseCss, initialProject, sections, createTemplate, isTemplateId, templateCatalog } from './templates'
+import { ProjectRecord, ProjectRepository } from './project-store'
+import { currentAccount, openRepository } from './platform-client'
 import { MAX_PROJECT_BYTES, pageFilename, parseProject, safeUrl, serializeProject, validateProject } from './project-format'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
-const store = new ProjectStore()
+let store: ProjectRepository
 let editor: Editor
 let cms: LocalCms
 let selectedCollectionId: string | undefined
@@ -28,7 +32,7 @@ let generation = 0
 let savedGeneration = 0
 let loading = false
 let pendingSave: Promise<void> | undefined
-let saveTimer: ReturnType<typeof setTimeout>
+let saveTimer: ReturnType<typeof setTimeout> | undefined
 let previewToken: string | undefined
 let noticeTimer: ReturnType<typeof setTimeout>
 let propertySearch: ReturnType<typeof bindPropertySearch> | undefined
@@ -48,7 +52,13 @@ function notify(message: string, persistent = false) {
   if (!persistent) noticeTimer = setTimeout(() => $('notice').hidden = true, 7000)
 }
 function report(error: unknown) {
-  notify(error instanceof Error ? error.message : 'The operation failed. Your current edits remain open.', true)
+  const message = error instanceof Error ? error.message : 'The operation failed. Your current edits remain open.'
+  notify(message, true)
+  if (modal.open) {
+    let notice = $('modal-body').querySelector<HTMLElement>('.vibe-inline-error')
+    if (!notice) { notice = element('p', '', 'vibe-inline-error'); notice.setAttribute('role', 'alert'); $('modal-body').prepend(notice) }
+    notice.textContent = message
+  }
 }
 function action(button: HTMLElement, run: () => unknown) {
   button.addEventListener('click', () => { Promise.resolve().then(run).catch(report) })
@@ -115,6 +125,7 @@ function snapshot(): ProjectData {
 }
 async function save(): Promise<void> {
   clearTimeout(saveTimer)
+  saveTimer = undefined
   if (pendingSave) { await pendingSave; if (generation === savedGeneration) return; return save() }
   if (generation === savedGeneration) return
   status('Saving…')
@@ -123,7 +134,7 @@ async function save(): Promise<void> {
     const saved = await store.save({ ...current, data: snapshot() }, current.revision)
     current = saved
     savedGeneration = atGeneration
-    status(generation === savedGeneration ? 'Saved in this browser' : 'Unsaved changes')
+    status(generation === savedGeneration ? store.savedLabel : 'Unsaved changes')
   })()
   try { await pendingSave }
   catch (error) { status('Not saved · export a backup'); throw error }
@@ -133,8 +144,8 @@ function changed() {
   if (loading) return
   generation++
   status('Unsaved changes')
-  clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => { save().catch(report) }, 1000)
+  if (store.kind === 'local') { clearTimeout(saveTimer); saveTimer = undefined }
+  if (!saveTimer) saveTimer = setTimeout(() => { save().catch(report) }, store.kind === 'cloud' ? 30000 : 1000)
   updateSelection()
 }
 async function openProject(project: ProjectRecord) {
@@ -153,7 +164,7 @@ async function openProject(project: ProjectRecord) {
     generation = savedGeneration = 0
     editor.UndoManager.clear()
     editor.clearDirtyCount()
-    status('Saved in this browser')
+    status(store.savedLabel)
     renderPages(); renderComponents(); renderAssets(); renderCms(); updateSelection()
     modal.close()
     document.title = `${project.name} · Silex Vibe`
@@ -172,9 +183,9 @@ async function showProjects() {
   await save()
   const records = (await store.list()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const body = openDialog('Your websites')
-  body.append(element('p', 'Stored on this device, in this browser. Export project files to keep independent backups or move to another device.'))
+  body.append(element('p', store.kind === 'local' ? 'Stored on this device, in this browser. Export project files to keep independent backups or move to another device.' : 'Saved privately to your account. Download editable backups for independent safekeeping.'))
   const actions = element('div', undefined, 'dialog-actions')
-  actions.append(button('New website', () => {
+  actions.append(button('Open site dashboard', () => { location.assign('/dashboard') }), button('New website', () => {
     const content = openDialog('Create a website')
     content.append(element('p', 'Start from a responsive studio template or a simple blank page.'), button('Studio template', () => askName('Name your website', 'My studio', name => createProject(name, true)), true), button('Blank website', () => askName('Name your website', 'Untitled website', name => createProject(name, false))))
   }, true), button('Import project', () => $<HTMLInputElement>('import-file').click()))
@@ -187,12 +198,12 @@ async function showProjects() {
       const latest = await store.get(record.id)
       if (!latest) throw new Error('This project was removed in another tab.')
       await openProject(latest)
-    }), button('Duplicate', () => createProject(`${record.name.slice(0, 110)} copy`, false, record.data)), button('Delete', () => confirmAction('Delete website?', `Permanently delete “${record.name}” and its local recovery history? Export a project backup first.`, async () => {
+    }), button('Duplicate', async () => { const latest = await store.get(record.id); if (!latest) throw new Error('This site was removed.'); await createProject(`${latest.name.slice(0, 110)} copy`, false, latest.data) }), button('Delete', () => confirmAction('Delete website?', `Permanently delete “${record.name}” and its local recovery history? Export a project backup first.`, async () => {
       await store.remove(record.id, record.revision)
       if (record.id === current.id) {
         // The active project is clean because showProjects awaited save().
         const remaining = await store.list()
-        if (remaining.length) await openProject(remaining[0])
+        if (remaining.length) { const next = await store.get(remaining[0].id); if (next) await openProject(next) }
         else await createProject('Untitled website', false)
       }
       await showProjects()
@@ -366,18 +377,19 @@ function renderPreview(index: number) {
 async function exportSite() {
   const zip = await buildSiteArchive(editor, current.name)
   download('website.zip', zip as BlobPart, 'application/zip')
-  notify('Website ZIP is ready to download. Keep the included project file as your editable backup.')
+  notify('Website ZIP is ready. Download a separate editable project backup to keep your design and drafts private.')
 }
 async function historyDialog() {
   await save()
   const records = await store.history(current.id)
-  const body = openDialog('Recovery history')
-  body.append(element('p', 'The twenty most recent saves in this browser. Restoring creates a new revision; it does not erase later snapshots.'))
+  const body = openDialog('Version history')
+  body.append(element('p', `The ${store.historyVersions} most recent saves ${store.kind === 'cloud' ? 'in your workspace' : 'in this browser'}. Restoring creates a new revision; it does not erase later snapshots.`))
   records.forEach(record => body.append(button(`Revision ${record.revision} · ${new Date(record.updatedAt).toLocaleString()}`, () => confirmAction('Restore revision?', 'Your current saved work remains in recovery history.', async () => {
-    validateProject(record.data)
-    loading = true
-    try { editor.loadProjectData(record.data); editor.UndoManager.clear() } finally { loading = false }
-    changed(); await save(); renderPages(); renderAssets(); renderComponents(); updateSelection()
+    const version = await store.version(current.id, record.revision)
+    if (!version) throw new Error('This revision is no longer retained.')
+    validateProject(version.data)
+    const restored = await store.save({ ...current, name: version.name, data: version.data }, current.revision)
+    await openProject(restored)
   }))))
 }
 async function applyCms(next: ReturnType<LocalCms['get']>) {
@@ -495,6 +507,52 @@ function bindCmsControls() {
   action($('sync-layout'), () => { ensureSharedLayout(editor); changed(); notify('Shared header and footer are present on every page.') })
 }
 
+function bindPalette() {
+  const palette = createCommandPalette(() => {
+    const commands: Command[] = [
+      { id: 'dashboard', label: 'Open site dashboard', section: 'Workspace', keywords: 'home projects websites templates', run: async () => { await save(); location.assign('/dashboard') } },
+      { id: 'save', label: 'Save site', section: 'Actions', keywords: 'backup changes', run: save },
+      { id: 'preview', label: 'Preview website', section: 'Actions', run: () => $('preview').click() },
+      { id: 'export-site', label: 'Export website ZIP', section: 'Actions', keywords: 'publish upload hosting download', run: () => $('export').click() },
+      { id: 'export-project', label: 'Download editable project', section: 'Actions', keywords: 'backup json', run: exportProject },
+      { id: 'import', label: 'Import project', section: 'Actions', run: () => $<HTMLInputElement>('import-file').click() },
+      { id: 'history', label: 'Version history', section: 'Actions', keywords: 'restore recovery revisions', run: historyDialog },
+      { id: 'undo', label: 'Undo', section: 'Actions', disabled: () => !editor.UndoManager.hasUndo(), run: () => editor.UndoManager.undo() },
+      { id: 'redo', label: 'Redo', section: 'Actions', disabled: () => !editor.UndoManager.hasRedo(), run: () => editor.UndoManager.redo() },
+      { id: 'add-page', label: 'Add a page', section: 'Pages', run: () => { showTab('pages'); $('add-page').click() } },
+      { id: 'header', label: 'Edit shared header', section: 'Site', run: () => { showTab('site'); $('edit-header').click() } },
+      { id: 'footer', label: 'Edit shared footer', section: 'Site', run: () => { showTab('site'); $('edit-footer').click() } },
+      { id: 'style-body', label: 'Style the page body', section: 'Style', run: () => { editor.select(editor.getWrapper()); togglePanel('right', true); $('style-tab').click() } },
+      { id: 'settings', label: 'Element settings', section: 'Inspector', keywords: 'attributes id title alt text', run: () => { togglePanel('right', true); $('settings-tab').click() } },
+      { id: 'options', label: 'Project options and appearance', section: 'Workspace', keywords: 'light dark theme keyboard shortcuts', run: () => $('more').click() },
+    ]
+    for (const [tab, label] of [['blocks', 'Add elements'], ['layers', 'Navigator and layers'], ['pages', 'Pages'], ['components', 'Reusable components'], ['cms', 'Content collections'], ['assets', 'Images and assets'], ['site', 'Shared site layout']]) {
+      commands.push({ id: `panel-${tab}`, label, section: 'Tools', keywords: tab, run: () => showTab(tab) })
+    }
+    for (const page of editor.Pages.getAll()) commands.push({ id: `page-${page.getId()}`, label: page.getName() || String(page.getId()), section: 'Open page', keywords: 'navigate', run: () => { editor.Pages.select(page); fitCanvas(); updateSelection(); closeMobilePanels() } })
+    for (const device of editor.Devices.getAll()) commands.push({ id: `device-${device.id}`, label: `${device.getName()} viewport`, section: 'Responsive', keywords: 'breakpoint screen size', run: () => { editor.Devices.select(device); $<HTMLSelectElement>('device').value = device.getName() } })
+    editor.StyleManager.getSectors().forEach(sector => sector.getProperties().forEach(property => {
+      commands.push({ id: `style-${sector.getId()}-${property.getId()}`, label: property.getName(), section: `Style · ${sector.getName()}`, keywords: property.getId(), disabled: () => !editor.getSelected(), run: () => {
+        if (['position', 'extra'].includes(sector.getId())) { document.body.dataset.mode = 'advanced'; $<HTMLSelectElement>('mode').value = 'advanced' }
+        togglePanel('right', true); $('style-tab').click()
+        const search = $<HTMLInputElement>('style-search'); search.value = property.getId(); search.dispatchEvent(new Event('input')); search.focus()
+      } })
+    }))
+    return commands
+  }, report)
+  $('command-search').addEventListener('click', palette.open)
+  let frameDocument: Document | undefined
+  const listen = () => {
+    const document = editor.Canvas.getDocument()
+    if (!document || frameDocument === document) return
+    frameDocument?.removeEventListener('keydown', palette.shortcut, true)
+    document.addEventListener('keydown', palette.shortcut, true); frameDocument = document
+  }
+  const pageChanged = () => requestAnimationFrame(listen)
+  editor.on('canvas:frame:load:body', listen)
+  editor.on('page:select', pageChanged)
+  editor.on('destroy', () => { palette.dispose(); frameDocument?.removeEventListener('keydown', palette.shortcut, true); editor.off('canvas:frame:load:body', listen); editor.off('page:select', pageChanged) })
+}
 function bindControls() {
   action($('projects'), showProjects)
   action($('rename'), () => askName('Rename website', current.name, async name => { await save(); current = { ...current, name }; changed(); await save(); $('rename').textContent = name; document.title = `${name} · Silex Vibe` }))
@@ -543,13 +601,12 @@ function bindControls() {
     const actions = element('div', undefined, 'dialog-actions')
     actions.append(button('Export editable project', exportProject), button('Import project', () => $<HTMLInputElement>('import-file').click()), button('Recovery history', historyDialog), button('Switch light / dark theme', () => {
       const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
-      document.documentElement.dataset.theme = theme
-      try { localStorage.setItem('silex-vibe-theme', theme) } catch { /* theme works without storage */ }
+      setTheme(theme)
     }), button('Keyboard shortcuts', () => {
       const content = openDialog('Keyboard shortcuts')
-      content.append(element('p', 'Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z: redo. Ctrl / Cmd + C and V: copy and paste elements. Delete: remove selection. Double-click text: edit it. Escape: close a dialog. Resize panels using arrow keys on their dividers.'))
+      content.append(element('p', 'Ctrl / Cmd + K: search pages, tools and settings. Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z: redo. Ctrl / Cmd + C and V: copy and paste elements. Delete: remove selection. Double-click text: edit it. Escape: close a dialog. Resize panels using arrow keys on their dividers.'))
     }))
-    body.append(actions, element('p', 'Silex Vibe 0.1.0 by Asensado. Based on Silex by lexoyo and Silex Labs. Free software under AGPLv3. This local edition has no cloud accounts or publishing connections.'))
+    body.append(actions, element('p', `Silex Vibe by Asensado. Based on Silex by lexoyo and Silex Labs. Free software under AGPLv3. ${store.kind === 'cloud' ? 'You are using a private cloud workspace.' : 'You are using browser-local storage.'} Direct publishing connections and live collaboration are still in development.`))
     const source = element('a', 'Upstream source and credits')
     source.href = 'https://github.com/silexlabs/Silex'; source.target = '_blank'; source.rel = 'noopener noreferrer'; body.append(source)
   })
@@ -637,9 +694,13 @@ function bindControls() {
   }
 }
 async function start() {
+  store = await openRepository()
+  const badge = document.querySelector<HTMLElement>('.brand small')
+  if (badge && store.kind === 'cloud') badge.textContent = 'Private cloud workspace'
+  if (store.kind === 'cloud') document.querySelectorAll<HTMLElement>('.panel-footnote').forEach(note => { note.textContent = 'Cloud autosave runs at most every 30 seconds. Save explicitly before leaving, and download independent backups.' })
   const disposeIcons = installIcons(document.body)
   document.body.dataset.mode = 'guided'
-  try { document.documentElement.dataset.theme = localStorage.getItem('silex-vibe-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') } catch { /* optional preference */ }
+  applyTheme()
   editor = grapesjs.init({
     container: '#gjs', height: '100%', width: 'auto', storageManager: false, telemetry: false,
     panels: { defaults: [] }, jsInHtml: false, cssIcons: '',
@@ -712,18 +773,30 @@ async function start() {
   cms = new LocalCms(editor)
   editor.on('vibe:cms:change', () => { changed(); renderPages(); renderCms() })
   bindControls()
+  bindPalette()
   bindCmsControls()
-  const requestedTemplate = new URL(location.href).searchParams.get('new')
+  const parameters = new URL(location.href).searchParams
+  const requestedTemplate = parameters.get('new')
+  const requestedProject = parameters.get('project')
   const records = await store.list()
-  if (records.length) await openProject(records.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0])
+  if (requestedProject) {
+    const record = await store.get(requestedProject)
+    if (!record) throw new Error('This site was removed or is not available in this browser. Open the site dashboard to choose another site.')
+    await openProject(record)
+  } else if (records.length) {
+    const latest = await store.get(records.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0].id)
+    if (!latest) throw new Error('This site was removed. Open the dashboard to choose another site.')
+    await openProject(latest)
+  }
   else {
-    current = await store.save({ id: crypto.randomUUID(), name: requestedTemplate === 'blank' ? 'Untitled website' : 'My first website', revision: 0, updatedAt: '', data: initialProject(requestedTemplate !== 'blank', editor.Parser.parseCss(baseCss)) }, 0)
+    const template = isTemplateId(requestedTemplate) ? requestedTemplate : 'studio'
+    current = await store.save({ id: crypto.randomUUID(), name: templateCatalog.find(item => item.id === template)!.defaultName, revision: 0, updatedAt: '', data: createTemplate(template, editor.Parser.parseCss(baseCss)) }, 0)
     await openProject(current)
   }
-  if ((requestedTemplate === 'studio' || requestedTemplate === 'blank') && records.length) {
-    await createProject(requestedTemplate === 'studio' ? 'My studio' : 'Untitled website', requestedTemplate === 'studio')
+  if (isTemplateId(requestedTemplate) && records.length && !requestedProject) {
+    await createProject(requestedTemplate === 'blank' ? 'Untitled website' : 'My website', false, createTemplate(requestedTemplate, editor.Parser.parseCss(baseCss)))
   }
-  if (requestedTemplate) history.replaceState(null, '', '/editor')
+  history.replaceState(null, '', `/editor?project=${encodeURIComponent(current.id)}`)
   await save()
   if (matchMedia('(max-width:760px)').matches) { editor.setDevice('Mobile'); $<HTMLSelectElement>('device').value = 'Mobile' }
   fitCanvas()
@@ -740,6 +813,6 @@ async function start() {
       }
     }
   })
-  status('Saved in this browser')
+  status(store.savedLabel)
 }
-start().catch(error => { status('Could not open local storage'); report(error) })
+start().catch(error => { status('Could not open workspace'); report(error) })

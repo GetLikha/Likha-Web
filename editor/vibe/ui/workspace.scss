@@ -232,3 +232,5 @@ body.left-closed.right-closed .workspace { grid-template-columns: var(--rail-wid
 
 /* Canvas.fitViewport owns positioning and its gutter. */
 .gjs-cv-canvas__frames { padding: 0; }
+
+.vibe-inline-error { color:var(--danger,#b32840)!important; border-left:2px solid currentColor; padding-left:12px; }

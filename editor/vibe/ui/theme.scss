@@ -1,0 +1,26 @@
+:root {
+  --bg:#f7f7f8; --surface:#fff; --raised:#f0f1f3; --stage:#e8e9ed;
+  --ink:#1d1d20; --muted:#666970; --line:#dfe1e5; --accent:#315deb; --accent-ink:#fff; --accent-text:#fff;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --gjs-font-color:var(--ink); --gjs-font-color-active:var(--ink); --gjs-main-color:var(--surface);
+  --gjs-secondary-color:var(--muted); --gjs-main-light-color:var(--raised); --gjs-tertiary-color:var(--accent); --gjs-quaternary-color:var(--accent);
+}
+:root[data-theme='dark'] {
+  color-scheme:dark; --bg:#141416; --surface:#1c1c1f; --raised:#252529; --stage:#141416;
+  --ink:#eeeef1; --muted:#a4a5ad; --line:#34343b; --accent:#93aaff; --accent-ink:#111735; --accent-text:#111735;
+}
+.topbar .brand-mark { border-radius:7px; }
+.topbar button,.devicebar button,.devicebar select { border-radius:6px; }
+#modal,#preview-dialog { border-radius:14px; }
+.home-page { background:var(--surface); color:var(--ink); }
+.home-page .home-nav,.home-page .home-footer { border-color:var(--line); }
+.home-page .home-hero p,.home-page .hero-note,.home-page .section-intro>p:last-child,.home-page .feature-grid p,.home-page .home-footer p { color:var(--muted); }
+.home-page .home-button.dark { background:var(--ink); color:var(--surface); }
+.home-page .home-principles { background:var(--raised); border-color:var(--line); color:var(--muted); }
+.home-page .home-roadmap { background:var(--raised); color:var(--ink); }
+.home-page .home-roadmap p { color:var(--muted); }
+.home-page .home-roadmap strong { color:var(--ink); }
+.home-page .template-card>div:last-child { background:var(--surface); }
+.home-page .template-card { border-color:var(--line); }
+.home-page .template-card p { color:var(--muted); }
+@media(max-width:760px) { #command-search>span:not([data-icon]) { display:none; } }

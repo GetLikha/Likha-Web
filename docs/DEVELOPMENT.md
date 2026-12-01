@@ -12,19 +12,26 @@ pnpm typecheck
 pnpm security:secrets
 pnpm lint
 pnpm test --runInBand
+pnpm test:platform
 pnpm build
 pnpm benchmark:bundles
 pnpm start
 ```
 
-Default homepage: http://127.0.0.1:6805. Editor: http://127.0.0.1:6805/editor. `PORT=6806 pnpm start` changes the local port. Stop the process with Ctrl+C. After changing source, rebuild and reload. Node's static server sends development cache-control and production-style security headers.
+Default homepage: http://127.0.0.1:6805. Dashboard: http://127.0.0.1:6805/dashboard. Editor: http://127.0.0.1:6805/editor. `PORT=6806 pnpm start` changes the local port. Stop the process with Ctrl+C. After changing source, rebuild and reload. Node's static server sends development cache-control and production-style security headers.
 
-`pnpm build` typechecks the Vibe dependency graph, compiles its static client and copies Cloudflare Pages `_headers`. Output: `dist/vibe/`. ZIP generation is lazy-loaded. No framework, paid API, authentication provider or environment secret is needed for local editing.
+`pnpm build` typechecks the Vibe and Worker dependency graphs, compiles its static client and copies Cloudflare Pages `_headers`. Output: `dist/vibe/`. ZIP generation is lazy-loaded. No framework, paid API, authentication provider or environment secret is needed for local editing.
 
 `pnpm build:upstream`, `pnpm build:client`, `pnpm build:server`, `pnpm build:public`, `pnpm start:upstream` retain upstream build/reference paths. They are not Vibe cloud deployment commands. Legacy desktop setup requires separate OS dependencies; it is not part of this foundation.
 
+For the optional same-origin Worker/D1 edition, use [platform setup](PLATFORM-SETUP.md). `pnpm test:platform` runs an isolated local workerd/D1 integration suite with mocked provider HTTP; `pnpm build:platform` checks the Worker bundle without deployment.
+
 ## Source map
 
+- `editor/vibe/dashboard*`, `signin*`, `admin*`: workspace, authentication and administration screens.
+- `editor/vibe/platform-client.ts`: explicit local/cloud selection and authenticated project adapter.
+- `editor/vibe/ui/command-palette.ts`: keyboard/touch command search.
+- `server/vibe/`: Worker authentication, ownership, versioned cloud persistence and migrations.
 - `editor/vibe/index.ts`: shell, engine initialization, interactions and save coordination.
 - `editor/vibe/project-store.ts`: IndexedDB transactions and revision conflicts.
 - `editor/vibe/project-format.ts`: versioning, validation and HTML output.

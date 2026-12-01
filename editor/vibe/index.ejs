@@ -10,10 +10,11 @@
 <body>
 <a class="skip-link" href="#canvas">Skip to canvas</a>
 <header class="topbar">
-  <button id="projects" class="brand" title="Open your projects"><span class="brand-mark" aria-hidden="true">V</span><span>Silex <strong>Vibe</strong><small>0.1.0-alpha.2 · local edition</small></span></button>
+  <button id="projects" class="brand" title="Open your projects"><span class="brand-mark" aria-hidden="true">V</span><span>Silex <strong>Vibe</strong><small><%= vibeVersion %> · local edition</small></span></button>
   <span class="bar-divider"></span>
   <button id="rename" class="project-name" title="Rename project">Opening project…</button>
   <span id="save-status" role="status" aria-live="polite">Starting…</span>
+  <button id="command-search" aria-label="Search pages, tools and settings" title="Search (Ctrl or Cmd+K)"><span data-icon="search"></span><span>Search</span></button>
   <div class="history-tools"><button id="undo" title="Undo (Ctrl or Cmd+Z)" aria-label="Undo"><span data-icon="undo"></span></button><button id="redo" title="Redo (Ctrl or Cmd+Shift+Z)" aria-label="Redo"><span data-icon="redo"></span></button></div>
   <button id="save" title="Save (Ctrl or Cmd+S)"><span data-icon="save"></span><span>Save</span></button>
   <button id="preview"><span data-icon="eye"></span><span>Preview</span></button>
@@ -41,7 +42,7 @@
       <button data-tab="site" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Shared site layout"><span data-icon="settings"></span><span class="rail-label">Site</span></button>
     </div>
     <div class="rail-end">
-      <a href="/" title="Silex Vibe home"><span data-icon="home"></span><span class="rail-label">Home</span></a>
+      <a href="/dashboard" title="Your site dashboard"><span data-icon="home"></span><span class="rail-label">Sites</span></a>
       <a href="https://docs.silex.me/" target="_blank" rel="noopener noreferrer" title="Silex documentation"><span data-icon="help"></span><span class="rail-label">Help</span></a>
     </div>
   </nav>
@@ -83,7 +84,7 @@
     </div>
   </aside>
 </main>
-<footer class="statusbar"><nav id="breadcrumbs" aria-label="Element breadcrumbs">Select an element to see its hierarchy</nav><span><a href="https://github.com/Asensado/Silex-Vibe/tree/v0.1.0-alpha.2" target="_blank" rel="noopener noreferrer">Source · AGPLv3</a> · <a href="https://github.com/silexlabs/Silex" target="_blank" rel="noopener noreferrer">Based on Silex</a></span></footer>
+<footer class="statusbar"><nav id="breadcrumbs" aria-label="Element breadcrumbs">Select an element to see its hierarchy</nav><span><a href="https://github.com/Asensado/Silex-Vibe/tree/v<%= vibeVersion %>" target="_blank" rel="noopener noreferrer">Source · AGPLv3</a> · <a href="https://github.com/silexlabs/Silex" target="_blank" rel="noopener noreferrer">Based on Silex</a></span></footer>
 <div id="notice" role="status" aria-live="polite" hidden></div>
 <dialog id="modal"><div class="modal-top"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog"><span data-icon="close"></span></button></div><div id="modal-body"></div></dialog>
 <dialog id="preview-dialog"><div class="modal-top"><h2>Website preview</h2><button id="preview-close">Back to editor</button></div><iframe title="Website preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog>

@@ -2,7 +2,7 @@
 // Sequential child execution with explicit exit and signal handling.
 import { spawnSync } from 'node:child_process'
 import { copyFileSync } from 'node:fs'
-const steps = [['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'tsconfig.vibe.json'], ['node_modules/webpack-cli/bin/cli.js', '--config', 'webpack.vibe.config.js']]
+const steps = [['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'tsconfig.platform.json'], ['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'tsconfig.vibe.json'], ['node_modules/webpack-cli/bin/cli.js', '--config', 'webpack.vibe.config.js']]
 for (const args of steps) {
   const result = spawnSync(process.execPath, args, { stdio: 'inherit' })
   if (result.error) throw result.error

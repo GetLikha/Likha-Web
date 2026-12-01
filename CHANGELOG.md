@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.2.0-alpha.1 — workspace and platform foundation — 2026-11-29
+
+- Added a responsive site dashboard with four original starters, search/sort, rename/duplicate, project imports and version-history restore/download actions.
+- Added Ctrl+K/Cmd+K command search for sites, pages, tools, viewports, native style properties, backups, history and existing editor actions; works from the canvas.
+- Added a same-origin Cloudflare Worker/D1 platform, private cloud project adapter and sign-in/account screens while keeping static Pages/browser-local mode available.
+- Added passwordless email challenges through Brevo, optional Google OpenID Connect with PKCE/state/nonce and signed-token verification, explicit account linking, revocable sessions and backend invitation enforcement.
+- Added administrator account controls, bounded beta invitations, application storage usage and expired-record cleanup.
+- Added atomic expected-revision cloud writes, chunked Unicode-safe snapshots, ten retained cloud versions and restore-as-a-new-version behavior. Static/local mode keeps twenty versions and its 8 MiB limit.
+- Introduced conservative free-tier application caps: twenty accounts, three sites/account by default, 512 KiB/cloud site, 64 MiB snapshot budget, 500 global saves/day and fifty email challenges/day. These are app budgets, not provider quota readings or billing guarantees.
+- Website upload ZIPs now exclude private editable project JSON and CMS drafts; editable backups are downloaded separately. Exported sites include a script-disabled CSP header configuration.
+- Added strict Worker typechecking and local workerd/D1 integration checks with mocked email/Google HTTP; no provider-account access or real email/OAuth verification is claimed.
+
+Drive storage, live collaboration, publishing integrations, organizations, advanced feature parity and broader device verification remain in development.
+
+
 ## 0.1.0-alpha.2 — Cloudflare editor routing fix — 2026-11-29
 
 - Removed the /editor-to-/editor.html rewrite, which conflicts with Cloudflare Pages HTML canonicalization and causes a redirect loop. Pages now serves the editor through its native extensionless route.
