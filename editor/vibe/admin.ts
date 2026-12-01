@@ -3,7 +3,7 @@ import './dashboard.scss'
 import './admin.scss'
 import './ui/motion.scss'
 import { applyTheme } from './ui/theme'
-import { applyMotionPreference, staggerCards } from './ui/motion'
+import { applyMotionPreference, installPageTransitions, staggerCards } from './ui/motion'
 import { api, currentAccount, openRepository } from './platform-client'
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 let ready = false
@@ -67,6 +67,7 @@ $('copy-invite').onclick = () => { void run(async () => {
 }) }
 applyTheme()
 applyMotionPreference()
+installPageTransitions()
 void run(async () => {
   const store = await openRepository()
   if (store.kind !== 'cloud') { message('Administration requires the configured cloud platform. This deployment is the local edition.', true); return }

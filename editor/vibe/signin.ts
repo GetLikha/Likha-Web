@@ -3,7 +3,7 @@ import './dashboard.scss'
 import './signin.scss'
 import './ui/motion.scss'
 import { applyTheme } from './ui/theme'
-import { applyMotionPreference } from './ui/motion'
+import { applyMotionPreference, installPageTransitions } from './ui/motion'
 import { api, platform } from './platform-client'
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 let challenge = ''
@@ -14,6 +14,7 @@ const error = parameters.get('error')
 history.replaceState(null, '', '/signin')
 applyTheme()
 applyMotionPreference()
+installPageTransitions()
 $<HTMLInputElement>('invite').value = invitation.slice(0, 100)
 function message(text: string, failed = false) { $('status').textContent = text; $('status').classList.toggle('error', failed) }
 async function run(task: () => Promise<void>) {

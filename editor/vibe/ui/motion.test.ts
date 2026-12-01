@@ -44,8 +44,15 @@ describe('Lightweight UI motion system', () => {
     expect(animateViewportSwitch()).toBe(true)
     expect(wrapper.classList.contains('likha-viewport-morph')).toBe(true)
 
-    jest.advanceTimersByTime(300)
+    jest.advanceTimersByTime(320)
     expect(wrapper.classList.contains('likha-viewport-morph')).toBe(false)
+
+    // FLIP Web Animations API path when previous rect differs from next rect
+    const animateMock = jest.fn()
+    ;(wrapper as HTMLElement & { animate: unknown }).animate = animateMock
+    wrapper.getBoundingClientRect = () => ({ left: 200, top: 40, width: 390, height: 700, right: 590, bottom: 740, x: 200, y: 40, toJSON: () => ({}) })
+    expect(animateViewportSwitch(document, { left: 20, top: 40, width: 1280, height: 700 })).toBe(true)
+    expect(animateMock).toHaveBeenCalledTimes(1)
 
     applyMotionPreference('reduced')
     expect(animateViewportSwitch()).toBe(false)

@@ -6,7 +6,7 @@ import './ui/context-menu.scss'
 import './ui/simple-mode.scss'
 import './ui/motion.scss'
 import { applyTheme, setTheme } from './ui/theme'
-import { animateViewportSwitch, applyMotionPreference, readMotionPreference, setMotionPreference } from './ui/motion'
+import { animateViewportSwitch, applyMotionPreference, captureViewportSnapshot, installPageTransitions, readMotionPreference, RectSnapshot, setMotionPreference, triggerMotionClass } from './ui/motion'
 import { iconMarkup, installIcons, IconName } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
 import { Command, createCommandPalette } from './ui/command-palette'
@@ -624,7 +624,8 @@ function closeMobilePanels() {
   if (matchMedia('(max-width:760px)').matches) { togglePanel('left', false); togglePanel('right', false) }
 }
 let fitFrame: number | undefined
-function fitCanvas() {
+let pendingViewportRect: RectSnapshot | null = null
+function fitCanvas(onSettled?: () => void) {
   if (!editor) return
   const runFit = () => {
     const zoom = $<HTMLSelectElement>('zoom').value
@@ -635,11 +636,16 @@ function fitCanvas() {
   runFit()
   if (fitFrame) cancelAnimationFrame(fitFrame)
   fitFrame = requestAnimationFrame(() => {
-    fitFrame = requestAnimationFrame(() => { fitFrame = undefined; runFit() })
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = undefined
+      runFit()
+      onSettled?.()
+    })
   })
 }
 function togglePanel(side: 'left' | 'right', open?: boolean) {
-  const isOpen = open ?? document.body.classList.contains(`${side}-closed`)
+  const wasClosed = document.body.classList.contains(`${side}-closed`)
+  const isOpen = open ?? wasClosed
   if (isOpen && matchMedia('(max-width:760px)').matches) {
     const other = side === 'left' ? 'right' : 'left'
     document.body.classList.add(`${other}-closed`)
@@ -648,6 +654,9 @@ function togglePanel(side: 'left' | 'right', open?: boolean) {
   document.body.classList.toggle(`${side}-closed`, !isOpen)
   $(`toggle-${side}`).setAttribute('aria-expanded', String(isOpen))
   document.querySelectorAll<HTMLElement>('[data-tab]').forEach(button => button.setAttribute('aria-expanded', String(button.getAttribute('aria-pressed') === 'true' && !document.body.classList.contains('left-closed'))))
+  if (isOpen && wasClosed) {
+    triggerMotionClass($(side === 'left' ? 'left-panel' : 'right-panel'), 'likha-panel-enter', 260)
+  }
   if (editor) {
     editor.refresh()
     fitCanvas()
@@ -929,6 +938,9 @@ function applyEditorMode(next: EditorMode, options: { announce?: boolean; persis
   }
   propertySearch?.refresh()
   if (options.persist !== false) saveEditorMode(next)
+  if (prev && prev !== next) {
+    triggerMotionClass(document.querySelector<HTMLElement>('.workspace'), 'likha-mode-pop', 320)
+  }
   requestAnimationFrame(() => { editor?.refresh(); fitCanvas() })
   if (options.announce) {
     const messages: Record<EditorMode, string> = {
@@ -1155,19 +1167,30 @@ function bindControls() {
   $<HTMLInputElement>('layer-search').addEventListener('input', renderLayerSearch)
   $<HTMLSelectElement>('current-page').onchange = event => {
     const page = editor.Pages.get((event.target as HTMLSelectElement).value)
-    if (page) { editor.Pages.select(page); closeMobilePanels() }
+    if (page) {
+      editor.Pages.select(page)
+      closeMobilePanels()
+      requestAnimationFrame(() => triggerMotionClass(document.querySelector<HTMLElement>('.gjs-frame-wrapper'), 'likha-page-swap', 260))
+    }
   }
-  $<HTMLSelectElement>('zoom').onchange = fitCanvas
-  window.addEventListener('resize', fitCanvas)
+  $<HTMLSelectElement>('zoom').onchange = () => {
+    const snap = captureViewportSnapshot()
+    fitCanvas(() => { animateViewportSwitch(document, snap) })
+  }
+  window.addEventListener('resize', () => fitCanvas())
   editor.on('device:select', () => {
     const selectedId = String(editor.Devices.getSelected()?.id || 'desktop')
     if ($<HTMLSelectElement>('device').value !== selectedId) $<HTMLSelectElement>('device').value = selectedId
-    fitCanvas()
-    requestAnimationFrame(() => animateViewportSwitch())
+    const snap = pendingViewportRect
+    pendingViewportRect = null
+    fitCanvas(() => { animateViewportSwitch(document, snap) })
     updateSelection()
   })
   matchMedia('(max-width:760px)').addEventListener('change', event => { if (event.matches) closeMobilePanels(); fitCanvas() })
-  $<HTMLSelectElement>('device').onchange = event => editor.Devices.select((event.target as HTMLSelectElement).value)
+  $<HTMLSelectElement>('device').onchange = event => {
+    pendingViewportRect = captureViewportSnapshot()
+    editor.Devices.select((event.target as HTMLSelectElement).value)
+  }
   $<HTMLSelectElement>('selector-state').onchange = event => {
     const next = (event.target as HTMLSelectElement).value
     editor.Selectors.setState(next)
@@ -1258,6 +1281,7 @@ async function start() {
   if (initialMode === 'simple') togglePanel('right', false)
   applyTheme()
   applyMotionPreference()
+  installPageTransitions()
   store = await openRepository()
   const badge = document.querySelector<HTMLElement>('.brand small')
   if (badge && store.kind === 'cloud') badge.textContent = 'Private cloud workspace'

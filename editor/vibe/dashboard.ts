@@ -3,7 +3,7 @@ import './dashboard.scss'
 import './ui/command-palette.scss'
 import './ui/motion.scss'
 import { applyTheme, setTheme } from './ui/theme'
-import { applyMotionPreference, staggerCards } from './ui/motion'
+import { applyMotionPreference, installPageTransitions, staggerCards } from './ui/motion'
 import { installIcons } from './ui/icons'
 import { ProjectListing, ProjectRecord, ProjectRepository } from './project-store'
 import { api, currentAccount, openRepository, platform, signOut } from './platform-client'
@@ -21,6 +21,7 @@ let loading = false
 installIcons(document.body)
 applyTheme()
 applyMotionPreference()
+installPageTransitions()
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string) {
   const node = document.createElement(tag)
   if (text !== undefined) node.textContent = text
