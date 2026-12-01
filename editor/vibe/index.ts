@@ -50,6 +50,7 @@ import type { ProjectRecord, ProjectRepository } from './project-store'
 import { currentAccount, openRepository } from './platform-client'
 import { CollabChatMessage, CollabClient } from './collab-client'
 import { openChatDialog, openShareDialog } from './editor/collab-dialogs'
+import { openPublishDialog } from './editor/publish-dialog'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
 import { $, downloadBlob, element } from './shared/dom'
 import { createDialogUi } from './editor/dialog-helpers'
@@ -1005,6 +1006,9 @@ async function start(): Promise<void> {
       const dialogHost = { ui, getProjectId: () => current.id, getCurrentUserId: () => account.id }
       $('collab-share').onclick = () => { void openShareDialog(dialogHost) }
       $('collab-chat').onclick = () => { void openChatDialog(dialogHost).then(fn => { liveChatAppend = fn }) }
+      $('publish-site').onclick = () => {
+        void openPublishDialog({ ui, editor, getProjectId: () => current.id, getProjectName: () => current.name })
+      }
       const connectCollab = () => {
         collab?.dispose()
         collab = new CollabClient({

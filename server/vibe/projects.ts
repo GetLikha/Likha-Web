@@ -25,6 +25,7 @@ import { Authenticated, Env, HttpError, body, identifier, json, limit } from './
 import { rate } from './session'
 import { notifyCollabRoom, resolveProjectAccess } from './collaboration'
 import type { CollabRole } from './collab-room'
+import { resolveOrgMembership } from './organizations'
 
 const MAX_BYTES = 512 * 1024
 const HISTORY = 10
@@ -35,6 +36,7 @@ interface ProjectRow {
   id: string
   name: string
   owner_id: string
+  org_id: string | null
   revision: number
   updated_at: string
   overview_heading: string
@@ -206,17 +208,30 @@ async function record(env: Env, project: VersionRow | ProjectRow, role?: CollabR
   }
 }
 
-/** Lists owned and shared sites accessible to the authenticated user, newest first. */
-export async function projectList(env: Env, auth: Authenticated): Promise<Response> {
-  const projects = await env.DB.prepare(
-    `SELECT p.*, 'owner' AS access_role FROM projects p WHERE p.owner_id=?
-     UNION ALL
-     SELECT p.*, m.role AS access_role FROM projects p JOIN project_members m ON m.project_id=p.id WHERE m.user_id=?
-     ORDER BY updated_at DESC LIMIT 25`,
-  ).bind(auth.user.id, auth.user.id).all<ProjectRow & { access_role: CollabRole }>()
-  const result = projects.results.map(project => ({
+/** Lists personal or organization-scoped sites accessible to the authenticated user, newest first. */
+export async function projectList(env: Env, auth: Authenticated, orgId?: string | null): Promise<Response> {
+  let rows: Array<ProjectRow & { access_role: CollabRole }>
+  if (orgId) {
+    const membership = await resolveOrgMembership(env, orgId, auth.user.id)
+    if (!membership) throw new HttpError(404, 'Organization not found.')
+    const mappedRole: CollabRole = membership.role === 'owner' || membership.role === 'admin' ? 'owner' : membership.role
+    const projects = await env.DB.prepare(
+      'SELECT * FROM projects WHERE org_id=? ORDER BY updated_at DESC LIMIT 25',
+    ).bind(membership.orgId).all<ProjectRow>()
+    rows = projects.results.map(p => ({ ...p, access_role: mappedRole }))
+  } else {
+    const projects = await env.DB.prepare(
+      `SELECT p.*, 'owner' AS access_role FROM projects p WHERE p.owner_id=? AND p.org_id IS NULL
+       UNION ALL
+       SELECT p.*, m.role AS access_role FROM projects p JOIN project_members m ON m.project_id=p.id WHERE m.user_id=? AND p.org_id IS NULL
+       ORDER BY updated_at DESC LIMIT 25`,
+    ).bind(auth.user.id, auth.user.id).all<ProjectRow & { access_role: CollabRole }>()
+    rows = projects.results
+  }
+  const result = rows.map(project => ({
     id: project.id,
     name: project.name,
+    orgId: project.org_id ?? null,
     revision: project.revision,
     updatedAt: project.updated_at,
     role: project.access_role,
@@ -284,12 +299,20 @@ export async function projectSave(request: Request, env: Env, auth: Authenticate
   const expected = Number(input.expectedRevision)
   let ownerId = auth.user.id
   let role: CollabRole = 'owner'
-  if (expected > 0) {
+  let targetOrgId: string | null = null
+  if (expected === 0 && typeof input.orgId === 'string' && input.orgId.trim()) {
+    const membership = await resolveOrgMembership(env, input.orgId.trim(), auth.user.id)
+    if (!membership) throw new HttpError(404, 'Organization not found.')
+    if (membership.role === 'viewer') throw new HttpError(403, 'Viewers cannot create sites in this organization.')
+    targetOrgId = membership.orgId
+    role = membership.role === 'owner' || membership.role === 'admin' ? 'owner' : 'editor'
+  } else if (expected > 0) {
     const access = await resolveProjectAccess(env, id, auth.user.id)
     if (access.role === 'viewer') {
       throw new HttpError(403, 'Viewers cannot modify this site. Ask the site owner for Editor access.')
     }
     ownerId = access.project.owner_id
+    targetOrgId = access.project.org_id
     role = access.role
   }
   const overview = input.summary && typeof input.summary === 'object' ? input.summary as Record<string, unknown> : {}
@@ -304,9 +327,9 @@ export async function projectSave(request: Request, env: Env, auth: Authenticate
   const underQuota = '(SELECT COALESCE(SUM(bytes),0) FROM project_versions)-(SELECT COALESCE(SUM(bytes),0) FROM project_versions WHERE project_id=? AND revision<=?)+?<=?'
   const mutation = expected === 0
     ? env.DB.prepare(
-      `INSERT INTO projects(id,owner_id,name,revision,updated_at,operation_id,overview_heading,overview_excerpt,page_count) SELECT ?,?,?,1,?,?,?,?,? WHERE (SELECT COUNT(*) FROM projects WHERE owner_id=?)<? AND ${underQuota} ON CONFLICT(id) DO NOTHING`,
+      `INSERT INTO projects(id,owner_id,org_id,name,revision,updated_at,operation_id,overview_heading,overview_excerpt,page_count) SELECT ?,?,?,?,1,?,?,?,?,? WHERE (SELECT COUNT(*) FROM projects WHERE owner_id=? AND org_id IS NULL)<? AND ${underQuota} ON CONFLICT(id) DO NOTHING`,
     ).bind(
-      id, ownerId, name, updated, operation, heading, excerpt, pages,
+      id, ownerId, targetOrgId, name, updated, operation, heading, excerpt, pages,
       ownerId, limit(env.MAX_SITES_PER_USER, 3, 5), id, expected + 1 - HISTORY, bytes, quota,
     )
     : env.DB.prepare(
@@ -353,15 +376,19 @@ export async function projectSave(request: Request, env: Env, auth: Authenticate
   return json({ project: { id, name, revision: expected + 1, updatedAt: updated, role, data: input.data } })
 }
 
-/** Deletes an owned site and its cascaded version history when `expectedRevision` matches. */
+/** Deletes a site when the caller has delete permission and `expectedRevision` matches. */
 export async function projectDelete(request: Request, env: Env, auth: Authenticated, id: string): Promise<Response> {
   const input = await body(request)
   if (!Number.isSafeInteger(input.expectedRevision) || Number(input.expectedRevision) < 1) {
     throw new HttpError(400, 'Provide the current revision before deleting a site.')
   }
+  const access = await resolveProjectAccess(env, id, auth.user.id)
+  if (!access.canDelete) {
+    throw new HttpError(403, 'You do not have permission to delete this site.')
+  }
   const deleted = await env.DB.prepare(
-    'DELETE FROM projects WHERE id=? AND owner_id=? AND revision=? RETURNING id',
-  ).bind(identifier(id), auth.user.id, input.expectedRevision).first()
-  if (!deleted) throw new HttpError(409, 'This site changed or is not in your workspace. Refresh before deleting.')
+    'DELETE FROM projects WHERE id=? AND revision=? RETURNING id',
+  ).bind(access.project.id, input.expectedRevision).first()
+  if (!deleted) throw new HttpError(409, 'This site changed. Refresh before deleting.')
   return json({ deleted: true })
 }

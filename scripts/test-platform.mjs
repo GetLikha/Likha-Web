@@ -33,13 +33,40 @@ const outboundService = async request => {
     exchangedVerifier = new URLSearchParams(await request.text()).get('code_verifier')
     return new LocalResponse(JSON.stringify({ id_token: googleToken }), { headers: { 'content-type': 'application/json' } })
   }
+  // Mocked GitHub OAuth + REST / Git Data API
+  if (url.origin === 'https://github.com' && url.pathname === '/login/oauth/access_token' && request.method === 'POST') {
+    return new LocalResponse(JSON.stringify({ access_token: 'gho_mock_secret_token_1234567890', scope: 'read:user user:email repo read:org' }), { headers: { 'content-type': 'application/json' } })
+  }
+  if (url.origin === 'https://api.github.com') {
+    if (url.pathname === '/user') return new LocalResponse(JSON.stringify({ id: 9001, login: 'alice-gh' }), { headers: { 'content-type': 'application/json' } })
+    if (url.pathname === '/user/emails') return new LocalResponse(JSON.stringify([{ email: 'gh-new@example.com', primary: true, verified: true }]), { headers: { 'content-type': 'application/json' } })
+    if (url.pathname === '/user/orgs') return new LocalResponse(JSON.stringify([{ login: 'GetLikha' }]), { headers: { 'content-type': 'application/json' } })
+    if (url.pathname === '/user/repos' && request.method === 'GET') {
+      return new LocalResponse(JSON.stringify([{ full_name: 'GetLikha/kape-site', name: 'kape-site', owner: { login: 'GetLikha' }, default_branch: 'main', private: false }]), { headers: { 'content-type': 'application/json' } })
+    }
+    if (url.pathname.includes('/git/ref/heads/')) return new LocalResponse(JSON.stringify({ object: { sha: '1111111111111111111111111111111111111111' } }), { headers: { 'content-type': 'application/json' } })
+    if (url.pathname.includes('/git/commits/1111')) return new LocalResponse(JSON.stringify({ tree: { sha: '2222222222222222222222222222222222222222' } }), { headers: { 'content-type': 'application/json' } })
+    if (url.pathname.endsWith('/git/blobs')) return new LocalResponse(JSON.stringify({ sha: '3333333333333333333333333333333333333333' }), { status: 201, headers: { 'content-type': 'application/json' } })
+    if (url.pathname.endsWith('/git/trees')) return new LocalResponse(JSON.stringify({ sha: '4444444444444444444444444444444444444444' }), { status: 201, headers: { 'content-type': 'application/json' } })
+    if (url.pathname.endsWith('/git/commits')) return new LocalResponse(JSON.stringify({ sha: 'abcdef1234567890abcdef1234567890abcdef12' }), { status: 201, headers: { 'content-type': 'application/json' } })
+    if (url.pathname.includes('/git/refs/heads/') && request.method === 'PATCH') return new LocalResponse(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json' } })
+  }
+  // Mocked Cloudflare Pages Direct Upload API
+  if (url.origin === 'https://api.cloudflare.com') {
+    if (url.pathname.endsWith('/pages/projects') && request.method === 'GET') {
+      return new LocalResponse(JSON.stringify({ success: true, result: [] }), { headers: { 'content-type': 'application/json' } })
+    }
+    if (url.pathname.endsWith('/deployments') && request.method === 'POST') {
+      return new LocalResponse(JSON.stringify({ success: true, result: { id: 'cf-dep-001', url: 'https://kape-demo.pages.dev' } }), { headers: { 'content-type': 'application/json' } })
+    }
+  }
   throw new Error('An unexpected external request was blocked by the integration harness.')
 }
 const mf = new Miniflare({ modules: true, scriptPath: 'dist/platform/worker.mjs', compatibilityDate: '2026-07-01', outboundService, d1Databases: ['DB'], durableObjects: { COLLAB_ROOM: 'CollabRoom' }, bindings: {
-  APP_ORIGIN: origin, AUTH_SECRET: secret, GOOGLE_CLIENT_ID: 'local-test-client', GOOGLE_CLIENT_SECRET: randomBytes(32).toString('base64url'), BREVO_API_KEY: randomBytes(32).toString('hex'), EMAIL_FROM: 'sender@example.com', REGISTRATION_MODE: 'invite', MAX_USERS: '20', MAX_SITES_PER_USER: '3', MAX_STORAGE_BYTES: String(64 * 1024 * 1024),
+  APP_ORIGIN: origin, AUTH_SECRET: secret, GOOGLE_CLIENT_ID: 'local-test-client', GOOGLE_CLIENT_SECRET: randomBytes(32).toString('base64url'), GITHUB_CLIENT_ID: 'local-gh-client', GITHUB_CLIENT_SECRET: randomBytes(32).toString('base64url'), BREVO_API_KEY: randomBytes(32).toString('hex'), EMAIL_FROM: 'sender@example.com', REGISTRATION_MODE: 'invite', MAX_USERS: '20', MAX_SITES_PER_USER: '3', MAX_STORAGE_BYTES: String(64 * 1024 * 1024),
 } })
 const db = await mf.getD1Database('DB')
-for (const file of ['server/vibe/migrations/0001_platform.sql', 'server/vibe/migrations/0002_collaboration.sql']) {
+for (const file of ['server/vibe/migrations/0001_platform.sql', 'server/vibe/migrations/0002_collaboration.sql', 'server/vibe/migrations/0003_orgs_and_publishing.sql']) {
   for (const statement of (await readFile(file, 'utf8')).split(';').map(statement => statement.trim()).filter(Boolean)) await db.prepare(statement).run()
 }
 const people = {}
@@ -106,7 +133,7 @@ try {
       assert.equal((await request('/api/projects/site', { user: 'bob' })).status, 404)
       assert.equal((await request('/api/projects/site/history', { user: 'bob' })).status, 404)
       assert.equal((await save('site', 1, 'Stolen', 'bob')).status, 404)
-      assert.equal((await request('/api/projects/site', { user: 'bob', method: 'DELETE', data: { expectedRevision: 1 } })).status, 409)
+      assert.equal((await request('/api/projects/site', { user: 'bob', method: 'DELETE', data: { expectedRevision: 1 } })).status, 404)
       assert.deepEqual((await request('/api/projects', { user: 'bob' })).value.projects, [])
       assert.equal((await request('/api/projects/site/versions/1', { user: 'bob' })).status, 404)
       assert.equal((await request('/api/projects', { user: 'alice' })).value.projects[0].data, undefined)
@@ -333,7 +360,7 @@ try {
       assert.equal((await save('collab-site', 1, 'Edited by Dave', 'dave')).status, 200)
       // Dave cannot invite others or delete Alice's site
       assert.equal((await request('/api/projects/collab-site/invites', { user: 'dave', method: 'POST', data: { role: 'viewer' } })).status, 403)
-      assert.equal((await request('/api/projects/collab-site', { user: 'dave', method: 'DELETE', data: { expectedRevision: 2 } })).status, 409)
+      assert.equal((await request('/api/projects/collab-site', { user: 'dave', method: 'DELETE', data: { expectedRevision: 2 } })).status, 403)
 
       // Carol (viewer) can read site and post chat, but CANNOT save edits
       assert.equal((await request('/api/projects/collab-site', { user: 'carol' })).status, 200)
@@ -399,6 +426,134 @@ try {
       // Clean up collab-site so Alice's site count remains clean for subsequent tests
       const latest = await request('/api/projects/collab-site', { user: 'alice' })
       await request('/api/projects/collab-site', { user: 'alice', method: 'DELETE', data: { expectedRevision: latest.value.project.revision } })
+    })
+    await t.test('supports Penpot-style organizations with workspace isolation and granular permissions', async () => {
+      const created = await request('/api/orgs', { user: 'alice', method: 'POST', data: { name: 'Kape Studio' } })
+      assert.equal(created.status, 201)
+      const orgId = created.value.organization.id
+
+      // Non-members cannot view org projects or members
+      assert.equal((await request(`/api/projects?org=${orgId}`, { user: 'dave' })).status, 404)
+      assert.equal((await request(`/api/orgs/${orgId}/members`, { user: 'dave' })).status, 404)
+
+      // Alice invites Dave as editor WITHOUT publish/delete rights, and Carol as viewer
+      const daveInv = await request(`/api/orgs/${orgId}/invites`, { user: 'alice', method: 'POST', data: { email: 'dave@example.com', role: 'editor', canPublish: false, canDeleteSites: false } })
+      assert.equal(daveInv.status, 201)
+      const carolInv = await request(`/api/orgs/${orgId}/invites`, { user: 'alice', method: 'POST', data: { email: 'carol@example.com', role: 'viewer' } })
+      assert.equal(carolInv.status, 201)
+
+      assert.equal((await request('/api/orgs/invites/accept', { user: 'dave', method: 'POST', data: { code: daveInv.value.code } })).status, 200)
+      assert.equal((await request('/api/orgs/invites/accept', { user: 'carol', method: 'POST', data: { code: carolInv.value.code } })).status, 200)
+
+      // Alice creates an organization site — isolated from Personal workspace
+      const orgSite = await request('/api/projects/org-kape', {
+        user: 'alice',
+        method: 'PUT',
+        data: { name: 'Kape Org Site', expectedRevision: 0, orgId, data: document('Org Home') },
+      })
+      assert.equal(orgSite.status, 200)
+      const personalList = await request('/api/projects', { user: 'alice' })
+      assert.ok(!personalList.value.projects.some(p => p.id === 'org-kape'))
+      const orgList = await request(`/api/projects?org=${orgId}`, { user: 'dave' })
+      assert.ok(orgList.value.projects.some(p => p.id === 'org-kape'))
+
+      // Dave can edit org site, but CANNOT configure publishing or delete without grants
+      assert.equal((await save('org-kape', 1, 'Dave org edit', 'dave')).status, 200)
+      assert.equal((await request('/api/projects/org-kape/publish-target', { user: 'dave', method: 'PUT', data: { provider: 'cloudflare', project: 'kape-demo' } })).status, 403)
+      assert.equal((await request('/api/projects/org-kape', { user: 'dave', method: 'DELETE', data: { expectedRevision: 2 } })).status, 403)
+
+      // Carol (viewer) cannot edit org site
+      assert.equal((await save('org-kape', 2, 'Carol viewer edit', 'carol')).status, 403)
+
+      // Alice grants Dave publish permission -> Dave can now configure publish target
+      assert.equal((await request(`/api/orgs/${orgId}/members/dave`, { user: 'alice', method: 'PATCH', data: { role: 'editor', canPublish: true, canDeleteSites: false } })).status, 200)
+      assert.equal((await request('/api/projects/org-kape/publish-target', { user: 'dave', method: 'PUT', data: { provider: 'cloudflare', project: 'kape-demo' } })).status, 200)
+    })
+    await t.test('supports GitHub OAuth (beta invite gate + sealed token) and Direct Publishing to GitHub & Cloudflare Pages', async () => {
+      // 1. GitHub OAuth login requires a valid beta invite in invite mode
+      const uninvitedStart = await request('/api/auth/github/start?purpose=login')
+      assert.equal(uninvitedStart.status, 302)
+      const uninvUrl = new URL(uninvitedStart.response.headers.get('location'))
+      const uninvCookie = uninvitedStart.response.headers.get('set-cookie').split(';')[0]
+      const uninvCb = await request(`/api/auth/github/callback?code=ghcode&state=${uninvUrl.searchParams.get('state')}`, { cookie: uninvCookie })
+      assert.equal(uninvCb.status, 302)
+      assert.ok(uninvCb.response.headers.get('location').includes('error=github'))
+
+      // 2. Alice connects GitHub for publishing (incremental repo + read:org scopes)
+      const pubStart = await request('/api/auth/github/start?purpose=publish', { user: 'alice' })
+      assert.equal(pubStart.status, 302)
+      const pubUrl = new URL(pubStart.response.headers.get('location'))
+      assert.ok(pubUrl.searchParams.get('scope').includes('read:org'))
+      const pubCookie = pubStart.response.headers.get('set-cookie').split(';')[0]
+      const pubCb = await request(`/api/auth/github/callback?code=ghcode&state=${pubUrl.searchParams.get('state')}`, {
+        user: 'alice',
+        headers: { Cookie: `${people.alice.cookie}; ${pubCookie}` },
+      })
+      assert.equal(pubCb.status, 302)
+      assert.equal(pubCb.response.headers.get('location'), '/dashboard?connected=github')
+
+      // Sealed token is encrypted in D1 and never exposed by /api/connections
+      const rawConnRow = await db.prepare('SELECT sealed_token FROM provider_connections WHERE user_id=\'alice\' AND provider=\'github\'').first()
+      assert.ok(rawConnRow?.sealed_token && !rawConnRow.sealed_token.includes('gho_mock_secret_token'))
+      const conns = await request('/api/connections', { user: 'alice' })
+      assert.equal(conns.value.github.connected, true)
+      assert.ok(!JSON.stringify(conns.value).includes('gho_mock_secret_token'))
+
+      // 3. List GitHub Orgs & repos, configure GitHub Org target, and publish atomically
+      const ghTargets = await request('/api/publishing/github/targets', { user: 'alice' })
+      assert.equal(ghTargets.status, 200)
+      assert.ok(ghTargets.value.organizations.includes('GetLikha'))
+
+      assert.equal((await request('/api/projects/org-kape/publish-target', {
+        user: 'alice',
+        method: 'PUT',
+        data: { provider: 'github', owner: 'GetLikha', repo: 'kape-site', branch: 'main' },
+      })).status, 200)
+
+      // Path traversal and arbitrary JS files are rejected
+      assert.equal((await request('/api/projects/org-kape/publish', {
+        user: 'alice',
+        method: 'POST',
+        data: { files: { '../escape.html': { content: 'bad', encoding: 'utf-8' }, 'index.html': { content: 'ok', encoding: 'utf-8' } } },
+      })).status, 400)
+      assert.equal((await request('/api/projects/org-kape/publish', {
+        user: 'alice',
+        method: 'POST',
+        data: { files: { 'evil.js': { content: 'alert(1)', encoding: 'utf-8' }, 'index.html': { content: 'ok', encoding: 'utf-8' } } },
+      })).status, 400)
+
+      const ghPub = await request('/api/projects/org-kape/publish', {
+        user: 'alice',
+        method: 'POST',
+        data: { files: { 'index.html': { content: '<!doctype html><h1>Kape</h1>', encoding: 'utf-8' }, '_headers': { content: '/*\n  X-Content-Type-Options: nosniff\n', encoding: 'utf-8' } } },
+      })
+      assert.equal(ghPub.status, 201)
+      assert.equal(ghPub.value.deployment.status, 'live')
+      assert.equal(ghPub.value.deployment.commitSha, 'abcdef1234567890abcdef1234567890abcdef12')
+
+      // 4. Connect Cloudflare Pages & Direct Upload publish
+      assert.equal((await request('/api/connections/cloudflare', {
+        user: 'alice',
+        method: 'POST',
+        data: { accountId: '0123456789abcdef0123456789abcdef', apiToken: 'cf_scoped_pages_token_1234567890' },
+      })).status, 201)
+      assert.equal((await request('/api/projects/org-kape/publish-target', {
+        user: 'alice',
+        method: 'PUT',
+        data: { provider: 'cloudflare', project: 'kape-demo' },
+      })).status, 200)
+      const cfPub = await request('/api/projects/org-kape/publish', {
+        user: 'alice',
+        method: 'POST',
+        data: { files: { 'index.html': { content: '<!doctype html><h1>Kape CF</h1>', encoding: 'utf-8' } } },
+      })
+      assert.equal(cfPub.status, 201)
+      assert.equal(cfPub.value.deployment.url, 'https://kape-demo.pages.dev')
+
+      // Verify deployment history recorded both GitHub and Cloudflare Pages deployments
+      const deps = await request('/api/projects/org-kape/deployments', { user: 'alice' })
+      assert.equal(deps.status, 200)
+      assert.equal(deps.value.deployments.length, 2)
     })
     await t.test('deletes only the confirmed account and its data, while protecting the administrator', async () => {
       assert.equal((await request('/api/account', { user: 'alice', method: 'DELETE', data: { email: 'wrong@example.com' } })).status, 400)

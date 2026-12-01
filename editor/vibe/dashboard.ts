@@ -13,6 +13,19 @@ import { installIcons } from './ui/icons'
 import { ProjectListing, ProjectRecord, ProjectRepository } from './project-store'
 import { api, currentAccount, openRepository, platform, signOut } from './platform-client'
 import { acceptCollabInvite } from './collab-client'
+import {
+  acceptOrganizationInvite,
+  createOrganization,
+  createOrganizationInvite,
+  disconnectProvider,
+  getProviderConnections,
+  listOrganizationMembers,
+  listOrganizations,
+  OrganizationSummary,
+  removeOrganizationMember,
+  revokeOrganizationInvite,
+  updateOrganizationMember,
+} from './publish-client'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
 import { baseCss, createTemplate, templateCatalog, TemplateId } from './templates'
 import { filterProjects, projectName, projectSummary } from './dashboard-data'
@@ -22,6 +35,8 @@ import { $, downloadBlob, element } from './shared/dom'
 let store: ProjectRepository
 const dialog = $<HTMLDialogElement>('dialog')
 let records: ProjectListing[] = []
+let organizations: OrganizationSummary[] = []
+let activeOrgId = ''
 let busy = false
 let loading = false
 installIcons(document.body)
@@ -138,7 +153,15 @@ function render() {
 async function refresh() {
   if (loading) return
   loading = true
-  try { records = await store.list(); render() } finally { loading = false }
+  try {
+    if (store.kind === 'cloud' && activeOrgId) {
+      const res = await api<{ projects: ProjectListing[] }>(`/api/projects?org=${encodeURIComponent(activeOrgId)}`)
+      records = res.projects
+    } else {
+      records = await store.list()
+    }
+    render()
+  } finally { loading = false }
 }
 function chooseTemplate(id?: TemplateId) {
   if (!store) { message('Open the workspace before creating a site.', true); return }
@@ -147,7 +170,19 @@ function chooseTemplate(id?: TemplateId) {
     nameDialog('Name your new site', templateCatalog.find(template => template.id === templateId)!.defaultName, async name => {
       const data = createTemplate(templateId, baseCss)
       validateProject(data)
-      const saved = await store.save({ id, name, revision: 0, updatedAt: '', data }, 0)
+      const record = { id, name, revision: 0, updatedAt: '', data }
+      if (store.kind === 'cloud' && activeOrgId) {
+        const res = await api<{ project: { id: string } }>(`/api/projects/${encodeURIComponent(id)}`, 'PUT', {
+          name,
+          expectedRevision: 0,
+          orgId: activeOrgId,
+          summary: projectSummary(record),
+          data,
+        })
+        location.assign(`/editor?project=${encodeURIComponent(res.project.id)}`)
+        return
+      }
+      const saved = await store.save(record, 0)
       location.assign(`/editor?project=${encodeURIComponent(saved.id)}`)
     })
   }
@@ -210,7 +245,9 @@ void run(async () => {
   store = await openRepository()
   if (store.kind === 'cloud') {
     const account = currentAccount()!
-    const collabCode = new URL(location.href).searchParams.get('collab')
+    const urlParams = new URL(location.href).searchParams
+    const collabCode = urlParams.get('collab')
+    const orgInviteCode = urlParams.get('org_invite')
     if (collabCode) {
       window.history.replaceState(null, '', '/dashboard')
       try {
@@ -221,6 +258,141 @@ void run(async () => {
         message(error instanceof Error ? error.message : 'Could not accept collaboration invitation.', true)
       }
     }
+    if (orgInviteCode) {
+      window.history.replaceState(null, '', '/dashboard')
+      try {
+        const joined = await acceptOrganizationInvite(orgInviteCode)
+        activeOrgId = joined.orgId
+        message(`Joined organization "${joined.name}" as ${joined.role}.`)
+      } catch (error) {
+        message(error instanceof Error ? error.message : 'Could not accept organization invitation.', true)
+      }
+    }
+
+    const syncOrgSwitcher = async () => {
+      const res = await listOrganizations()
+      organizations = res.organizations
+      const switcher = $('org-switcher')
+      const select = $<HTMLSelectElement>('org-select')
+      switcher.hidden = false
+      select.replaceChildren()
+      const personalOpt = element('option', 'Personal workspace')
+      personalOpt.value = ''
+      select.append(personalOpt)
+      organizations.forEach(org => {
+        const opt = element('option', `${org.name} (${org.role})`)
+        opt.value = org.id
+        select.append(opt)
+      })
+      if (activeOrgId && !organizations.some(o => o.id === activeOrgId)) activeOrgId = ''
+      select.value = activeOrgId
+      const currentOrg = organizations.find(o => o.id === activeOrgId)
+      $('org-manage').hidden = !currentOrg
+      $('sites-heading').textContent = currentOrg ? `${currentOrg.name}.` : 'Your sites.'
+    }
+
+    const openManageOrgDialog = async () => {
+      if (!activeOrgId) return
+      const body = modal('Manage organization')
+      body.append(element('p', 'Loading organization members and permissions…'))
+      const data = await listOrganizationMembers(activeOrgId)
+      body.replaceChildren()
+      body.append(element('p', `Your role: ${data.membership.role} · Publish: ${data.membership.canPublish ? 'Yes' : 'No'} · Invite: ${data.membership.canInvite ? 'Yes' : 'No'}`))
+
+      if (data.membership.canInvite) {
+        const form = element('form')
+        const emailInput = element('input'); emailInput.type = 'email'; emailInput.placeholder = 'Teammate email (optional)'; emailInput.maxLength = 254
+        const roleSelect = element('select')
+        const roles: Array<['admin' | 'editor' | 'viewer', string]> = data.membership.role === 'owner'
+          ? [['editor', 'Editor'], ['viewer', 'Viewer'], ['admin', 'Admin']]
+          : [['editor', 'Editor'], ['viewer', 'Viewer']]
+        roles.forEach(([val, label]) => { const o = element('option', label); o.value = val; roleSelect.append(o) })
+        const pubCheck = element('input'); pubCheck.type = 'checkbox'; pubCheck.checked = true
+        const pubLabel = element('label', ' Allow publishing'); pubLabel.prepend(pubCheck)
+        const delCheck = element('input'); delCheck.type = 'checkbox'
+        const delLabel = element('label', ' Allow deleting sites'); delLabel.prepend(delCheck)
+        const submit = element('button', 'Create org invite link', 'primary'); submit.type = 'submit'
+        const out = element('div')
+        form.append(emailInput, roleSelect, pubLabel, delLabel, submit, out)
+        form.onsubmit = event => {
+          event.preventDefault()
+          void run(async () => {
+            const inv = await createOrganizationInvite(activeOrgId, {
+              email: emailInput.value.trim() || undefined,
+              role: roleSelect.value as 'admin' | 'editor' | 'viewer',
+              canPublish: pubCheck.checked,
+              canDeleteSites: delCheck.checked,
+              days: 7,
+            })
+            out.replaceChildren()
+            const linkField = element('input'); linkField.readOnly = true; linkField.value = inv.url
+            out.append(element('p', 'Share this organization invite link privately (expires in 7 days):'), linkField)
+          })
+        }
+        body.append(form)
+      }
+
+      body.append(element('h3', 'Members'))
+      for (const m of data.members) {
+        const row = element('div', undefined, 'collab-member-row')
+        const info = element('div')
+        info.append(
+          element('strong', m.name),
+          element('small', `${m.email} · ${m.role}${m.role === 'editor' ? ` (publish: ${m.canPublish ? 'yes' : 'no'}, delete: ${m.canDeleteSites ? 'yes' : 'no'})` : ''}`),
+        )
+        row.append(info)
+        const canEdit = (data.membership.role === 'owner' && m.role !== 'owner')
+          || (data.membership.role === 'admin' && (m.role === 'editor' || m.role === 'viewer'))
+        if (canEdit) {
+          const actions = element('div')
+          if (m.role === 'editor') {
+            actions.append(button(m.canPublish ? 'Revoke publish' : 'Grant publish', async () => {
+              await updateOrganizationMember(activeOrgId, m.id, { role: 'editor', canPublish: !m.canPublish, canDeleteSites: m.canDeleteSites })
+              await openManageOrgDialog()
+            }))
+          }
+          actions.append(button('Remove', async () => {
+            await removeOrganizationMember(activeOrgId, m.id)
+            await openManageOrgDialog()
+          }, 'danger'))
+          row.append(actions)
+        }
+        body.append(row)
+      }
+
+      if (data.membership.canInvite && data.invites.length) {
+        body.append(element('h3', 'Pending invitations'))
+        for (const inv of data.invites) {
+          const row = element('div', undefined, 'collab-member-row')
+          row.append(element('span', `${inv.email || 'Link invite'} · ${inv.role}`))
+          row.append(button('Revoke', async () => {
+            await revokeOrganizationInvite(activeOrgId, inv.id)
+            await openManageOrgDialog()
+          }))
+          body.append(row)
+        }
+      }
+    }
+
+    $<HTMLSelectElement>('org-select').onchange = event => {
+      activeOrgId = (event.target as HTMLSelectElement).value
+      const currentOrg = organizations.find(o => o.id === activeOrgId)
+      $('org-manage').hidden = !currentOrg
+      $('sites-heading').textContent = currentOrg ? `${currentOrg.name}.` : 'Your sites.'
+      void run(refresh)
+    }
+    $('org-new').onclick = () => {
+      nameDialog('Create organization', 'My Team', async orgName => {
+        const res = await createOrganization(orgName)
+        activeOrgId = res.organization.id
+        await syncOrgSwitcher()
+        await refresh()
+        message(`Organization "${res.organization.name}" created.`)
+      })
+    }
+    $('org-manage').onclick = () => { void run(openManageOrgDialog) }
+    await syncOrgSwitcher()
+
     $('workspace-status').textContent = account.email
     document.querySelector<HTMLElement>('.workspace-label strong')!.textContent = account.name
     document.querySelector<HTMLElement>('.edition')!.textContent = 'Private workspace'
@@ -231,11 +403,25 @@ void run(async () => {
       const body = modal('Your account')
       body.append(element('p', `${account.name} · ${account.email}`))
       body.append(element('p', 'Your sites belong to this account. Local-browser sites can be brought here by exporting and importing an editable backup.'))
-      const settings = await platform()
+      const [settings, connections] = await Promise.all([platform(), getProviderConnections().catch(() => null)])
       if (settings.googleEnabled && !account.googleLinked) {
         const link = element('a', 'Link Google sign-in for this email', 'account-link'); link.href = '/api/auth/google/start?link=1'; body.append(link)
       }
       if (account.googleLinked) body.append(element('p', 'Google sign-in is linked to this account.'))
+      if (settings.githubEnabled && !account.githubLinked) {
+        const link = element('a', 'Link GitHub sign-in for this email', 'account-link'); link.href = '/api/auth/github/start?purpose=link'; body.append(link)
+      }
+      if (account.githubLinked) body.append(element('p', 'GitHub sign-in is linked to this account.'))
+      if (connections) {
+        if (connections.github.connected) {
+          body.append(element('p', `GitHub Publishing connected as @${connections.github.accountLabel}.`), button('Disconnect GitHub Publishing', async () => { await disconnectProvider('github'); dialog.close(); message('GitHub Publishing disconnected.') }))
+        } else if (settings.githubEnabled) {
+          const ghPub = element('a', 'Connect GitHub for Publishing', 'account-link'); ghPub.href = '/api/auth/github/start?purpose=publish'; body.append(ghPub)
+        }
+        if (connections.cloudflare.connected) {
+          body.append(element('p', `Cloudflare Pages connected (${connections.cloudflare.accountLabel}).`), button('Disconnect Cloudflare Pages', async () => { await disconnectProvider('cloudflare'); dialog.close(); message('Cloudflare Pages disconnected.') }))
+        }
+      }
       body.append(button('Sign out other devices', async () => {
         const result = await api<{ revoked: number }>('/api/auth/logout-others', 'POST', {})
         message(`${result.revoked} other ${result.revoked === 1 ? 'session' : 'sessions'} signed out. This device remains signed in.`)

@@ -2,22 +2,37 @@
 
 Living checkpoint for whoever continues Likha Web development (human or AI agent). Read this together with [`devs/AGENT.md`](../AGENT.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every substantial session.
 
-**Last updated:** 2026-12-01 (Milestone 3 — Multi-User Workspaces & Live Collaboration)
-**Current milestone:** Milestone 3 complete in code & tested locally → Ready for Milestone 4 (Direct Publishing)
-**Active branch:** `antigravity/m3-collaboration`
+**Last updated:** 2026-12-01 (Milestone 4 — Penpot-Style Organizations, GitHub OAuth & Direct Publishing)
+**Current milestone:** Milestone 4 complete in code & tested locally → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
+**Active branch:** `antigravity/m4-publishing-and-orgs`
 
-## Verification Baseline (Milestone 3)
+## Verification Baseline (Milestone 4)
 
 | Check | Result |
 | :--- | :--- |
 | `npm run security:secrets` | Pass (0 secret signatures) |
 | `npm run typecheck` (`tsconfig.vibe.json` + `tsconfig.platform.json`) | Pass (0 errors; `editor/vibe/` clean under `--strict`) |
 | `npm run lint` (i18n sync + strict ESLint on `editor/vibe/**` & `server/vibe/**`) | Pass (0 errors, 0 warnings) |
-| `npm test -- --runInBand` (Jest) | Pass — **51 suites / 250 tests** (including `collab-client.test.ts`) |
-| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **26 / 26 tests** (roles, invites, concurrent 409 conflicts, WebSocket presence/chat, `4003` revocation kick) |
+| `npm test -- --runInBand` (Jest) | Pass — **52 suites / 251 tests** (including `publish-client.test.ts` and `collab-client.test.ts`) |
+| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (Penpot-style org workspace isolation & granular permissions, GitHub OAuth beta invite gate & AES-GCM sealed tokens, GitHub Org atomic publish, Cloudflare Pages Direct Upload, path-traversal/JS rejection) |
 | `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass (2 expected GrapesJS chunk-size warnings) |
-| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (103.37 KiB / 27.56 KiB gzipped) |
+| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (147.49 KiB / 36.40 KiB gzipped) |
 | `npm run benchmark:bundles` | Pass → `devs/benchmarks/vibe-bundle.json` |
+
+## Completed in Milestone 4
+
+- **Penpot/Canva-style Organizations (`server/vibe/organizations.ts`, `0003_orgs_and_publishing.sql`, `dashboard.ts`):**
+  - Isolated **Personal** vs. **Organization** workspaces via dashboard workspace switcher (`#org-switcher`), with org-scoped project lists (`GET /api/projects?orgId=...`) and creation (`PUT /api/projects/:id`).
+  - Roles (`owner`, `admin`, `editor`, `viewer`) plus granular per-member permission toggles (`can_publish`, `can_invite`, `can_delete_sites`) enforced server-side in `resolveProjectAccess` and `projectDelete`.
+  - Expiring, revocable, email-bound organization invitations (`/dashboard?org_invite=<code>`) with daily cron cleanup.
+- **GitHub OAuth (`server/vibe/github-auth.ts`, `signin.ejs`, `dashboard.ts`):**
+  - Sign-in with GitHub (`read:user user:email`, gated by `/asensado/admin` beta invitation codes when `REGISTRATION_MODE=invite`) and incremental `public_repo read:org` publishing scope grant.
+  - AES-GCM encrypted `provider_connections` in D1 (`SEAL_KEY`); provider tokens never leave the Worker.
+- **Direct Publishing (`server/vibe/publishing.ts`, `editor/vibe/publish-client.ts`, `editor/vibe/editor/publish-dialog.ts`):**
+  - **GitHub / GitHub Pages:** Personal and GitHub Organization target picker, repository creation, and atomic single-commit deploys via the GitHub Git Data API.
+  - **Cloudflare Pages Direct Upload:** Asset hash manifest + base64 payload upload + deployment creation via Cloudflare API v4 using user-supplied scoped tokens.
+  - Server-side `validatePublishFiles` (blocks path traversal, `..`, unsafe extensions, oversized bundles) and D1 deployment history (`project_deployments`).
+  - Strictly **$0 / Free-Tier** architecture (Cloudflare Workers/D1/DO/Pages Free, GitHub OAuth & Pages Free, Brevo Free).
 
 ## Completed in Milestone 2.5
 
@@ -36,11 +51,11 @@ Living checkpoint for whoever continues Likha Web development (human or AI agent
 | Local CMS, shared header/footer, reusable components (unlink/rename), safe asset library, Silex V3 import, static ZIP export | Done (M1–M2.5) | Single-pass shared CSS export |
 | Cloud Workspace Edition (`server/vibe/` Worker + D1 auth, sessions, invites, admin, chunked versioned projects) | Done in code, not deployed | 24 integration tests pass; awaiting operator Cloudflare/Google/Brevo provisioning |
 | Multi-user collaboration (roles, invitations, Durable Object live sync & presence, bounded chat) | Done in code, tested locally (M3) | `CollabRoom` Durable Object (hibernatable WebSockets), D1 `0002_collaboration.sql`, `collab-client.ts`, Share/Chat dialogs; awaiting Cloudflare staging deploy |
-| Direct publishing (GitHub & Cloudflare Pages) | Not started | Planned (M4) |
+| Direct publishing (GitHub & Cloudflare Pages) & Penpot-style Organizations | Done in code, tested locally (M4) | `0003_orgs_and_publishing.sql`, `organizations.ts`, `github-auth.ts`, `publishing.ts`, `publish-dialog.ts`, Dashboard Org Switcher; awaiting Cloudflare staging deploy |
 | Cloudflare free-tier usage guardrails (70 / 75 / 80% ceiling) | Not started | Planned (M5) |
 
 ## Next Recommended Tasks
 
-1. Owner manual browser verification of M2.4 + M2.5 changes and merge approval to `main`.
-2. Begin **Milestone 3**: Multi-user workspaces, roles (`owner` / `editor` / `viewer`), email invitations, and Durable Objects live sync/presence.
-3. Operator provisioning of staging Cloudflare Worker + D1 + Google OAuth + Brevo (`devs/guides/PLATFORM-SETUP.md`).
+1. Begin **Milestone 5** (Issue `#5`): Cloudflare free-tier usage telemetry and 70% / 75% / 80% automatic circuit-breaker guardrails.
+2. Operator provisioning of staging Cloudflare Worker + D1 + Google OAuth + GitHub OAuth App + Brevo (`devs/guides/PLATFORM-SETUP.md`).
+3. Owner manual browser verification of M3 + M4 changes and merge approval to `main`.

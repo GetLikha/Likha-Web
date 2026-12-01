@@ -13,6 +13,8 @@ export interface Env {
   AUTH_SECRET: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  GITHUB_CLIENT_ID?: string
+  GITHUB_CLIENT_SECRET?: string
   BREVO_API_KEY?: string
   EMAIL_FROM?: string
   BOOTSTRAP_ADMIN_EMAIL?: string

@@ -28,17 +28,19 @@ async function run(task: () => Promise<void>) {
   try { await task() } catch (error) { message(error instanceof Error ? error.message : 'Sign-in could not be completed. Try again.', true) }
   finally { busy = false; document.querySelectorAll<HTMLButtonElement>('form button').forEach(button => { button.disabled = false }) }
 }
-function googleLink() {
+function oauthLinks() {
   const invite = $<HTMLInputElement>('invite').value.trim()
-  $<HTMLAnchorElement>('google').href = `/api/auth/google/start${invite ? `?invite=${encodeURIComponent(invite)}` : ''}`
+  const qs = invite ? `?invite=${encodeURIComponent(invite)}` : ''
+  $<HTMLAnchorElement>('google').href = `/api/auth/google/start${qs}`
+  $<HTMLAnchorElement>('github').href = `/api/auth/github/start${qs}`
 }
-$('invite').addEventListener('input', googleLink)
+$('invite').addEventListener('input', oauthLinks)
 $<HTMLFormElement>('email-form').addEventListener('submit', event => {
   event.preventDefault()
   void run(async () => {
     const result = await api<{ challenge: string; message: string }>('/api/auth/email/start', 'POST', { email: $<HTMLInputElement>('email').value.trim(), invite: $<HTMLInputElement>('invite').value.trim() })
     challenge = result.challenge
-    $('email-form').hidden = true; $('google').hidden = true; $('code-form').hidden = false
+    $('email-form').hidden = true; $('google').hidden = true; $('github').hidden = true; $('code-form').hidden = false
     message(result.message); $('code').focus()
   })
 })
@@ -50,16 +52,18 @@ $<HTMLFormElement>('code-form').addEventListener('submit', event => {
   })
 })
 $('restart').addEventListener('click', () => { void run(async () => {
+  const settings = await platform()
   challenge = ''; $<HTMLInputElement>('code').value = ''; $('code-form').hidden = true; $('email-form').hidden = false
-  $('google').hidden = !(await platform()).googleEnabled
+  $('google').hidden = !settings.googleEnabled
+  $('github').hidden = !settings.githubEnabled
   message('Use your email to request another code. A resend cooldown may apply.'); $('email').focus()
 }) })
 void run(async () => {
   const settings = await platform()
   if (settings.mode === 'local') { $('local-edition').hidden = false; message('Local development edition'); return }
-  $('cloud-auth').hidden = false; $('email-form').hidden = !settings.emailEnabled; $('google').hidden = !settings.googleEnabled
-  $('setup-needed').hidden = settings.emailEnabled || settings.googleEnabled
+  $('cloud-auth').hidden = false; $('email-form').hidden = !settings.emailEnabled; $('google').hidden = !settings.googleEnabled; $('github').hidden = !settings.githubEnabled
+  $('setup-needed').hidden = settings.emailEnabled || settings.googleEnabled || Boolean(settings.githubEnabled)
   $('registration-note').textContent = settings.registrationMode === 'public' ? 'New here? Signing in creates your account if registration capacity is available.' : settings.registrationMode === 'disabled' ? 'Existing accounts can sign in. New registrations are currently closed.' : 'New accounts need a beta invitation. Existing approved accounts can sign in normally.'
-  googleLink()
-  message(error === 'link-email' ? 'This email already has an account. Sign in by email, then link Google from Account settings.' : error ? 'Google sign-in could not be completed. Please start again.' : 'Sign in to open your private workspace.', !!error)
+  oauthLinks()
+  message(error === 'link-email' ? 'This email already has an account. Sign in by email, then link Google or GitHub from Account settings.' : error ? 'OAuth sign-in could not be completed. Please start again.' : 'Sign in to open your private workspace.', !!error)
 })

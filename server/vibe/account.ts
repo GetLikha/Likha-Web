@@ -16,9 +16,10 @@ import { requireFresh } from './session'
  * Returns the authenticated user's profile, Google-link status, and per-session CSRF token.
  */
 export async function sessionInfo(env: Env, auth: Authenticated): Promise<Response> {
-  const google = await env.DB.prepare(
-    'SELECT 1 FROM identities WHERE provider=\'google\' AND user_id=?',
-  ).bind(auth.user.id).first()
+  const [google, github] = await Promise.all([
+    env.DB.prepare('SELECT 1 FROM identities WHERE provider=\'google\' AND user_id=?').bind(auth.user.id).first(),
+    env.DB.prepare('SELECT 1 FROM identities WHERE provider=\'github\' AND user_id=?').bind(auth.user.id).first(),
+  ])
   return json({
     user: {
       id: auth.user.id,
@@ -26,6 +27,7 @@ export async function sessionInfo(env: Env, auth: Authenticated): Promise<Respon
       email: auth.user.email,
       role: auth.user.role,
       googleLinked: !!google,
+      githubLinked: !!github,
     },
     csrf: auth.csrf,
   })

@@ -15,6 +15,9 @@ export interface PlatformConfig {
   mode: 'local' | 'cloud'
   emailEnabled: boolean
   googleEnabled: boolean
+  githubEnabled?: boolean
+  publishingEnabled?: boolean
+  organizationsEnabled?: boolean
   registrationMode?: string
   limits?: { projectBytes: number; historyVersions: number; sitesPerUser: number }
 }
@@ -25,6 +28,7 @@ export interface Account {
   email: string
   role: 'admin' | 'user'
   googleLinked: boolean
+  githubLinked?: boolean
 }
 
 let config: PlatformConfig | undefined

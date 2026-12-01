@@ -11,6 +11,7 @@ import { Authenticated, Env, HttpError, body, email, identifier, json, now } fro
 import { hash, origin, randomToken } from './crypto'
 import { rate } from './session'
 import type { CollabRole } from './collab-room'
+import { resolveOrgMembership } from './organizations'
 
 const MAX_CHAT_MESSAGES = 100
 const MAX_CHAT_LENGTH = 500
@@ -20,6 +21,7 @@ export interface ProjectAccessRow {
   id: string
   name: string
   owner_id: string
+  org_id: string | null
   revision: number
   updated_at: string
   overview_heading: string
@@ -30,23 +32,45 @@ export interface ProjectAccessRow {
 export interface ProjectAccess {
   project: ProjectAccessRow
   role: CollabRole
+  canPublish: boolean
+  canDelete: boolean
 }
 
 /**
- * Resolves the authenticated user's role on a project (`owner`, `editor`, or
- * `viewer`), throwing 404 if the project does not exist or the user is not a
- * member (avoiding project-ID enumeration).
+ * Resolves the authenticated user's role and granular permissions on a project
+ * (checking both organization membership for org-scoped sites and direct
+ * ownership/membership for personal sites), throwing 404 for non-members.
  */
 export async function resolveProjectAccess(env: Env, projectId: string, userId: string): Promise<ProjectAccess> {
   const id = identifier(projectId)
   const project = await env.DB.prepare('SELECT * FROM projects WHERE id=?').bind(id).first<ProjectAccessRow>()
   if (!project) throw new HttpError(404, 'Site not found in your workspace.')
-  if (project.owner_id === userId) return { project, role: 'owner' }
+
+  if (project.org_id) {
+    const orgMember = await resolveOrgMembership(env, project.org_id, userId)
+    if (orgMember) {
+      if (orgMember.role === 'owner' || orgMember.role === 'admin') {
+        return { project, role: 'owner', canPublish: true, canDelete: true }
+      }
+      if (orgMember.role === 'editor') {
+        return { project, role: 'editor', canPublish: orgMember.canPublish, canDelete: orgMember.canDeleteSites }
+      }
+      return { project, role: 'viewer', canPublish: false, canDelete: false }
+    }
+  } else if (project.owner_id === userId) {
+    return { project, role: 'owner', canPublish: true, canDelete: true }
+  }
+
   const member = await env.DB.prepare('SELECT role FROM project_members WHERE project_id=? AND user_id=?')
     .bind(id, userId)
     .first<{ role: 'editor' | 'viewer' }>()
   if (!member) throw new HttpError(404, 'Site not found in your workspace.')
-  return { project, role: member.role }
+  return {
+    project,
+    role: member.role,
+    canPublish: member.role === 'editor',
+    canDelete: false,
+  }
 }
 
 /**

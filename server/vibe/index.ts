@@ -14,6 +14,9 @@ import { emailStart, emailVerify, googleCallback, googleStart } from './auth'
 import { deleteAccount, logout, logoutOthers, sessionInfo } from './account'
 import { handleAdminRequest } from './admin'
 import { handleCollabRequest } from './collaboration'
+import { githubCallback, githubStart, handleConnectionsRequest } from './github-auth'
+import { handleOrgRequest } from './organizations'
+import { handlePublishingRequest } from './publishing'
 import { projectDelete, projectGet, projectList, projectSave, projectVersion } from './projects'
 export { CollabRoom } from './collab-room'
 
@@ -66,6 +69,7 @@ export default {
           mode: 'cloud',
           emailEnabled: authConfigured(env) && !!(env.BREVO_API_KEY && env.EMAIL_FROM),
           googleEnabled: authConfigured(env) && !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+          githubEnabled: authConfigured(env) && !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
           registrationMode: env.REGISTRATION_MODE || 'invite',
           limits: {
             users: limit(env.MAX_USERS, 20, 20),
@@ -76,13 +80,16 @@ export default {
           },
           driveEnabled: false,
           collaborationEnabled: true,
-          publishingEnabled: false,
+          publishingEnabled: true,
+          organizationsEnabled: true,
         })
       }
       if (path === '/api/auth/email/start' && request.method === 'POST') return await emailStart(request, env, ctx)
       if (path === '/api/auth/email/verify' && request.method === 'POST') return await emailVerify(request, env)
       if (path === '/api/auth/google/start' && request.method === 'GET') return await googleStart(request, env)
       if (path === '/api/auth/google/callback' && request.method === 'GET') return await googleCallback(request, env)
+      if (path === '/api/auth/github/start' && request.method === 'GET') return await githubStart(request, env)
+      if (path === '/api/auth/github/callback' && request.method === 'GET') return await githubCallback(request, env)
 
       // All routes below require an active, approved D1 session.
       const auth = await session(request, env)
@@ -97,7 +104,7 @@ export default {
       if (path === '/api/auth/logout-others' && request.method === 'POST') return await logoutOthers(env, auth)
       if (path === '/api/account' && request.method === 'DELETE') return await deleteAccount(request, env, auth)
 
-      if (path === '/api/projects' && request.method === 'GET') return await projectList(env, auth)
+      if (path === '/api/projects' && request.method === 'GET') return await projectList(env, auth, url.searchParams.get('org'))
       const version = /^\/api\/projects\/([a-zA-Z0-9_-]{1,100})\/versions\/(\d{1,16})$/.exec(path)
       if (version && request.method === 'GET') return await projectVersion(env, auth, version[1], Number(version[2]))
       const project = /^\/api\/projects\/([a-zA-Z0-9_-]{1,100})(\/history)?$/.exec(path)
@@ -106,6 +113,15 @@ export default {
         if (!project[2] && request.method === 'PUT') return await projectSave(request, env, auth, project[1])
         if (!project[2] && request.method === 'DELETE') return await projectDelete(request, env, auth, project[1])
       }
+
+      const orgResponse = await handleOrgRequest(request, env, auth, path)
+      if (orgResponse) return orgResponse
+
+      const connResponse = await handleConnectionsRequest(request, env, auth, path)
+      if (connResponse) return connResponse
+
+      const publishResponse = await handlePublishingRequest(request, env, auth, path)
+      if (publishResponse) return publishResponse
 
       const collabResponse = await handleCollabRequest(request, env, auth, path)
       if (collabResponse) return collabResponse
@@ -122,12 +138,13 @@ export default {
       if (isHttpsOrigin(env)) {
         extraHeaders['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
       }
-      if (url.pathname === '/api/auth/google/callback' && !(error instanceof HttpError && error.status === 503)) {
+      if ((url.pathname === '/api/auth/google/callback' || url.pathname === '/api/auth/github/callback') && !(error instanceof HttpError && error.status === 503)) {
+        const provider = url.pathname.includes('/github/') ? 'github' : 'google'
         return new Response(null, {
           status: 302,
           headers: {
             ...extraHeaders,
-            Location: `/signin?error=${error instanceof HttpError && error.status === 409 ? 'link-email' : 'google'}`,
+            Location: `/signin?error=${error instanceof HttpError && error.status === 409 ? 'link-email' : provider}`,
             'Cache-Control': 'no-store',
             'Referrer-Policy': 'no-referrer',
             'Set-Cookie': cookie(env, 'oauth', '', 0),
@@ -152,6 +169,7 @@ export default {
       env.DB.prepare('DELETE FROM rate_limits WHERE expires_at<=?').bind(timestamp),
       env.DB.prepare('DELETE FROM beta_invites WHERE expires_at<?').bind(timestamp - 90 * 86400),
       env.DB.prepare('DELETE FROM project_invites WHERE expires_at<?').bind(timestamp - 30 * 86400),
+      env.DB.prepare('DELETE FROM organization_invites WHERE expires_at<?').bind(timestamp - 30 * 86400),
     ])
   },
 } satisfies ExportedHandler<Env>
