@@ -1,5 +1,11 @@
 import { describe, expect, it } from '@jest/globals'
-import { detectChromeNano, generateWebsiteEdit, parseAndSanitizeAiResponse } from './ai-connector'
+import {
+  detectChromeNano,
+  generateWebsiteEdit,
+  parseAndSanitizeAiResponse,
+  resolveEffectiveAiProvider,
+} from './ai-connector'
+import { computeFloatingCardPosition } from '../editor/ai-assistant'
 import { DEFAULT_AI_CONFIG, isPluginEnabled, setPluginEnabled } from '../plugin-host'
 
 describe('Suite 4: AI Connector (Chrome Gemini Nano + BYOK) & Plugin Host (v0.1.0)', () => {
@@ -82,5 +88,63 @@ describe('Suite 4: AI Connector (Chrome Gemini Nano + BYOK) & Plugin Host (v0.1.
     setPluginEnabled('ai-connector', false, fakeStorage)
     expect(isPluginEnabled('ai-connector', fakeStorage)).toBe(false)
     expect(isPluginEnabled('silex-connector', fakeStorage)).toBe(true)
+  })
+
+  it('reports live Gemini Nano download progress and gracefully degrades with opt-in fallback only', async () => {
+    // 1. Live downloadprogress events flow to onDownloadProgress
+    const progressEvents: number[] = []
+    const downloadingRuntime = {
+      LanguageModel: {
+        availability: async () => 'downloadable',
+        create: async (opts?: { monitor?: (m: { addEventListener: (e: 'downloadprogress', fn: (ev: { loaded: number; total: number }) => void) => void }) => void }) => {
+          opts?.monitor?.({
+            addEventListener: (_event, fn) => {
+              fn({ loaded: 0.45, total: 1 })
+              fn({ loaded: 1, total: 1 })
+            },
+          })
+          return { prompt: async () => '{"summary":"Downloaded & applied","html":"<p>Ready</p>","css":""}' }
+        },
+      },
+    }
+    const dlRes = await generateWebsiteEdit(
+      'Add a paragraph',
+      {},
+      { ...DEFAULT_AI_CONFIG, provider: 'chrome-nano' },
+      { runtime: downloadingRuntime, onDownloadProgress: pct => progressEvents.push(pct) },
+    )
+    expect(progressEvents).toEqual([45, 100])
+    expect(dlRes.usedFallback).toBe(false)
+
+    // 2. Hardware unsupported + NO fallback linked -> degrades gracefully with zero cloud calls
+    const unavailableStatus = await detectChromeNano({})
+    const noFallback = resolveEffectiveAiProvider({ ...DEFAULT_AI_CONFIG, provider: 'chrome-nano', fallbackProvider: 'none' }, unavailableStatus)
+    expect(noFallback.canRun).toBe(false)
+    expect(noFallback.usedFallback).toBe(false)
+
+    // 3. Fallback selected WITHOUT API key -> still refuses to call cloud
+    const missingKey = resolveEffectiveAiProvider({ ...DEFAULT_AI_CONFIG, provider: 'chrome-nano', fallbackProvider: 'openai', apiKey: '' }, unavailableStatus)
+    expect(missingKey.canRun).toBe(false)
+
+    // 4. Fallback selected WITH linked API key -> automatically falls back and sets usedFallback: true
+    let calledCloud = false
+    const cloudFetch = (async () => {
+      calledCloud = true
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{"summary":"Cloud fallback","html":"<h2>Fallback</h2>","css":""}' } }] }) }
+    }) as unknown as typeof fetch
+
+    const fbRes = await generateWebsiteEdit(
+      'Make heading',
+      {},
+      { ...DEFAULT_AI_CONFIG, provider: 'chrome-nano', fallbackProvider: 'openai', apiKey: 'sk-linked' },
+      { runtime: {}, fetchImpl: cloudFetch },
+    )
+    expect(calledCloud).toBe(true)
+    expect(fbRes.provider).toBe('openai')
+    expect(fbRes.usedFallback).toBe(true)
+
+    // 5. Floating contextual card positions beside & below cursor and clamps inside viewport
+    expect(computeFloatingCardPosition({ x: 100, y: 120 }, 380, 220, 1280, 800)).toEqual({ left: 114, top: 134 })
+    expect(computeFloatingCardPosition({ x: 1200, y: 760 }, 380, 220, 1280, 800)).toEqual({ left: 888, top: 568 })
   })
 })

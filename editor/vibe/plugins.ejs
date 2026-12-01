@@ -95,6 +95,15 @@
                 <option value="gemini">Google Gemini API — BYOK</option>
               </select>
             </label>
+            <label id="ai-fallback-wrap">Fallback if local AI is unsupported
+              <select id="ai-fallback-provider">
+                <option value="none">None — degrade gracefully ($0, never call cloud)</option>
+                <option value="ollama">Ollama (Local HTTP, $0)</option>
+                <option value="openai">OpenAI (ChatGPT — only if API key linked)</option>
+                <option value="anthropic">Anthropic (Claude — only if API key linked)</option>
+                <option value="gemini">Google Gemini — only if API key linked)</option>
+              </select>
+            </label>
             <label id="ai-key-wrap">API key <small>(stored only in this browser)</small>
               <input id="ai-api-key" type="password" autocomplete="off" placeholder="Optional for Chrome Nano / Ollama">
             </label>

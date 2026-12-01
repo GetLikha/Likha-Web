@@ -3,6 +3,7 @@ import type { Component, Editor } from 'grapesjs'
 
 export interface ContextMenuCallbacks {
   onCreateComponent?: (component: Component) => void
+  onUseAi?: (anchor?: { x: number; y: number }) => void
   onNotify?: (message: string) => void
 }
 
@@ -136,7 +137,12 @@ export interface ContextMenuItem {
   run: () => void
 }
 
-export function buildMenuItems(editor: Editor, clipboard: ComponentClipboard, callbacks: ContextMenuCallbacks = {}): ContextMenuItem[] {
+export function buildMenuItems(
+  editor: Editor,
+  clipboard: ComponentClipboard,
+  callbacks: ContextMenuCallbacks = {},
+  anchor?: { x: number; y: number },
+): ContextMenuItem[] {
   const selected = editor.getSelected()
   const wrapper = editor.getWrapper()
   const editable = Boolean(selected && selected !== wrapper)
@@ -148,7 +154,11 @@ export function buildMenuItems(editor: Editor, clipboard: ComponentClipboard, ca
   const canDown = Boolean(draggable && parent && selected!.index() < parent.components().length - 1)
   const isSymbol = Boolean(selected && editor.Components.getSymbolInfo(selected).isSymbol)
 
-  return [
+  const items: ContextMenuItem[] = []
+  if (callbacks.onUseAi) {
+    items.push({ id: 'use-ai', label: 'Use AI…', shortcut: 'Ctrl+Shift+I', run: () => { callbacks.onUseAi?.(anchor) } })
+  }
+  items.push(
     { id: 'copy', label: 'Copy', shortcut: 'Ctrl+C', disabled: !copyable, run: () => { if (clipboard.copy(editor, selected)) callbacks.onNotify?.('Element copied.') } },
     { id: 'cut', label: 'Cut', shortcut: 'Ctrl+X', disabled: !(copyable && removable), run: () => { if (clipboard.cut(editor, selected)) callbacks.onNotify?.('Element cut.') } },
     { id: 'paste', label: 'Paste', shortcut: 'Ctrl+V', disabled: !clipboard.hasContent(), run: () => { clipboard.paste(editor, selected) } },
@@ -159,7 +169,8 @@ export function buildMenuItems(editor: Editor, clipboard: ComponentClipboard, ca
     { id: 'select-parent', label: 'Select parent', shortcut: 'Esc', disabled: !parent, run: () => { selectParent(editor) } },
     { id: 'create-component', label: 'Create component', disabled: !editable || isSymbol || !callbacks.onCreateComponent, run: () => { if (selected) callbacks.onCreateComponent?.(selected) } },
     { id: 'delete', label: 'Delete', shortcut: 'Del', danger: true, disabled: !removable, run: () => { deleteSelected(editor, selected) } },
-  ]
+  )
+  return items
 }
 
 export function attachContextMenuAndShortcuts(editor: Editor, callbacks: ContextMenuCallbacks = {}) {
@@ -178,7 +189,7 @@ export function attachContextMenuAndShortcuts(editor: Editor, callbacks: Context
   }
 
   const openAt = (clientX: number, clientY: number) => {
-    const items = buildMenuItems(editor, clipboard, callbacks)
+    const items = buildMenuItems(editor, clipboard, callbacks, { x: clientX, y: clientY })
     menu.replaceChildren()
     items.forEach(item => {
       const btn = document.createElement('button')
@@ -233,7 +244,10 @@ export function attachContextMenuAndShortcuts(editor: Editor, callbacks: Context
       return
     }
     if (document.querySelector('dialog[open]')) return
-    if (mod && key === 'c') {
+    if (mod && event.shiftKey && key === 'i' && callbacks.onUseAi) {
+      event.preventDefault()
+      callbacks.onUseAi()
+    } else if (mod && key === 'c') {
       if (clipboard.copy(editor)) { event.preventDefault(); callbacks.onNotify?.('Element copied.') }
     } else if (mod && key === 'x') {
       if (clipboard.cut(editor)) { event.preventDefault(); callbacks.onNotify?.('Element cut.') }

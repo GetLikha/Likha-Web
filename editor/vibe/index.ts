@@ -51,7 +51,7 @@ import { currentAccount, openRepository } from './platform-client'
 import { CollabChatMessage, CollabClient } from './collab-client'
 import { openChatDialog, openShareDialog } from './editor/collab-dialogs'
 import { openPublishDialog } from './editor/publish-dialog'
-import { openAiAssistantDialog } from './editor/ai-assistant'
+import { closeFloatingAiCard, openFloatingAiCard } from './editor/ai-assistant'
 import { isPluginEnabled } from './plugin-host'
 import { uploadImageAssets } from './asset-manager'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
@@ -529,12 +529,13 @@ function bindControls(): void {
   const aiButton = $('ai-assist')
   if (isPluginEnabled('ai-connector')) {
     aiButton.hidden = false
-    ui.action(aiButton, () => openAiAssistantDialog({
-      ui,
-      editor,
-      siteName: current?.name || 'Likha Web Site',
-      onChanged: changed,
-    }))
+    ui.action(aiButton, () => {
+      const rect = aiButton.getBoundingClientRect()
+      return openFloatingAiCard(
+        { ui, editor, siteName: current?.name || 'Likha Web Site', onChanged: changed },
+        { x: rect.left, y: rect.bottom },
+      )
+    })
   }
   ui.action($('duplicate'), () => editor.runCommand('tlb-clone'))
   ui.action($('wrap-container'), () => { if (wrapInContainer(editor)) changed() })
@@ -951,6 +952,11 @@ async function start(): Promise<void> {
       changed()
       panels.renderComponents()
     }),
+    onUseAi: isPluginEnabled('ai-connector')
+      ? anchor => {
+        void openFloatingAiCard({ ui, editor, siteName: current?.name || 'Likha Web Site', onChanged: changed }, anchor)
+      }
+      : undefined,
     onNotify: ui.notify,
   })
   simpleMode = createSimpleModeController({
@@ -965,7 +971,7 @@ async function start(): Promise<void> {
     onMoveUp: () => $('move-up').click(),
     onMoveDown: () => $('move-down').click(),
   })
-  editor.on('destroy', () => { contextMenu.dispose(); simpleMode?.dispose(); onboardingTour?.stop() })
+  editor.on('destroy', () => { closeFloatingAiCard(); contextMenu.dispose(); simpleMode?.dispose(); onboardingTour?.stop() })
   editor.on('vibe:cms:change', () => { changed(); panels.renderPages(); panels.renderCms() })
 
   bindControls()

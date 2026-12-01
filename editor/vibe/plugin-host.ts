@@ -10,6 +10,7 @@
 export type LikhaPluginId = 'silex-connector' | 'grapesjs-connector' | 'penpot-connector' | 'ai-connector'
 
 export type AiProviderId = 'chrome-nano' | 'openai' | 'anthropic' | 'gemini' | 'ollama'
+export type AiFallbackProviderId = 'none' | 'openai' | 'anthropic' | 'gemini' | 'ollama'
 
 export interface LikhaPluginManifest {
   id: LikhaPluginId
@@ -24,6 +25,7 @@ export interface LikhaPluginManifest {
 
 export interface AiPluginConfig {
   provider: AiProviderId
+  fallbackProvider: AiFallbackProviderId
   apiKey: string
   model: string
   ollamaUrl: string
@@ -78,6 +80,7 @@ export const LIKHA_PLUGIN_CATALOG: readonly LikhaPluginManifest[] = [
 
 const VALID_PLUGIN_IDS = new Set<LikhaPluginId>(LIKHA_PLUGIN_CATALOG.map(p => p.id))
 const VALID_AI_PROVIDERS = new Set<AiProviderId>(['chrome-nano', 'openai', 'anthropic', 'gemini', 'ollama'])
+const VALID_AI_FALLBACKS = new Set<AiFallbackProviderId>(['none', 'openai', 'anthropic', 'gemini', 'ollama'])
 
 /**
  * Returns the persisted set of enabled plugin IDs, falling back safely to the
@@ -128,9 +131,10 @@ export function setPluginEnabled(
   return current
 }
 
-/** Default AI connector settings: Chrome Built-in Gemini Nano ($0 local inference). */
+/** Default AI connector settings: Chrome Built-in Gemini Nano ($0 local inference, no cloud fallback). */
 export const DEFAULT_AI_CONFIG: AiPluginConfig = {
   provider: 'chrome-nano',
+  fallbackProvider: 'none',
   apiKey: '',
   model: '',
   ollamaUrl: 'http://localhost:11434',
@@ -146,8 +150,12 @@ export function readAiPluginConfig(storage?: Pick<Storage, 'getItem'>): AiPlugin
     const provider = parsed.provider && VALID_AI_PROVIDERS.has(parsed.provider)
       ? parsed.provider
       : 'chrome-nano'
+    const fallbackProvider = parsed.fallbackProvider && VALID_AI_FALLBACKS.has(parsed.fallbackProvider)
+      ? parsed.fallbackProvider
+      : 'none'
     return {
       provider,
+      fallbackProvider,
       apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey.trim().slice(0, 256) : '',
       model: typeof parsed.model === 'string' ? parsed.model.trim().slice(0, 120) : '',
       ollamaUrl: typeof parsed.ollamaUrl === 'string' && /^https?:\/\//i.test(parsed.ollamaUrl.trim())
@@ -170,6 +178,7 @@ export function saveAiPluginConfig(
   }
   const normalized: AiPluginConfig = {
     provider: VALID_AI_PROVIDERS.has(merged.provider) ? merged.provider : 'chrome-nano',
+    fallbackProvider: VALID_AI_FALLBACKS.has(merged.fallbackProvider) ? merged.fallbackProvider : 'none',
     apiKey: String(merged.apiKey || '').trim().slice(0, 256),
     model: String(merged.model || '').trim().slice(0, 120),
     ollamaUrl: /^https?:\/\//i.test(String(merged.ollamaUrl || '').trim())

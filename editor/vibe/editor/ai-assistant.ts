@@ -1,16 +1,22 @@
 /**
- * @fileoverview In-editor AI Assistant dialog powered by `likha-plugin-ai` v0.1.0.
+ * @fileoverview Floating contextual AI Prompt Card powered by `likha-plugin-ai`.
  *
- * Only active when the optional `ai-connector` plugin is enabled. Prioritizes
- * Chrome's built-in on-device Gemini Nano ($0 local inference) so users can
- * prompt AI to edit selected elements or generate new responsive sections with
- * strict HTML/CSS sanitization and full Undo (`Ctrl+Z`) support.
+ * Opens beside and below the cursor (from right-click "Use AI…",
+ * `Ctrl/Cmd+Shift+I`, or the topbar "AI Edit" button) when the optional
+ * `ai-connector` plugin is enabled.
+ *
+ * UX & resilience guarantees:
+ * - Prioritizes Chrome's built-in on-device Gemini Nano ($0 local inference).
+ * - Displays a live `<progress>` bar + percentage while Gemini Nano downloads.
+ * - Gracefully degrades on unsupported hardware/browsers, falling back to a
+ *   cloud/Ollama provider **if and only if** the user explicitly linked one.
+ * - Sanitizes all AI output before insertion, with full `Ctrl+Z` Undo support.
  */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { Editor } from 'grapesjs'
 import type { DialogUi } from './dialog-helpers'
 import { readAiPluginConfig } from '../plugin-host'
-import { detectChromeNano, generateWebsiteEdit } from '../connectors/ai-connector'
+import { detectChromeNano, generateWebsiteEdit, resolveEffectiveAiProvider } from '../connectors/ai-connector'
 import { element } from '../shared/dom'
 
 export interface AiAssistantHost {
@@ -20,53 +26,174 @@ export interface AiAssistantHost {
   onChanged: () => void
 }
 
+export interface FloatingAnchor {
+  x: number
+  y: number
+}
+
+let activeCardCleanup: (() => void) | null = null
+
+/** Computes a viewport-clamped floating position beside and below the cursor/anchor. */
+export function computeFloatingCardPosition(
+  anchor: FloatingAnchor | undefined,
+  cardWidth: number,
+  cardHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): { left: number; top: number } {
+  const margin = 12
+  const rawX = anchor ? anchor.x + 14 : Math.round((viewportWidth - cardWidth) / 2)
+  const rawY = anchor ? anchor.y + 14 : Math.round(viewportHeight * 0.22)
+  const left = Math.max(margin, Math.min(rawX, viewportWidth - cardWidth - margin))
+  const top = Math.max(margin, Math.min(rawY, viewportHeight - cardHeight - margin))
+  return { left, top }
+}
+
+/** Closes any currently open floating AI Prompt Card. */
+export function closeFloatingAiCard(): void {
+  activeCardCleanup?.()
+  activeCardCleanup = null
+}
+
 /**
- * Opens the in-editor AI Website Assistant dialog, letting the user prompt
- * Chrome's built-in Gemini Nano (or their configured BYOK/Ollama provider) to
- * replace the selected component or append a new section to the current page.
+ * Opens the floating contextual AI Prompt Card beside and below `anchor`
+ * (or below the selected canvas element / canvas top-center when invoked via shortcut).
  */
-export async function openAiAssistantDialog(host: AiAssistantHost): Promise<void> {
+export async function openFloatingAiCard(host: AiAssistantHost, anchor?: FloatingAnchor): Promise<void> {
+  closeFloatingAiCard()
   const { ui, editor } = host
   const config = readAiPluginConfig()
   const selected = editor.getSelected()
   const pageName = editor.Pages.getSelected()?.getName() || 'Home'
 
-  const body = ui.openDialog('AI Website Assistant')
-  const statusLine = element('p', 'Checking local AI availability…')
-  body.append(statusLine)
-
-  if (config.provider === 'chrome-nano') {
-    const nano = await detectChromeNano()
-    statusLine.textContent = nano.message
-  } else {
-    statusLine.textContent = `Active provider: ${config.provider}. Configure providers anytime in Dashboard → Plugins.`
+  // Resolve a sensible anchor if triggered via keyboard shortcut without mouse coords.
+  let resolvedAnchor = anchor
+  if (!resolvedAnchor && selected) {
+    const viewEl = selected.getEl()
+    const frameRect = editor.Canvas.getFrameEl()?.getBoundingClientRect()
+    if (viewEl && frameRect) {
+      const elRect = viewEl.getBoundingClientRect()
+      resolvedAnchor = { x: frameRect.left + elRect.left, y: frameRect.top + elRect.bottom }
+    }
   }
 
-  const modeSelect = element('select')
-  const optInsert = element('option', 'Insert as a new section')
-  optInsert.value = 'insert'
-  modeSelect.append(optInsert)
+  const card = element('section', undefined, 'likha-ai-card')
+  card.setAttribute('role', 'dialog')
+  card.setAttribute('aria-label', 'Use AI on this website')
+
+  const header = element('header', undefined, 'likha-ai-card-head')
+  const titleWrap = element('div', undefined, 'likha-ai-card-title')
+  const title = element('strong', 'Use AI')
+  const badge = element('span', 'Checking…', 'likha-ai-badge')
+  titleWrap.append(title, badge)
+
+  const closeBtn = element('button', '×', 'likha-ai-close')
+  closeBtn.type = 'button'
+  closeBtn.setAttribute('aria-label', 'Close AI prompt')
+  header.append(titleWrap, closeBtn)
+
+  const statusLine = element('p', 'Checking Chrome Built-in AI (Gemini Nano) availability…', 'likha-ai-status')
+
+  const progressWrap = element('div', undefined, 'likha-ai-progress')
+  progressWrap.hidden = true
+  const progressBar = document.createElement('progress')
+  progressBar.max = 100
+  progressBar.value = 0
+  const progressText = element('small', 'Downloading Gemini Nano model… 0%')
+  progressWrap.append(progressBar, progressText)
+
+  const promptArea = element('textarea', undefined, 'likha-ai-input')
+  promptArea.rows = 3
+  promptArea.maxLength = 2000
+  promptArea.placeholder = selected && selected.get('type') !== 'wrapper'
+    ? `Describe how to update this <${selected.get('tagName') || 'element'}>… (Enter to apply)`
+    : 'Describe a section to generate… (Enter to apply)'
+
+  const footer = element('div', undefined, 'likha-ai-card-foot')
+  const modeSelect = element('select', undefined, 'likha-ai-mode')
   if (selected && selected.get('type') !== 'wrapper') {
-    const optReplace = element('option', `Replace selected <${selected.get('tagName') || 'element'}>`)
+    const optReplace = element('option', `Replace <${selected.get('tagName') || 'element'}>`)
     optReplace.value = 'replace'
     modeSelect.append(optReplace)
   }
+  const optInsert = element('option', 'Insert section')
+  optInsert.value = 'insert'
+  modeSelect.append(optInsert)
 
-  const promptArea = element('textarea')
-  promptArea.rows = 4
-  promptArea.placeholder = 'Example: Create a clean 3-column pricing section with clear headings and a button…'
-  promptArea.maxLength = 2000
+  const settingsLink = element('a', 'AI settings ↗', 'likha-ai-link')
+  settingsLink.href = '/plugins'
 
-  const runBtn = ui.button('Generate & apply', async () => {
-    const instruction = promptArea.value.trim()
-    if (!instruction) {
-      ui.report(new Error('Describe the website change you want AI to make.'))
-      return
+  const runBtn = element('button', 'Generate', 'likha-ai-submit')
+  runBtn.type = 'button'
+
+  footer.append(modeSelect, settingsLink, runBtn)
+  card.append(header, statusLine, progressWrap, promptArea, footer)
+  document.body.append(card)
+
+  const pos = computeFloatingCardPosition(
+    resolvedAnchor,
+    card.offsetWidth || 376,
+    card.offsetHeight || 220,
+    window.innerWidth,
+    window.innerHeight,
+  )
+  card.style.left = `${pos.left}px`
+  card.style.top = `${pos.top}px`
+
+  const onWindowPointerDown = (ev: Event) => {
+    if (!card.contains(ev.target as Node)) closeFloatingAiCard()
+  }
+  const onKeyDown = (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault()
+      closeFloatingAiCard()
     }
+  }
+  const cleanup = () => {
+    window.removeEventListener('pointerdown', onWindowPointerDown, true)
+    window.removeEventListener('keydown', onKeyDown)
+    card.remove()
+  }
+  activeCardCleanup = cleanup
+  closeBtn.onclick = closeFloatingAiCard
+  // Defer pointerdown registration one tick so the triggering click doesn't immediately dismiss the card.
+  setTimeout(() => {
+    if (activeCardCleanup === cleanup) window.addEventListener('pointerdown', onWindowPointerDown, true)
+  }, 0)
+  window.addEventListener('keydown', onKeyDown)
+
+  // Check Chrome Gemini Nano availability and apply graceful degradation if unsupported.
+  const nano = await detectChromeNano()
+  const resolved = resolveEffectiveAiProvider(config, nano)
+  statusLine.textContent = resolved.reason
+
+  if (!resolved.canRun) {
+    badge.textContent = 'Unavailable'
+    badge.classList.add('is-muted')
     runBtn.disabled = true
-    statusLine.textContent = config.provider === 'chrome-nano'
-      ? 'Prompting Chrome Built-in AI (Gemini Nano) locally…'
-      : `Prompting ${config.provider}…`
+    promptArea.disabled = true
+    settingsLink.textContent = 'Link Ollama or API key ↗'
+  } else if (resolved.provider === 'chrome-nano') {
+    badge.textContent = nano.availability === 'downloadable' ? 'Gemini Nano · Download' : 'Gemini Nano · $0'
+    if (resolved.downloading) {
+      progressWrap.hidden = false
+      progressText.textContent = 'Chrome is downloading Gemini Nano…'
+    }
+  } else if (resolved.usedFallback) {
+    badge.textContent = `Fallback · ${resolved.provider}`
+  } else {
+    badge.textContent = resolved.provider
+  }
+
+  const executePrompt = async () => {
+    const instruction = promptArea.value.trim()
+    if (!instruction || runBtn.disabled) return
+    runBtn.disabled = true
+    promptArea.disabled = true
+    statusLine.textContent = resolved.provider === 'chrome-nano'
+      ? 'Running Chrome Built-in AI (Gemini Nano) locally…'
+      : `Prompting ${resolved.provider}${resolved.usedFallback ? ' (linked fallback)' : ''}…`
+
     try {
       const result = await generateWebsiteEdit(
         instruction,
@@ -77,6 +204,15 @@ export async function openAiAssistantDialog(host: AiAssistantHost): Promise<void
           selectedTag: selected ? String(selected.get('tagName') || '') : undefined,
         },
         config,
+        {
+          onDownloadProgress: pct => {
+            progressWrap.hidden = false
+            progressBar.value = pct
+            progressText.textContent = pct < 100
+              ? `Downloading local Gemini Nano model… ${pct}%`
+              : 'Model downloaded — generating update…'
+          },
+        },
       )
       if (!result.html.trim()) {
         throw new Error('AI returned an empty or unsafe snippet after sanitization. Try rephrasing your prompt.')
@@ -90,30 +226,27 @@ export async function openAiAssistantDialog(host: AiAssistantHost): Promise<void
         const added = target?.append(result.html)
         if (Array.isArray(added) && added[0]) editor.select(added[0])
       }
+      if (result.css) editor.Css.addRules(result.css)
 
-      if (result.css) {
-        editor.Css.addRules(result.css)
-      }
       host.onChanged()
-      ui.closeDialog()
-      ui.notify(`${result.summary} (Press Ctrl+Z to undo)`)
+      closeFloatingAiCard()
+      ui.notify(`${result.summary}${result.usedFallback ? ` (via ${result.provider} fallback)` : ''} · Ctrl+Z to undo`)
     } catch (error) {
       statusLine.textContent = error instanceof Error ? error.message : 'AI edit failed.'
       ui.report(error)
-    } finally {
       runBtn.disabled = false
+      promptArea.disabled = false
+      promptArea.focus()
     }
-  }, true)
+  }
 
-  const settingsLink = element('a', 'Plugin & AI settings ↗')
-  settingsLink.href = '/plugins'
+  runBtn.onclick = () => { void executePrompt() }
+  promptArea.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault()
+      void executePrompt()
+    }
+  })
 
-  body.append(
-    element('label', 'Action: '),
-    modeSelect,
-    promptArea,
-    element('div', undefined, 'dialog-actions'),
-  )
-  body.lastElementChild!.append(runBtn, settingsLink)
-  promptArea.focus()
+  if (!promptArea.disabled) promptArea.focus()
 }

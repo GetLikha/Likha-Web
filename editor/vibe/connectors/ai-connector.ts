@@ -32,10 +32,23 @@ export interface AiEditContext {
 
 export interface AiWebsiteEditResult {
   provider: AiProviderId
+  usedFallback: boolean
   summary: string
   html: string
   css: string
   sanitized: boolean
+}
+
+export interface EffectiveAiResolution {
+  provider: AiProviderId
+  usedFallback: boolean
+  canRun: boolean
+  downloading: boolean
+  reason: string
+}
+
+interface ChromeDownloadMonitor {
+  addEventListener: (event: 'downloadprogress', listener: (ev: { loaded?: number; total?: number }) => void) => void
 }
 
 interface ChromeLanguageModelSession {
@@ -46,7 +59,7 @@ interface ChromeLanguageModelSession {
 interface ChromeLanguageModelApi {
   availability?: () => Promise<string>
   capabilities?: () => Promise<{ available?: string }>
-  create: (options?: { systemPrompt?: string }) => Promise<ChromeLanguageModelSession>
+  create: (options?: { systemPrompt?: string; monitor?: (m: ChromeDownloadMonitor) => void }) => Promise<ChromeLanguageModelSession>
 }
 
 interface BrowserWithAi {
@@ -131,7 +144,80 @@ function describeAvailability(status: ChromeNanoAvailability): string {
  * Parses raw LLM text (including markdown code fences) into a sanitized
  * `{ summary, html, css }` edit payload safe for insertion into Likha Web.
  */
-export function parseAndSanitizeAiResponse(rawText: string, provider: AiProviderId): AiWebsiteEditResult {
+/**
+ * Resolves which AI provider will actually execute, implementing graceful
+ * hardware degradation: if Chrome Gemini Nano is unavailable, falls back to a
+ * cloud or Ollama provider **if and only if** the user explicitly linked one.
+ */
+export function resolveEffectiveAiProvider(
+  config: AiPluginConfig,
+  nanoStatus: ChromeNanoStatus,
+): EffectiveAiResolution {
+  if (config.provider !== 'chrome-nano') {
+    const needsKey = config.provider !== 'ollama'
+    if (needsKey && !config.apiKey.trim()) {
+      return {
+        provider: config.provider,
+        usedFallback: false,
+        canRun: false,
+        downloading: false,
+        reason: `Link your ${config.provider} API key in Dashboard → Plugins to use this provider.`,
+      }
+    }
+    return {
+      provider: config.provider,
+      usedFallback: false,
+      canRun: true,
+      downloading: false,
+      reason: `Using ${config.provider}.`,
+    }
+  }
+
+  if (nanoStatus.availability !== 'unavailable') {
+    return {
+      provider: 'chrome-nano',
+      usedFallback: false,
+      canRun: true,
+      downloading: nanoStatus.availability === 'downloading',
+      reason: nanoStatus.message,
+    }
+  }
+
+  // Hardware or browser does not meet Chrome Gemini Nano requirements.
+  // Only fall back if the user explicitly configured a fallback provider + credentials.
+  if (config.fallbackProvider === 'ollama') {
+    return {
+      provider: 'ollama',
+      usedFallback: true,
+      canRun: true,
+      downloading: false,
+      reason: 'Local Gemini Nano is unavailable on this device — using your linked local Ollama fallback.',
+    }
+  }
+  if (config.fallbackProvider !== 'none' && config.apiKey.trim()) {
+    return {
+      provider: config.fallbackProvider,
+      usedFallback: true,
+      canRun: true,
+      downloading: false,
+      reason: `Local Gemini Nano is unavailable on this device — using your linked ${config.fallbackProvider} fallback key.`,
+    }
+  }
+
+  return {
+    provider: 'chrome-nano',
+    usedFallback: false,
+    canRun: false,
+    downloading: false,
+    reason: 'This device or browser does not meet Chrome Built-in AI (Gemini Nano) requirements, and no fallback API is linked.',
+  }
+}
+
+export function parseAndSanitizeAiResponse(
+  rawText: string,
+  provider: AiProviderId,
+  usedFallback = false,
+): AiWebsiteEditResult {
   const trimmed = rawText.trim()
   let parsed: Record<string, unknown> | null = null
 
@@ -163,7 +249,7 @@ export function parseAndSanitizeAiResponse(rawText: string, provider: AiProvider
   const safeCss = rawCss && !UNSAFE_CSS_RE.test(rawCss) ? rawCss.slice(0, 16_384) : ''
   const sanitized = cleanResult.strippedUnsafe || (Boolean(rawCss) && !safeCss)
 
-  return { provider, summary, html: cleanResult.html, css: safeCss, sanitized }
+  return { provider, usedFallback, summary, html: cleanResult.html, css: safeCss, sanitized }
 }
 
 function buildUserPrompt(instruction: string, context: AiEditContext): string {
@@ -184,7 +270,7 @@ export async function generateWebsiteEdit(
   instruction: string,
   context: AiEditContext,
   config: AiPluginConfig,
-  deps: { runtime?: unknown; fetchImpl?: typeof fetch } = {},
+  deps: { runtime?: unknown; fetchImpl?: typeof fetch; onDownloadProgress?: (percent: number) => void } = {},
 ): Promise<AiWebsiteEditResult> {
   const prompt = instruction.trim()
   if (!prompt || prompt.length > 2000) {
@@ -193,15 +279,38 @@ export async function generateWebsiteEdit(
   const userMessage = buildUserPrompt(prompt, context)
   const runtime = (deps.runtime ?? (typeof globalThis !== 'undefined' ? globalThis : {})) as BrowserWithAi
 
+  // Resolve effective provider (supports graceful degradation + opt-in fallback when Nano is unsupported).
+  let effectiveProvider: AiProviderId = config.provider
+  let usedFallback = false
   if (config.provider === 'chrome-nano') {
+    const nanoStatus = await detectChromeNano(runtime)
+    const resolved = resolveEffectiveAiProvider(config, nanoStatus)
+    if (!resolved.canRun) throw new Error(resolved.reason)
+    effectiveProvider = resolved.provider
+    usedFallback = resolved.usedFallback
+  }
+
+  if (effectiveProvider === 'chrome-nano') {
     const api = runtime.LanguageModel ?? runtime.ai?.languageModel
     if (!api || typeof api.create !== 'function') {
-      throw new Error('Chrome Built-in AI (Gemini Nano) is not available in this browser. Switch to Ollama or a BYOK provider in Dashboard → Plugins.')
+      throw new Error('Chrome Built-in AI (Gemini Nano) is not available in this browser.')
     }
-    const session = await api.create({ systemPrompt: SYSTEM_PROMPT })
+    const session = await api.create({
+      systemPrompt: SYSTEM_PROMPT,
+      monitor: deps.onDownloadProgress
+        ? (m: ChromeDownloadMonitor) => {
+          m.addEventListener('downloadprogress', ev => {
+            const loaded = typeof ev.loaded === 'number' ? ev.loaded : 0
+            const total = typeof ev.total === 'number' && ev.total > 0 ? ev.total : 1
+            const pct = Math.min(100, Math.max(0, Math.round((loaded / total) * 100)))
+            deps.onDownloadProgress?.(pct)
+          })
+        }
+        : undefined,
+    })
     try {
       const response = await session.prompt(userMessage)
-      return parseAndSanitizeAiResponse(String(response || ''), 'chrome-nano')
+      return parseAndSanitizeAiResponse(String(response || ''), 'chrome-nano', false)
     } finally {
       session.destroy?.()
     }
@@ -212,7 +321,7 @@ export async function generateWebsiteEdit(
     throw new Error('Fetch API is unavailable in this runtime.')
   }
 
-  if (config.provider === 'ollama') {
+  if (effectiveProvider === 'ollama') {
     const base = (config.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '')
     const res = await fetcher(`${base}/api/chat`, {
       method: 'POST',
@@ -229,14 +338,14 @@ export async function generateWebsiteEdit(
     })
     if (!res.ok) throw new Error(`Ollama request failed (HTTP ${res.status}). Confirm Ollama is running at ${base}.`)
     const data = await res.json() as { message?: { content?: string } }
-    return parseAndSanitizeAiResponse(String(data.message?.content || ''), 'ollama')
+    return parseAndSanitizeAiResponse(String(data.message?.content || ''), 'ollama', usedFallback)
   }
 
   if (!config.apiKey) {
-    throw new Error(`Add your ${config.provider} API key in Dashboard → Plugins before prompting this provider.`)
+    throw new Error(`Add your ${effectiveProvider} API key in Dashboard → Plugins before prompting this provider.`)
   }
 
-  if (config.provider === 'openai') {
+  if (effectiveProvider === 'openai') {
     const res = await fetcher('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       signal: AbortSignal.timeout(25_000),
@@ -254,10 +363,10 @@ export async function generateWebsiteEdit(
     })
     if (!res.ok) throw new Error(`OpenAI request failed (HTTP ${res.status}).`)
     const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> }
-    return parseAndSanitizeAiResponse(String(data.choices?.[0]?.message?.content || ''), 'openai')
+    return parseAndSanitizeAiResponse(String(data.choices?.[0]?.message?.content || ''), 'openai', usedFallback)
   }
 
-  if (config.provider === 'anthropic') {
+  if (effectiveProvider === 'anthropic') {
     const res = await fetcher('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       signal: AbortSignal.timeout(25_000),
@@ -275,7 +384,7 @@ export async function generateWebsiteEdit(
     })
     if (!res.ok) throw new Error(`Anthropic request failed (HTTP ${res.status}).`)
     const data = await res.json() as { content?: Array<{ text?: string }> }
-    return parseAndSanitizeAiResponse(String(data.content?.[0]?.text || ''), 'anthropic')
+    return parseAndSanitizeAiResponse(String(data.content?.[0]?.text || ''), 'anthropic', usedFallback)
   }
 
   // Google Gemini API (BYOK)
@@ -291,5 +400,5 @@ export async function generateWebsiteEdit(
   })
   if (!res.ok) throw new Error(`Gemini API request failed (HTTP ${res.status}).`)
   const data = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }
-  return parseAndSanitizeAiResponse(String(data.candidates?.[0]?.content?.parts?.[0]?.text || ''), 'gemini')
+  return parseAndSanitizeAiResponse(String(data.candidates?.[0]?.content?.parts?.[0]?.text || ''), 'gemini', usedFallback)
 }

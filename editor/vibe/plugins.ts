@@ -16,6 +16,7 @@ import { openRepository } from './platform-client'
 import type { ProjectListing, ProjectRepository } from './project-store'
 import { validateProject } from './project-format'
 import {
+  AiFallbackProviderId,
   AiProviderId,
   isPluginEnabled,
   LIKHA_PLUGIN_CATALOG,
@@ -203,21 +204,28 @@ async function handleConnectorExport(): Promise<void> {
 async function initAiWorkbench(): Promise<void> {
   const config = readAiPluginConfig()
   const providerEl = $<HTMLSelectElement>('ai-provider')
+  const fallbackEl = $<HTMLSelectElement>('ai-fallback-provider')
   const keyEl = $<HTMLInputElement>('ai-api-key')
   const modelEl = $<HTMLInputElement>('ai-model')
   const ollamaEl = $<HTMLInputElement>('ai-ollama-url')
 
   providerEl.value = config.provider
+  fallbackEl.value = config.fallbackProvider
   keyEl.value = config.apiKey
   modelEl.value = config.model
   ollamaEl.value = config.ollamaUrl
 
   const syncFieldVisibility = () => {
     const p = providerEl.value as AiProviderId
-    $('ai-key-wrap').hidden = p === 'chrome-nano' || p === 'ollama'
-    $('ai-ollama-wrap').hidden = p !== 'ollama'
+    const fb = fallbackEl.value as AiFallbackProviderId
+    $('ai-fallback-wrap').hidden = p !== 'chrome-nano'
+    const needsKey = (p !== 'chrome-nano' && p !== 'ollama') || (p === 'chrome-nano' && fb !== 'none' && fb !== 'ollama')
+    const needsOllama = p === 'ollama' || (p === 'chrome-nano' && fb === 'ollama')
+    $('ai-key-wrap').hidden = !needsKey
+    $('ai-ollama-wrap').hidden = !needsOllama
   }
   providerEl.onchange = syncFieldVisibility
+  fallbackEl.onchange = syncFieldVisibility
   syncFieldVisibility()
 
   const nano = await detectChromeNano()
@@ -227,6 +235,7 @@ async function initAiWorkbench(): Promise<void> {
     event.preventDefault()
     saveAiPluginConfig({
       provider: providerEl.value as AiProviderId,
+      fallbackProvider: fallbackEl.value as AiFallbackProviderId,
       apiKey: keyEl.value,
       model: modelEl.value,
       ollamaUrl: ollamaEl.value,
@@ -239,6 +248,7 @@ async function initAiWorkbench(): Promise<void> {
       try {
         const current = saveAiPluginConfig({
           provider: providerEl.value as AiProviderId,
+          fallbackProvider: fallbackEl.value as AiFallbackProviderId,
           apiKey: keyEl.value,
           model: modelEl.value,
           ollamaUrl: ollamaEl.value,
