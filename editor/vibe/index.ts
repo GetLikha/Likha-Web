@@ -121,7 +121,7 @@ function download(name: string, data: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 function exportProject() {
-  download(`${current.name.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80)}.silex.json`, serializeProject(current.name, editor.getProjectData()), 'application/json')
+  download(`${current.name.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80)}.likha.json`, serializeProject(current.name, editor.getProjectData()), 'application/json')
 }
 function snapshot(): ProjectData {
   const data = editor.getProjectData()
@@ -174,7 +174,7 @@ async function openProject(project: ProjectRecord) {
     renderDeviceSelect($<HTMLSelectElement>('device'), editor)
     renderPages(); renderComponents(); renderAssets(); renderCms(); updateSelection()
     modal.close()
-    document.title = `${project.name} · Silex Vibe`
+    document.title = `${project.name} · Likha Web`
   } catch (error) {
     if (previousData) editor.loadProjectData(previousData)
     throw error
@@ -693,7 +693,7 @@ function bindPalette() {
 }
 function bindControls() {
   action($('projects'), showProjects)
-  action($('rename'), () => askName('Rename website', current.name, async name => { await save(); current = { ...current, name }; changed(); await save(); $('rename').textContent = name; document.title = `${name} · Silex Vibe` }))
+  action($('rename'), () => askName('Rename website', current.name, async name => { await save(); current = { ...current, name }; changed(); await save(); $('rename').textContent = name; document.title = `${name} · Likha Web` }))
   action($('save'), save)
   action($('undo'), () => editor.UndoManager.undo())
   action($('redo'), () => editor.UndoManager.redo())
@@ -766,7 +766,7 @@ function bindControls() {
       const content = openDialog('Keyboard shortcuts')
       content.append(element('p', 'Ctrl / Cmd + K: search pages, tools and settings. Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z or Y: redo. Ctrl / Cmd + C, X, V: copy, cut and paste elements. Ctrl / Cmd + D: duplicate. Delete / Backspace: remove selection. Right-click canvas: element context menu. Escape: select parent or close dialog. Double-click text: edit inline. Arrow keys on panel dividers: resize panels.'))
     }))
-    body.append(actions, element('p', `Silex Vibe by Asensado. Based on Silex by lexoyo and Silex Labs. Free software under AGPLv3. ${store.kind === 'cloud' ? 'You are using a private cloud workspace.' : 'You are using browser-local storage.'} Direct publishing connections and live collaboration are still in development.`))
+    body.append(actions, element('p', `Likha Web — part of the Likha online presence suite (getlikha.com). Based on Silex by lexoyo and Silex Labs. Free software under AGPLv3. ${store.kind === 'cloud' ? 'You are using a private cloud workspace.' : 'You are using browser-local storage.'} Direct publishing connections and live collaboration are still in development.`))
     const source = element('a', 'Upstream source and credits')
     source.href = 'https://github.com/silexlabs/Silex'; source.target = '_blank'; source.rel = 'noopener noreferrer'; body.append(source)
   })

@@ -4,7 +4,7 @@ import type { ProjectData } from 'grapesjs'
 import { validateCms } from './cms-data'
 
 export const MAX_PROJECT_BYTES = 8 * 1024 * 1024
-export interface ProjectFile { format: 'silex-vibe'; version: 1; name: string; data: ProjectData }
+export interface ProjectFile { format: 'likha-web' | 'silex-vibe'; version: 1; name: string; data: ProjectData }
 const forbiddenTags = ['script', 'iframe', 'object', 'embed', 'base', 'meta', 'link', 'style', 'svg', 'math']
 const uriAttributes = new Set(['href', 'src', 'poster', 'action', 'formaction', 'xlink:href', 'background'])
 export function safeUrl(value: string): boolean {
@@ -63,13 +63,13 @@ export function validateProject(data: unknown): asserts data is ProjectData {
 export function parseProject(text: string): ProjectFile {
   if (new Blob([text]).size > MAX_PROJECT_BYTES) throw new Error('Project exceeds the 8 MiB import limit.')
   const file = JSON.parse(text) as ProjectFile
-  if (file.format !== 'silex-vibe' || file.version !== 1) throw new Error('Unsupported project format or version. Keep the original file.')
+  if ((file.format !== 'likha-web' && file.format !== 'silex-vibe') || file.version !== 1) throw new Error('Unsupported project format or version. Keep the original file.')
   if (typeof file.name !== 'string' || !file.name.trim() || file.name.length > 120) throw new Error('Project name must contain 1–120 characters.')
   validateProject(file.data)
   return file
 }
 export function serializeProject(name: string, data: ProjectData): string {
-  return JSON.stringify({ format: 'silex-vibe', version: 1, name, data } satisfies ProjectFile, null, 2)
+  return JSON.stringify({ format: 'likha-web', version: 1, name, data } satisfies ProjectFile, null, 2)
 }
 export function pageFilename(id: string, index: number, slug?: string, is404?: boolean): string {
   if (index === 0) return 'index.html'

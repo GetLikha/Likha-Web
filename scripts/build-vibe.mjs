@@ -11,4 +11,4 @@ for (const args of steps) {
 copyFileSync('public/vibe-preview.js', 'dist/vibe/vibe-preview.js')
 copyFileSync('public/vibe-headers', 'dist/vibe/_headers')
 copyFileSync('public/vibe-redirects', 'dist/vibe/_redirects')
-console.log('Silex Vibe built in dist/vibe/.')
+console.log('Likha Web built in dist/vibe/.')

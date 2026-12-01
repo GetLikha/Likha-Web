@@ -33,4 +33,5 @@ target-deps/
 .dev.vars*
 .wrangler/
 *.silex.json
+*.likha.json
 website.zip

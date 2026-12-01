@@ -42,7 +42,7 @@ export class ProjectStore {
         resolve(request.result)
       }
       request.onerror = () => reject(request.error)
-      request.onblocked = () => reject(new Error('Close other Silex Vibe tabs to upgrade local storage.'))
+      request.onblocked = () => reject(new Error('Close other Likha Web tabs to upgrade local storage.'))
     })
   }
   async list(): Promise<ProjectRecord[]> {

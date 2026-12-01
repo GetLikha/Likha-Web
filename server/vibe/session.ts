@@ -18,7 +18,7 @@ export function requireFresh(auth: Authenticated) {
   if (auth.authenticatedAt < now() - 900) throw new HttpError(403, 'Sign in again before changing account access or deleting an account. A fresh sign-in is valid for fifteen minutes.')
 }
 export function requireOrigin(request: Request, env: Env) {
-  if (request.headers.get('origin') !== origin(env)) throw new HttpError(403, 'This request must come from your Silex Vibe site.')
+  if (request.headers.get('origin') !== origin(env)) throw new HttpError(403, 'This request must come from your Likha Web site.')
   const site = request.headers.get('sec-fetch-site')
   if (site && !['same-origin', 'none'].includes(site)) throw new HttpError(403, 'Cross-site requests are not allowed.')
 }

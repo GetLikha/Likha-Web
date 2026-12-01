@@ -3,8 +3,11 @@ import { htmlDocument, pageFilename, parseProject, safeUrl, serializeProject } f
 const data = { pages: [{ id: 'home', component: '<main><h1>Hello</h1></main>' }], styles: [] }
 const file = (project: unknown) => JSON.stringify({ format: 'silex-vibe', version: 1, name: 'Test site', data: project })
 describe('portable project security boundary', () => {
-  it('round-trips editable data without changing it', () => {
-    expect(parseProject(serializeProject('Example', data)).data).toEqual(data)
+  it('round-trips editable data without changing it and stays backward-compatible with silex-vibe files', () => {
+    const serialized = serializeProject('Example', data)
+    expect(JSON.parse(serialized).format).toBe('likha-web')
+    expect(parseProject(serialized).data).toEqual(data)
+    expect(parseProject(file(data)).data).toEqual(data)
   })
   it.each([
     { pages: [{ component: '<img src=x onerror="alert(1)">' }] },

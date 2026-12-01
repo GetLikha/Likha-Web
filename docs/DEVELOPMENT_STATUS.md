@@ -2,10 +2,10 @@
 
 Living checkpoint for whoever continues Silex Vibe development (human or agent). Read this together with [`ANTIGRAVITY.md`](../ANTIGRAVITY.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every work session.
 
-**Last updated:** 2026-11-30 (Antigravity session 1: M1 bugfixes from owner hand test)
+**Last updated:** 2026-12-01 (Antigravity session 1: rebranded to Likha Web with getlikha.com logo & palette)
 **Current milestone:** Milestone 1: Core platform and editor stability (see [ROADMAP.md](ROADMAP.md))
 **Working branch:** `antigravity/platform-foundation` (local only, **not pushed**)
-**Last verified commit:** pending commit after fixing ultrawide zoom transition, explicit `:hover` state selector, and `background-image` gradient/picker control
+**Last verified commit:** pending commit after Likha Web rebrand (backward-compatible with `.silex.json` and existing local browser storage)
 
 ## Repository state
 

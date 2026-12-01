@@ -17,4 +17,4 @@ const server = createServer(async (request, response) => {
     response.end(request.method === 'HEAD' ? undefined : data)
   } catch { response.writeHead(404, headers).end('Not found') }
 })
-server.listen(Number(process.env.PORT || 6805), '127.0.0.1', () => console.log(`Silex Vibe: http://127.0.0.1:${server.address().port}`))
+server.listen(Number(process.env.PORT || 6805), '127.0.0.1', () => console.log(`Likha Web: http://127.0.0.1:${server.address().port}`))

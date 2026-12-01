@@ -54,7 +54,7 @@ function modal(title: string) {
 }
 function download(record: ProjectRecord) {
   const url = URL.createObjectURL(new Blob([serializeProject(record.name, record.data)], { type: 'application/json' }))
-  const link = element('a'); link.href = url; link.download = `${record.name.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80)}.silex.json`; link.click()
+  const link = element('a'); link.href = url; link.download = `${record.name.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80)}.likha.json`; link.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 function nameDialog(title: string, initial: string, task: (name: string) => Promise<void>) {

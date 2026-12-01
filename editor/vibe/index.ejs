@@ -2,15 +2,15 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="Silex Vibe, a free and open-source visual website builder. Your work, your website, your choice.">
-  <title>Silex Vibe</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%232459e8'/%3E%3Cpath d='M23 8H12L7 16h18l-5 8H9' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <meta name="description" content="Likha Web, a free and open-source visual website builder in the Likha online presence suite. Your work, your website, your choice.">
+  <title>Likha Web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='4' width='17' height='17' rx='2.5' fill='%23CE1126'/%3E%3Crect x='6' y='13' width='17' height='17' rx='2.5' fill='%23FBD116'/%3E%3Crect x='1' y='1' width='17' height='17' rx='2.5' fill='%230038A8'/%3E%3C/svg%3E">
   <% for (const css of htmlWebpackPlugin.files.css) { %><link rel="stylesheet" href="<%= css %>"><% } %>
 </head>
 <body>
 <a class="skip-link" href="#canvas">Skip to canvas</a>
 <header class="topbar">
-  <button id="projects" class="brand" title="Open your projects"><span class="brand-mark" aria-hidden="true">V</span><span>Silex <strong>Vibe</strong><small><%= vibeVersion %> · local edition</small></span></button>
+  <button id="projects" class="brand" title="Open your projects"><span class="brand-mark likha-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" focusable="false"><rect x="13" y="4" width="17" height="17" rx="2.5" fill="#CE1126"/><rect x="6" y="13" width="17" height="17" rx="2.5" fill="#FBD116"/><rect x="1" y="1" width="17" height="17" rx="2.5" fill="#0038A8"/></svg></span><span>Likha <strong>Web</strong><small><%= vibeVersion %> · local edition</small></span></button>
   <span class="bar-divider"></span>
   <button id="rename" class="project-name" title="Rename project">Opening project…</button>
   <span id="save-status" role="status" aria-live="polite">Starting…</span>
@@ -54,7 +54,7 @@
     <section data-pane="components" hidden><div class="panel-heading"><h2>Components</h2><p>Linked instances share design changes.</p><button id="create-component">Create from selection</button></div><div id="components-list"></div></section>
     <section data-pane="assets" hidden><div class="panel-heading"><h2>Images</h2><p>Images stay inside your project. PNG, JPEG, WebP or GIF, up to 1 MiB each.</p><label class="file-label">Add images<input id="asset-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple></label><button id="asset-url" type="button">Add HTTPS image URL</button></div><div id="assets-list"></div></section>
     <section data-pane="cms" hidden><div class="panel-heading"><h2>Content collections</h2><p>Write once, use across your site. Drafts stay out of generated website pages.</p><button id="add-collection">New collection</button></div><div id="cms-panel"></div></section>
-    <section data-pane="site" hidden><div class="panel-heading"><h2>Shared site layout</h2><p>Your header and footer are linked across every page. Edit one instance to update all pages.</p><div class="site-actions"><button id="edit-header">Edit site header</button><button id="edit-footer">Edit site footer</button><button id="sync-layout">Add layout to every page</button></div><p>Navigation links use the filenames in Pages. CMS lists link to their generated detail pages automatically.</p><a class="editor-home-link" href="/">Silex Vibe home</a></div></section>
+    <section data-pane="site" hidden><div class="panel-heading"><h2>Shared site layout</h2><p>Your header and footer are linked across every page. Edit one instance to update all pages.</p><div class="site-actions"><button id="edit-header">Edit site header</button><button id="edit-footer">Edit site footer</button><button id="sync-layout">Add layout to every page</button></div><p>Navigation links use the filenames in Pages. CMS lists link to their generated detail pages automatically.</p><a class="editor-home-link" href="/">Likha Web home</a></div></section>
     <footer class="panel-footnote">Your work stays in this browser.<br>Export a project file for a separate backup.</footer>
   </aside>
   <div class="resize-handle left-resize" role="separator" tabindex="0" aria-label="Resize insert panel" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="420" aria-valuenow="256"></div>
@@ -85,11 +85,11 @@
     </div>
   </aside>
 </main>
-<footer class="statusbar"><nav id="breadcrumbs" aria-label="Element breadcrumbs">Select an element to see its hierarchy</nav><span><a href="https://github.com/Asensado/Silex-Vibe/tree/v<%= vibeVersion %>" target="_blank" rel="noopener noreferrer">Source · AGPLv3</a> · <a href="https://github.com/silexlabs/Silex" target="_blank" rel="noopener noreferrer">Based on Silex</a></span></footer>
+<footer class="statusbar"><nav id="breadcrumbs" aria-label="Element breadcrumbs">Select an element to see its hierarchy</nav><span><a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">Likha Suite</a> · <a href="https://github.com/silexlabs/Silex" target="_blank" rel="noopener noreferrer">Based on Silex (AGPLv3)</a></span></footer>
 <div id="notice" role="status" aria-live="polite" hidden></div>
 <dialog id="modal"><div class="modal-top"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog"><span data-icon="close"></span></button></div><div id="modal-body"></div></dialog>
 <dialog id="preview-dialog"><div class="modal-top"><h2>Website preview</h2><button id="preview-close">Back to editor</button></div><iframe title="Website preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog>
 <input id="import-file" type="file" accept=".json,application/json" hidden>
-<noscript>Silex Vibe needs JavaScript to run the visual editor.</noscript>
+<noscript>Likha Web needs JavaScript to run the visual editor.</noscript>
 <% for (const js of htmlWebpackPlugin.files.js) { %><script defer src="<%= js %>"></script><% } %>
 </body></html>

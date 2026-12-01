@@ -4,23 +4,23 @@
   --right-width: 300px;
   --rail-width: 60px;
   --surface: #fff;
-  --raised: #f4f5f7;
-  --stage: #e2e4e9;
-  --ink: #23252c;
-  --muted: #656b79;
-  --line: #dfe2e8;
-  --accent: #295fe8;
+  --raised: #eef2f4;
+  --stage: #e4eaed;
+  --ink: #0a1113;
+  --muted: #566973;
+  --line: #d8e1e6;
+  --accent: #0038a8;
   --accent-text: #fff;
 }
 :root[data-theme='dark'] {
-  --surface: #202127;
-  --raised: #292b32;
-  --stage: #15161a;
-  --ink: #eceef4;
-  --muted: #a6abba;
-  --line: #3b3e48;
-  --accent: #79a0ff;
-  --accent-text: #142449;
+  --surface: #141c20;
+  --raised: #1c262b;
+  --stage: #0a1113;
+  --ink: #eef2f4;
+  --muted: #9ab0bc;
+  --line: #29363d;
+  --accent: #6c9cff;
+  --accent-text: #0a1113;
 }
 .vibe-icon {
   display: block;
@@ -39,7 +39,7 @@
   background: var(--surface);
   button { border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
   .brand { font-size: 16px; gap: 8px; }
-  .brand-mark { width: 30px; height: 30px; font-size: 23px; }
+  .brand-mark { width: 28px; height: 28px; background: transparent; }
   .brand small { font-size: 10px; }
   .history-tools button { padding: 10px; }
 }

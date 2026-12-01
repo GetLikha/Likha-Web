@@ -36,7 +36,7 @@ export async function emailStart(request: Request, env: Env, ctx: ExecutionConte
       try {
         const result = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST', headers: { 'api-key': env.BREVO_API_KEY!, 'Content-Type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify({ sender: { email: email(env.EMAIL_FROM), name: 'Silex Vibe' }, to: [{ email: address }], subject: 'Your Silex Vibe sign-in code', textContent: `Your Silex Vibe code is ${code}. It expires in 10 minutes and works once. If you did not request it, ignore this email.` }),
+          body: JSON.stringify({ sender: { email: email(env.EMAIL_FROM), name: 'Likha Web' }, to: [{ email: address }], subject: 'Your Likha Web sign-in code', textContent: `Your Likha Web code is ${code}. It expires in 10 minutes and works once. If you did not request it, ignore this email.` }),
           signal: AbortSignal.timeout(10000),
         })
         if (!result.ok) throw new Error('Email delivery failed')

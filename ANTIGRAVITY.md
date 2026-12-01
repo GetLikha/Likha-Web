@@ -8,7 +8,7 @@
 
 Read this section, then [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md), at the start of **every** session. Do not assume earlier conversation context is still available. The full milestone plan is [`docs/ROADMAP.md`](docs/ROADMAP.md) and the technical design is [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-**Goal.** Ship Silex Vibe 1.0: a stable, secure, lightweight, responsive visual website builder with core Webflow-class editing, multi-user collaboration, and direct GitHub + Cloudflare Pages publishing. Milestones M1→M6 run in order. Do not rebuild what exists.
+**Goal.** Ship **Likha Web** 1.0 (formerly Silex Vibe; part of the Likha online presence suite at `getlikha.com`): a stable, secure, lightweight, responsive visual website builder with core Webflow-class editing, multi-user collaboration, and direct GitHub + Cloudflare Pages publishing. Milestones M1→M6 run in order. Do not rebuild what exists. Keep backward compatibility for existing IndexedDB projects and `.silex.json` (`format: "silex-vibe"`) imports alongside `.likha.json` (`format: "likha-web"`).
 
 **Free operation (hard rule).** No paid infrastructure, paid APIs, subscriptions or services that require billing, unless the owner approves explicitly. Prefer free/open-source/self-hostable options. Treat 80 % of every Cloudflare free quota as the operational ceiling: warn at 70 %, critical at 75 %, pause nonessential work before 80 %. Verify quota figures against current Cloudflare docs and never invent them. Never claim a metric is monitored when no API provides it.
 
