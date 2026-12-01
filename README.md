@@ -77,6 +77,18 @@ It brings the precision of a modern, Webflow-class visual designer — Flexbox, 
 
 ---
 
+## Inside Likha Web
+
+<p align="center">
+  <img src="docs/screenshots/likha-editor.jpg" alt="Likha Web visual editor workspace in dark mode with blocks, live canvas, and style inspector" width="100%" />
+</p>
+
+| Homepage | Site Dashboard & Starters |
+| :---: | :---: |
+| <img src="docs/screenshots/likha-home.png" alt="Likha Web homepage" /> | <img src="docs/screenshots/likha-dashboard.png" alt="Likha Web site dashboard and starter templates" /> |
+
+---
+
 ## Try it in 60 seconds
 
 Requires **Node.js 24+** (tested on Node 24 & 26).
