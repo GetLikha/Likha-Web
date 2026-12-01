@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="logos/likha-mark.svg" alt="Likha Web" width="68" height="68" />
+<img src="logos/likha-mark.svg" alt="Likha Web" width="52" height="52" />
 
 # Likha Web
 
@@ -9,10 +9,10 @@
 *A fast, open-source visual website builder — and the flagship app of the **[Likha](https://getlikha.com)** online presence suite.*
 
 <p>
-  <a href="https://github.com/GetLikha/Likha-Web/issues"><img src="https://img.shields.io/badge/stage-0.2.0--alpha.1-0038A8?style=flat-square" alt="Stage: 0.2.0-alpha.1" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-6a8f76?style=flat-square" alt="License: AGPL-3.0-only" /></a>
-  <a href="https://getlikha.com"><img src="https://img.shields.io/badge/suite-Likha-0a1113?style=flat-square" alt="Part of the Likha Suite" /></a>
-  <a href="https://github.com/silexlabs/Silex"><img src="https://img.shields.io/badge/based%20on-Silex%20%26%20GrapesJS-566973?style=flat-square" alt="Based on Silex & GrapesJS" /></a>
+  <a href="https://github.com/GetLikha/Likha-Web/issues"><img src="https://img.shields.io/badge/stage-0.2.0--alpha.1-0038A8?style=flat-square" alt="Stage: 0.2.0-alpha.1" height="20" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-6a8f76?style=flat-square" alt="License: AGPL-3.0-only" height="20" /></a>
+  <a href="https://getlikha.com"><img src="https://img.shields.io/badge/suite-Likha-0a1113?style=flat-square" alt="Part of the Likha Suite" height="20" /></a>
+  <a href="https://github.com/silexlabs/Silex"><img src="https://img.shields.io/badge/based%20on-Silex%20%26%20GrapesJS-566973?style=flat-square" alt="Based on Silex & GrapesJS" height="20" /></a>
 </p>
 
 <p>
@@ -74,21 +74,6 @@ It brings the precision of a modern, Webflow-class visual designer — Flexbox, 
 - **Atomic autosave & version history** — IndexedDB autosaving with expected-revision conflict detection (so two open tabs never silently overwrite each other) plus 20 local recovery snapshots (10 in cloud mode).
 - **Portable `.likha.json` backups** — Export and re-import full editable projects (backward-compatible with earlier `.silex.json` files).
 - **Clean static ZIP exports** — Includes `index.html`, extracted `assets/`, and a strict script-disabled `_headers` CSP configuration, while keeping private drafts and editable project JSON out of your public upload.
-
----
-
-## Inside the workspace
-
-> [!TIP]
-> The captures below are from the early foundation build (`docs/screenshots/README.md`). Drop updated **Likha Web** light/dark screenshots into `docs/screenshots/` whenever you'd like to refresh this showcase.
-
-<p align="center">
-  <img src="docs/screenshots/designer.jpg" alt="Likha Web visual editor workspace with Navigator, canvas, and Style inspector" width="100%" />
-</p>
-
-| Landing & Starters | Local CMS Collections |
-| :---: | :---: |
-| <img src="docs/screenshots/homepage.jpg" alt="Homepage and starter templates" /> | <img src="docs/screenshots/cms.jpg" alt="Local CMS collections and entries" /> |
 
 ---
 
@@ -165,13 +150,13 @@ flowchart LR
 Development progresses in six structured milestones tracked right here in GitHub Issues:
 
 | Milestone | Focus | Tracking | Status |
-| :--- | :--- | :---: | :--- |
-| **M1** | Core platform, Likha Web brand, Webflow-class editor stability, states, breakpoints, SEO/404, safe assets | [#1](https://github.com/GetLikha/Likha-Web/issues/1) | 🟢 Near complete |
-| **M2** | Global design tokens, reusable component sync, forms, navigation builder, CSS interactions | [#2](https://github.com/GetLikha/Likha-Web/issues/2) | ⚪ Planned |
-| **M3** | Multi-user collaboration — roles, email invites, Durable Object live sync & presence | [#3](https://github.com/GetLikha/Likha-Web/issues/3) | ⚪ Planned |
-| **M4** | Direct publishing to GitHub & Cloudflare Pages (zero manual ZIP uploads) | [#4](https://github.com/GetLikha/Likha-Web/issues/4) | ⚪ Planned |
-| **M5** | Security hardening & Cloudflare free-tier usage guardrails (70 / 75 / 80% ceiling) | [#5](https://github.com/GetLikha/Likha-Web/issues/5) | ⚪ Planned |
-| **M6** | Version 1.0 release gate — cross-browser/device matrix, accessibility, performance & production launch | [#6](https://github.com/GetLikha/Likha-Web/issues/6) | ⚪ Planned |
+| :--- | :--- | :---: | :---: |
+| **M1** | Core platform, Likha Web brand, Webflow-class editor stability, states, breakpoints, SEO/404, safe assets | [#1](https://github.com/GetLikha/Likha-Web/issues/1) | ![In progress](https://img.shields.io/badge/status-in%20progress-0038A8?style=flat-square) |
+| **M2** | Global design tokens, reusable component sync, forms, navigation builder, CSS interactions | [#2](https://github.com/GetLikha/Likha-Web/issues/2) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
+| **M3** | Multi-user collaboration — roles, email invites, Durable Object live sync & presence | [#3](https://github.com/GetLikha/Likha-Web/issues/3) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
+| **M4** | Direct publishing to GitHub & Cloudflare Pages (zero manual ZIP uploads) | [#4](https://github.com/GetLikha/Likha-Web/issues/4) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
+| **M5** | Security hardening & Cloudflare free-tier usage guardrails (70 / 75 / 80% ceiling) | [#5](https://github.com/GetLikha/Likha-Web/issues/5) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
+| **M6** | Version 1.0 release gate — cross-browser/device matrix, accessibility, performance & production launch | [#6](https://github.com/GetLikha/Likha-Web/issues/6) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
 
 ---
 
