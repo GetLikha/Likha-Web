@@ -3,6 +3,7 @@ import grapesjs, { Editor } from 'grapesjs'
 import cssProps from '~/editor/grapesjs/css-props'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector, isSafeCssBackgroundImage } from './inspector'
 import { renderPage } from '../site-export'
+import { baseCss, createTemplate } from '../templates'
 let editor: Editor
 function create() {
   editor = grapesjs.init({ headless: true, storageManager: false, telemetry: false, plugins: [cssProps], styleManager: { sectors: [
@@ -68,15 +69,16 @@ describe('organized native styling controls', () => {
   it('writes :hover rules through SelectorManager state and exports them in renderPage()', async () => {
     const ed = create()
     configureInspector(ed)
-    ed.setComponents('<main><a class="button" href="#">Click</a></main>')
-    const link = ed.getWrapper()!.components().at(0).components().at(0)
+    ed.loadProjectData(createTemplate('portfolio', ed.Parser.parseCss(baseCss)))
+    const hero = ed.getWrapper()!.components().at(1)
+    const link = hero.components().find(c => c.get('tagName') === 'a')!
     ed.select(link)
     ed.Selectors.setState('hover')
     await new Promise(resolve => setTimeout(resolve, 20))
     ed.StyleManager.getProperty('decorations', 'background-color')!.upValue('#ff0000')
     const html = renderPage(ed, 0, 'Hover test')
-    expect(html).toContain(':hover')
-    expect(html).toContain('#ff0000')
+    expect(html).toContain('.button:hover')
+    expect(html).toContain('background-color:#ff0000')
   })
   it('replaces background-image with a working gradient/image property and rejects unsafe CSS', () => {
     const ed = create()
