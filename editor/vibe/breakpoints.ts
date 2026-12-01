@@ -123,15 +123,16 @@ export class BreakpointManager {
 }
 
 export function renderDeviceSelect(select: HTMLSelectElement, editor: Editor) {
-  const selected = editor.Devices.getSelected()?.getName() || 'Desktop'
+  const selectedId = String(editor.Devices.getSelected()?.id || 'desktop')
   select.replaceChildren()
   editor.Devices.getAll().forEach(device => {
+    const id = String(device.id)
     const name = device.getName()
     const width = String(device.get('width') || '').replace(/px$/, '')
     const opt = document.createElement('option')
-    opt.value = name
+    opt.value = id
     opt.textContent = width ? `${name} · ${width}` : name
-    opt.selected = name === selected
+    opt.selected = id === selectedId
     select.append(opt)
   })
 }

@@ -2,10 +2,10 @@
 
 Living checkpoint for whoever continues Silex Vibe development (human or agent). Read this together with [`ANTIGRAVITY.md`](../ANTIGRAVITY.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every work session.
 
-**Last updated:** 2026-11-30 (Antigravity session 1: M1 Webflow-core editor capabilities)
+**Last updated:** 2026-11-30 (Antigravity session 1: M1 bugfixes from owner hand test)
 **Current milestone:** Milestone 1: Core platform and editor stability (see [ROADMAP.md](ROADMAP.md))
 **Working branch:** `antigravity/platform-foundation` (local only, **not pushed**)
-**Last verified commit:** pending commit after M1 editor additions (all automated checks passing)
+**Last verified commit:** pending commit after fixing ultrawide zoom transition, explicit `:hover` state selector, and `background-image` gradient/picker control
 
 ## Repository state
 

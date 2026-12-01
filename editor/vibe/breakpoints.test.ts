@@ -34,7 +34,7 @@ describe('custom breakpoints', () => {
 
     const select = document.createElement('select')
     renderDeviceSelect(select, ed)
-    expect(Array.from(select.options).map(o => o.value)).toContain('Laptop')
+    expect(Array.from(select.options).map(o => o.value)).toContain(bp.id)
 
     const saved = ed.getProjectData() as Record<string, unknown>
     expect(saved.vibeBreakpoints).toHaveLength(1)

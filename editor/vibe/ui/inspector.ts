@@ -2,7 +2,18 @@
 import type { Editor, Sector } from 'grapesjs'
 
 /** Organize the existing controls; never convert or rewrite project CSS. */
-export function configureInspector(editor: Editor) {
+export interface InspectorOptions {
+  onPickBackgroundImage?: (apply: (src: string) => void) => void
+}
+
+export function isSafeCssBackgroundImage(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed || trimmed === 'none') return true
+  if (/(?:javascript|vbscript|expression\s*\(|@import|<|>)/i.test(trimmed)) return false
+  return true
+}
+
+export function configureInspector(editor: Editor, options: InspectorOptions = {}) {
   const styles = editor.StyleManager
   styles.getSector('dimension')?.set('name', 'Size')
   if (!styles.getSector('spacing')) styles.addSector('spacing', { name: 'Spacing', open: true, properties: [] }, { at: styles.getSectors().indexOf(styles.getSector('general')!) + 1 })
@@ -18,10 +29,68 @@ export function configureInspector(editor: Editor) {
   for (const name of ['position', 'container-type', 'top', 'right', 'bottom', 'left', 'overflow', 'z-index', 'pointer-events']) move('general', 'position', name)
   const display = styles.getProperty('general', 'display')
   if (display) {
-    const options = [...(display.get('options') || [])]
-    for (const id of ['grid', 'inline-grid']) if (!options.some(option => (typeof option === 'string' ? option : option.id) === id)) options.push({ id, name: id })
-    display.set('options', options)
+    const optionsList = [...(display.get('options') || [])]
+    for (const id of ['grid', 'inline-grid']) if (!optionsList.some(option => (typeof option === 'string' ? option : option.id) === id)) optionsList.push({ id, name: id })
+    display.set('options', optionsList)
   }
+
+  // Replace upstream css-props's asset-modal-only background-image button with a
+  // working input (for CSS gradients or url(...)) plus a Vibe library picker.
+  styles.addType('vibe-bg-image', {
+    create({ change }) {
+      const wrap = document.createElement('div')
+      wrap.className = 'vibe-bg-image-control'
+      const input = document.createElement('input')
+      input.type = 'text'
+      input.placeholder = 'linear-gradient(…) or url(…)'
+      input.setAttribute('aria-label', 'Background image or gradient')
+      input.addEventListener('change', () => {
+        const val = input.value.trim()
+        if (!isSafeCssBackgroundImage(val)) { input.value = ''; return }
+        change({ value: val })
+      })
+      const row = document.createElement('div')
+      row.className = 'vibe-bg-image-actions'
+      const pick = document.createElement('button')
+      pick.type = 'button'
+      pick.textContent = 'Pick image'
+      pick.addEventListener('click', () => {
+        options.onPickBackgroundImage?.(src => {
+          const next = `url("${src}")`
+          input.value = next
+          change({ value: next })
+        })
+      })
+      const clear = document.createElement('button')
+      clear.type = 'button'
+      clear.textContent = 'Clear'
+      clear.addEventListener('click', () => {
+        input.value = ''
+        change({ value: '' })
+      })
+      row.append(pick, clear)
+      wrap.append(input, row)
+      return wrap
+    },
+    emit({ props }, updateStyle) {
+      const val = typeof props?.value === 'string' ? props.value : ''
+      updateStyle(val, { partial: false })
+    },
+    update({ value, el }) {
+      const input = el.querySelector<HTMLInputElement>('input')
+      if (input) input.value = value && value !== 'none' ? String(value) : ''
+    },
+  })
+  if (styles.getProperty('decorations', 'background-image')) {
+    styles.removeProperty('decorations', 'background-image')
+  }
+  styles.addProperty('decorations', {
+    name: 'Background image',
+    property: 'background-image',
+    type: 'vibe-bg-image',
+    default: '',
+    full: true,
+  }, { at: 1 })
 }
 
 export function bindInspectorTabs(root: HTMLElement) {

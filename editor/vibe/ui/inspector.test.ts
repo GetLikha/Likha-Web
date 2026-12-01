@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from '@jest/globals'
 import grapesjs, { Editor } from 'grapesjs'
 import cssProps from '~/editor/grapesjs/css-props'
-import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './inspector'
+import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector, isSafeCssBackgroundImage } from './inspector'
+import { renderPage } from '../site-export'
 let editor: Editor
 function create() {
   editor = grapesjs.init({ headless: true, storageManager: false, telemetry: false, plugins: [cssProps], styleManager: { sectors: [
@@ -63,6 +64,29 @@ describe('organized native styling controls', () => {
     expect(root.querySelector<HTMLElement>('.gjs-sm-property__margin')!.hidden).toBe(false)
     expect(ed.getProjectData()).toEqual(before)
     search.dispose()
+  })
+  it('writes :hover rules through SelectorManager state and exports them in renderPage()', async () => {
+    const ed = create()
+    configureInspector(ed)
+    ed.setComponents('<main><a class="button" href="#">Click</a></main>')
+    const link = ed.getWrapper()!.components().at(0).components().at(0)
+    ed.select(link)
+    ed.Selectors.setState('hover')
+    await new Promise(resolve => setTimeout(resolve, 20))
+    ed.StyleManager.getProperty('decorations', 'background-color')!.upValue('#ff0000')
+    const html = renderPage(ed, 0, 'Hover test')
+    expect(html).toContain(':hover')
+    expect(html).toContain('#ff0000')
+  })
+  it('replaces background-image with a working gradient/image property and rejects unsafe CSS', () => {
+    const ed = create()
+    configureInspector(ed)
+    const prop = ed.StyleManager.getProperty('decorations', 'background-image')!
+    expect(prop.getType()).toBe('vibe-bg-image')
+    expect(isSafeCssBackgroundImage('linear-gradient(135deg, #295fe8, #087c69)')).toBe(true)
+    expect(isSafeCssBackgroundImage('url("https://example.com/a.jpg")')).toBe(true)
+    expect(isSafeCssBackgroundImage('url("javascript:alert(1)")')).toBe(false)
+    expect(isSafeCssBackgroundImage('expression(alert(1))')).toBe(false)
   })
 })
 describe('keyboard-accessible workspace navigation', () => {

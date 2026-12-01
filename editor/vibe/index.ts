@@ -366,11 +366,20 @@ function insert(content: string | Record<string, unknown>) {
 function closeMobilePanels() {
   if (matchMedia('(max-width:760px)').matches) { togglePanel('left', false); togglePanel('right', false) }
 }
+let fitFrame: number | undefined
 function fitCanvas() {
   if (!editor) return
-  const zoom = $<HTMLSelectElement>('zoom').value
-  editor.refresh()
-  editor.Canvas.fitViewport({ ignoreHeight: true, gap: 16, zoom: value => zoom === 'fit' ? Math.min(100, Math.max(10, value)) : Number(zoom) })
+  const runFit = () => {
+    const zoom = $<HTMLSelectElement>('zoom').value
+    editor.refresh()
+    editor.Canvas.setCoords(0, 0)
+    editor.Canvas.fitViewport({ ignoreHeight: true, gap: 16, zoom: value => zoom === 'fit' ? Math.min(100, Math.max(10, value)) : Number(zoom) })
+  }
+  runFit()
+  if (fitFrame) cancelAnimationFrame(fitFrame)
+  fitFrame = requestAnimationFrame(() => {
+    fitFrame = requestAnimationFrame(() => { fitFrame = undefined; runFit() })
+  })
 }
 function togglePanel(side: 'left' | 'right', open?: boolean) {
   const isOpen = open ?? document.body.classList.contains(`${side}-closed`)
@@ -394,6 +403,7 @@ function updateSelection() {
   $('inspector-content').hidden = !selected
   const device = editor.Devices.getSelected()
   const activeState = editor.Selectors.getState()
+  $<HTMLSelectElement>('selector-state').value = activeState || ''
   const baseLabel = parseFloat(device?.get('widthMedia') || '0') > 0 ? `Overrides ≤ ${device!.get('widthMedia')}` : 'Base styles'
   $('inspector-breakpoint').textContent = activeState ? `${baseLabel} · :${activeState}` : baseLabel
   propertySearch?.refresh()
@@ -658,7 +668,7 @@ function bindPalette() {
       commands.push({ id: `panel-${tab}`, label, section: 'Tools', keywords: tab, run: () => showTab(tab) })
     }
     for (const page of editor.Pages.getAll()) commands.push({ id: `page-${page.getId()}`, label: page.getName() || String(page.getId()), section: 'Open page', keywords: 'navigate', run: () => { editor.Pages.select(page); fitCanvas(); updateSelection(); closeMobilePanels() } })
-    for (const device of editor.Devices.getAll()) commands.push({ id: `device-${device.id}`, label: `${device.getName()} viewport`, section: 'Responsive', keywords: 'breakpoint screen size', run: () => { editor.Devices.select(device); $<HTMLSelectElement>('device').value = device.getName() } })
+    for (const device of editor.Devices.getAll()) commands.push({ id: `device-${device.id}`, label: `${device.getName()} viewport`, section: 'Responsive', keywords: 'breakpoint screen size', run: () => { editor.Devices.select(device); $<HTMLSelectElement>('device').value = String(device.id) } })
     editor.StyleManager.getSectors().forEach(sector => sector.getProperties().forEach(property => {
       commands.push({ id: `style-${sector.getId()}-${property.getId()}`, label: property.getName(), section: `Style · ${sector.getName()}`, keywords: property.getId(), disabled: () => !editor.getSelected(), run: () => {
         if (['position', 'extra'].includes(sector.getId())) { document.body.dataset.mode = 'advanced'; $<HTMLSelectElement>('mode').value = 'advanced' }
@@ -777,9 +787,18 @@ function bindControls() {
   }
   $<HTMLSelectElement>('zoom').onchange = fitCanvas
   window.addEventListener('resize', fitCanvas)
-  editor.on('device:select', () => { fitCanvas(); updateSelection() })
+  editor.on('device:select', () => {
+    const selectedId = String(editor.Devices.getSelected()?.id || 'desktop')
+    if ($<HTMLSelectElement>('device').value !== selectedId) $<HTMLSelectElement>('device').value = selectedId
+    fitCanvas()
+    updateSelection()
+  })
   matchMedia('(max-width:760px)').addEventListener('change', event => { if (event.matches) closeMobilePanels(); fitCanvas() })
-  $<HTMLSelectElement>('device').onchange = event => editor.setDevice((event.target as HTMLSelectElement).value)
+  $<HTMLSelectElement>('device').onchange = event => editor.Devices.select((event.target as HTMLSelectElement).value)
+  $<HTMLSelectElement>('selector-state').onchange = event => {
+    editor.Selectors.setState((event.target as HTMLSelectElement).value)
+    updateSelection()
+  }
   $<HTMLSelectElement>('mode').onchange = event => { document.body.dataset.mode = (event.target as HTMLSelectElement).value; propertySearch?.refresh(); notify('The same project is used in both modes. All styles are preserved.') }
   $<HTMLInputElement>('block-search').oninput = event => {
     const query = (event.target as HTMLInputElement).value.toLowerCase().trim()
@@ -881,7 +900,30 @@ async function start() {
     ],
     pluginsOpts: { [basicBlocks.toString()]: { blocks: ['text', 'image', 'link', 'video'], category: 'Elements' }, [forms.toString()]: { blocks: ['form', 'input', 'textarea', 'select', 'button', 'label', 'checkbox', 'radio'] } },
   })
-  editor.on('load', () => { $('selectors').replaceChildren(editor.Selectors.render([])); configureInspector(editor); fitCanvas(); updateSelection() })
+  editor.on('load', () => {
+    $('selectors').replaceChildren(editor.Selectors.render([]))
+    configureInspector(editor, {
+      onPickBackgroundImage: apply => {
+        const assets = editor.Assets.getAll()
+        const body = openDialog('Choose background image')
+        if (!assets.length) {
+          body.append(element('p', 'No images in your library yet. Upload an image or add an HTTPS URL in the Assets panel first.'), button('Open Assets panel', () => { modal.close(); showTab('assets') }, true))
+          return
+        }
+        assets.forEach((asset, index) => {
+          const src = asset.getSrc()
+          const name = String(asset.get('name') || `Image ${index + 1}`)
+          const btn = button(name, () => { apply(src); changed(); modal.close() })
+          btn.className = 'asset-row'
+          const img = element('img'); img.src = src; img.alt = ''
+          btn.prepend(img)
+          body.append(btn)
+        })
+      },
+    })
+    fitCanvas()
+    updateSelection()
+  })
   editor.on('destroy', () => { disposeIcons(); propertySearch?.dispose() })
   const accessibleBlocks = () => {
     document.querySelectorAll<HTMLElement>('#blocks .gjs-block').forEach(block => {
@@ -962,7 +1004,7 @@ async function start() {
   }
   history.replaceState(null, '', `/editor?project=${encodeURIComponent(current.id)}`)
   await save()
-  if (matchMedia('(max-width:760px)').matches) { editor.setDevice('Mobile'); $<HTMLSelectElement>('device').value = 'Mobile' }
+  if (matchMedia('(max-width:760px)').matches) { editor.Devices.select('mobile'); $<HTMLSelectElement>('device').value = 'mobile' }
   fitCanvas()
   closeMobilePanels()
   if (matchMedia('(min-width:761px) and (max-width:1100px)').matches) togglePanel('left', false)
