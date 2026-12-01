@@ -2,10 +2,10 @@
 
 Living checkpoint for whoever continues Silex Vibe development (human or agent). Read this together with [`ANTIGRAVITY.md`](../ANTIGRAVITY.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every work session.
 
-**Last updated:** 2026-12-01 (Antigravity session 1: M2 enhanced with interactive Mouse/Gyro 3D tilt, magnetic pull, spotlight, scroll reveal/parallax, typewriter, and smooth page transitions)
+**Last updated:** 2026-12-01 (Antigravity session 1: M2 enhanced with interactive motion + Custom CSS Plugins & `docs/PLUGINS.md`)
 **Current milestone:** Milestone 2 complete → Ready for Milestone 3 (see [ROADMAP.md](ROADMAP.md))
 **Working branch:** `antigravity/m2-advanced-design` (pushed to `origin` = `GetLikha/Likha-Web`)
-**Last verified commit:** M2 interactive motion commit (42 Jest suites / 226 tests, 23 platform tests, typecheck, lint, secret scan, static build, Worker dry-run passing)
+**Last verified commit:** M2 CSS plugins commit (43 Jest suites / 229 tests, 23 platform tests, typecheck, lint, secret scan, static build, Worker dry-run passing)
 
 ## Repository state
 

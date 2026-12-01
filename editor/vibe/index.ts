@@ -16,6 +16,7 @@ import { DesignTokenManager, TokenKind } from './design-tokens'
 import { deleteUserComponent, detachComponentInstance, isDetachableInstance, listUserComponents, renameComponent } from './components-manager'
 import { getElementInteraction, htmlUsesInteractiveRuntime, setElementInteraction, syncInteractionsCanvasCss } from './interactions'
 import { CustomCssManager } from './custom-css'
+import { BUILTIN_CSS_PLUGINS, CssPluginManager, parseCssPluginFile, validateCssPlugin } from './css-plugins'
 import { M2_SITE_BLOCKS } from './site-blocks'
 import grapesjs, { Component, Editor, ProjectData } from 'grapesjs'
 import basicBlocks from 'grapesjs-blocks-basic'
@@ -40,6 +41,7 @@ let cms: LocalCms
 let breakpoints: BreakpointManager
 let tokens: DesignTokenManager
 let customCss: CustomCssManager
+let cssPlugins: CssPluginManager
 let selectedCollectionId: string | undefined
 let current: ProjectRecord
 let generation = 0
@@ -186,7 +188,7 @@ async function openProject(project: ProjectRecord) {
     editor.clearDirtyCount()
     status(store.savedLabel)
     renderDeviceSelect($<HTMLSelectElement>('device'), editor)
-    renderPages(); renderComponents(); renderAssets(); renderCms(); renderTokens(); updateSelection()
+    renderPages(); renderComponents(); renderAssets(); renderCms(); renderTokens(); renderCssPlugins(); updateSelection()
     modal.close()
     document.title = `${project.name} · Likha Web`
   } catch (error) {
@@ -389,6 +391,80 @@ function renderTokens() {
     list.append(row)
   })
 }
+function renderCssPlugins() {
+  const list = $('plugins-list')
+  if (!list || !cssPlugins) return
+  list.replaceChildren()
+  const installed = cssPlugins.list()
+  if (!installed.length) {
+    list.append(element('p', 'No CSS plugins installed yet. Browse curated packs or import a .css / .likha-plugin.json file.', 'panel-heading'))
+    return
+  }
+  installed.forEach(plugin => {
+    const row = element('div', undefined, 'component-card')
+    row.append(
+      element('strong', plugin.name),
+      element('small', `${plugin.enabled ? 'Enabled' : 'Disabled'}${plugin.blocks.length ? ` · ${plugin.blocks.length} block(s)` : ''}`),
+    )
+    const actions = element('div', undefined, 'component-actions')
+    actions.append(
+      button(plugin.enabled ? 'Disable' : 'Enable', () => {
+        cssPlugins.toggle(plugin.id)
+        changed(); renderCssPlugins()
+      }),
+      button('Export', () => {
+        download(`${plugin.id}.likha-plugin.json`, JSON.stringify(plugin, null, 2), 'application/json')
+      }),
+      button('Remove', () => {
+        cssPlugins.remove(plugin.id)
+        changed(); renderCssPlugins()
+      }),
+    )
+    row.append(actions)
+    list.append(row)
+  })
+}
+function manageCssPluginsDialog() {
+  const body = openDialog('CSS plugins')
+  body.append(element('p', 'Enable curated CSS packs, import any .css or .likha-plugin.json file, or create your own reusable CSS plugin.'))
+  const installedIds = new Set(cssPlugins.list().map(p => p.id))
+  BUILTIN_CSS_PLUGINS.forEach(preset => {
+    const row = element('div', undefined, 'breakpoint-row')
+    const info = element('div')
+    info.append(element('strong', preset.name), element('small', preset.description))
+    const already = installedIds.has(preset.id)
+    row.append(info, button(already ? 'Installed' : 'Install', () => {
+      cssPlugins.install({ ...preset, enabled: true })
+      changed(); renderCssPlugins(); manageCssPluginsDialog()
+      notify(`Installed CSS plugin “${preset.name}”.`)
+    }, !already))
+    body.append(row)
+  })
+  const form = element('form')
+  form.style.marginTop = '16px'
+  const nameField = field('Create custom CSS plugin (name)', '')
+  nameField.input.maxLength = 64; nameField.input.required = true
+  const descField = field('Short description (optional)', '')
+  descField.input.maxLength = 200
+  const cssLabel = element('label', 'Plugin CSS (up to 64 KiB)')
+  const cssArea = element('textarea')
+  cssArea.rows = 6; cssArea.maxLength = 65536; cssArea.required = true
+  cssArea.placeholder = '.my-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #0038a8; color: #fff; }'
+  cssArea.style.fontFamily = 'ui-monospace, monospace'; cssArea.style.fontSize = '12px'
+  cssLabel.append(cssArea)
+  const submit = element('button', 'Install custom plugin', 'primary'); submit.type = 'submit'
+  form.append(nameField.wrapper, descField.wrapper, cssLabel, submit)
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      const created = validateCssPlugin({ name: nameField.input.value, description: descField.input.value, css: cssArea.value, enabled: true })
+      cssPlugins.install(created)
+      changed(); renderCssPlugins(); modal.close()
+      notify(`Installed custom CSS plugin “${created.name}”.`)
+    } catch (error) { report(error) }
+  })
+  body.append(form)
+}
 function editCustomCssDialog() {
   const body = openDialog('Site custom CSS')
   body.append(element('p', 'Add optional CSS rules applied to every page and export. Scripts, @import, and javascript: URLs are blocked.'))
@@ -543,7 +619,7 @@ function showTab(tab: string) {
   if (tab === 'components') renderComponents()
   if (tab === 'assets') renderAssets()
   if (tab === 'cms') renderCms()
-  if (tab === 'site') renderTokens()
+  if (tab === 'site') { renderTokens(); renderCssPlugins() }
 }
 function renderLayerSearch() {
   if (!editor) return
@@ -774,6 +850,7 @@ function bindPalette() {
       { id: 'redo', label: 'Redo', section: 'Actions', disabled: () => !editor.UndoManager.hasRedo(), run: () => editor.UndoManager.redo() },
       { id: 'breakpoints', label: 'Manage custom breakpoints', section: 'Responsive', keywords: 'device screen media query width', run: manageBreakpointsDialog },
       { id: 'custom-css', label: 'Edit site custom CSS', section: 'Style', keywords: 'stylesheet rules variables tokens', run: editCustomCssDialog },
+      { id: 'css-plugins', label: 'Manage CSS plugins', section: 'Style', keywords: 'extensions stylesheets glassmorphism brutalist import', run: manageCssPluginsDialog },
       { id: 'add-page', label: 'Add a page', section: 'Pages', run: () => { showTab('pages'); $('add-page').click() } },
       { id: 'header', label: 'Edit shared header', section: 'Site', run: () => { showTab('site'); $('edit-header').click() } },
       { id: 'footer', label: 'Edit shared footer', section: 'Site', run: () => { showTab('site'); $('edit-footer').click() } },
@@ -820,7 +897,22 @@ function bindControls() {
   action($('detach-component'), () => { if (detachComponentInstance(editor)) { changed(); renderComponents(); updateSelection(); notify('Component instance unlinked.') } })
   action($('delete'), () => editor.runCommand('tlb-delete'))
   action($('manage-breakpoints'), manageBreakpointsDialog)
+  action($('manage-css-plugins'), manageCssPluginsDialog)
+  action($('import-css-plugin'), () => $<HTMLInputElement>('plugin-import-file').click())
   action($('edit-custom-css'), editCustomCssDialog)
+  $<HTMLInputElement>('plugin-import-file').onchange = async event => {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    try {
+      if (file.size > 128 * 1024) throw new Error('Plugin file exceeds the 128 KiB limit.')
+      const plugin = parseCssPluginFile(file.name, await file.text())
+      cssPlugins.install(plugin)
+      changed(); renderCssPlugins()
+      notify(`Imported CSS plugin “${plugin.name}”.`)
+    } catch (error) { report(error) }
+  }
   action($('add-token'), () => {
     const body = openDialog('Add design token')
     const form = element('form')
@@ -1142,6 +1234,7 @@ async function start() {
   breakpoints = new BreakpointManager(editor)
   tokens = new DesignTokenManager(editor)
   customCss = new CustomCssManager(editor)
+  cssPlugins = new CssPluginManager(editor)
   const contextMenu = attachContextMenuAndShortcuts(editor, {
     onCreateComponent: selected => askName('Create linked component', selected.getName(), name => {
       const symbol = editor.Components.addSymbol(selected)

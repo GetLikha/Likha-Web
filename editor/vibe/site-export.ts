@@ -4,20 +4,22 @@ import { htmlDocument, MAX_PROJECT_BYTES, pageFilename, validateProject } from '
 import { buildTokensCss, sanitizeTokens } from './design-tokens'
 import { INTERACTIONS_CSS, LIKHA_MOTION_RUNTIME, htmlUsesInteractions, htmlUsesInteractiveRuntime } from './interactions'
 import { validateCustomCss } from './custom-css'
+import { buildActivePluginsCss, sanitizeCssPlugins } from './css-plugins'
 
 export function renderPage(editor: Editor, index: number, projectName: string): string {
   const page = editor.Pages.getAll()[index]
   if (!page) throw new Error('Page not found.')
   const component = page.getMainComponent()
   const html = editor.getHtml({ component })
-  const project = editor.getProjectData() as { vibeTokens?: unknown; vibeCustomCss?: unknown }
+  const project = editor.getProjectData() as { vibeTokens?: unknown; vibeCustomCss?: unknown; vibeCssPlugins?: unknown }
   const tokensCss = project.vibeTokens ? buildTokensCss(sanitizeTokens(project.vibeTokens)) : ''
+  const pluginsCss = project.vibeCssPlugins ? buildActivePluginsCss(sanitizeCssPlugins(project.vibeCssPlugins)) : ''
   const interactionsCss = htmlUsesInteractions(html) ? INTERACTIONS_CSS : ''
   let customCss = ''
   if (typeof project.vibeCustomCss === 'string' && project.vibeCustomCss.trim()) {
     try { customCss = validateCustomCss(project.vibeCustomCss) } catch { customCss = '' }
   }
-  const combinedCss = [tokensCss, editor.getCss({ component }) || '', interactionsCss, customCss].filter(Boolean).join('\n')
+  const combinedCss = [tokensCss, pluginsCss, editor.getCss({ component }) || '', interactionsCss, customCss].filter(Boolean).join('\n')
   return htmlDocument(
     String(page.get('seoTitle') || page.getName() || projectName),
     html,
