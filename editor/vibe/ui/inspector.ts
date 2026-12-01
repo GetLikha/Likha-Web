@@ -132,7 +132,7 @@ export function bindPropertySearch(editor: Editor, input: HTMLInputElement, root
       return
     }
     let count = 0
-    const guided = document.body.dataset.mode === 'guided'
+    const guided = document.body.dataset.mode === 'guided' || document.body.dataset.mode === 'simple'
     editor.StyleManager.getSectors().forEach(sector => {
       if (!originalOpen.has(sector)) originalOpen.set(sector, sector.isOpen())
       const sectorId = sector.getId()

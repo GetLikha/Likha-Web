@@ -3,12 +3,14 @@ import './styles.scss'
 import './ui/workspace.scss'
 import './ui/command-palette.scss'
 import './ui/context-menu.scss'
+import './ui/simple-mode.scss'
 import { applyTheme, setTheme } from './ui/theme'
 import { iconMarkup, installIcons, IconName } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
 import { Command, createCommandPalette } from './ui/command-palette'
 import { attachContextMenuAndShortcuts, wrapInContainer } from './ui/context-menu'
 import { syncStatePreview } from './ui/state-preview'
+import { applyRailLabelsForMode, createSimpleModeController, EditorMode, parseEditorMode, readSavedMode, saveEditorMode } from './ui/simple-mode'
 import { BUILTIN_DEVICES, BreakpointManager, renderDeviceSelect } from './breakpoints'
 import { duplicatePage, resolvePageFilename, updatePageSettings } from './page-settings'
 import { addRemoteImageAsset, findAssetUsage, formatAssetUsageSummary } from './asset-manager'
@@ -52,6 +54,7 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined
 let previewToken: string | undefined
 let noticeTimer: ReturnType<typeof setTimeout>
 let propertySearch: ReturnType<typeof bindPropertySearch> | undefined
+let simpleMode: ReturnType<typeof createSimpleModeController> | undefined
 const modal = $<HTMLDialogElement>('modal')
 const preview = $<HTMLDialogElement>('preview-dialog')
 
@@ -390,6 +393,7 @@ function renderTokens() {
     row.append(meta, del, valRow)
     list.append(row)
   })
+  simpleMode?.render()
 }
 function renderCssPlugins() {
   const list = $('plugins-list')
@@ -571,8 +575,10 @@ function togglePanel(side: 'left' | 'right', open?: boolean) {
   document.body.classList.toggle(`${side}-closed`, !isOpen)
   $(`toggle-${side}`).setAttribute('aria-expanded', String(isOpen))
   document.querySelectorAll<HTMLElement>('[data-tab]').forEach(button => button.setAttribute('aria-expanded', String(button.getAttribute('aria-pressed') === 'true' && !document.body.classList.contains('left-closed'))))
-  editor.refresh()
-  fitCanvas()
+  if (editor) {
+    editor.refresh()
+    fitCanvas()
+  }
 }
 function updateSelection() {
   const selected = editor.getSelected()
@@ -836,6 +842,30 @@ function manageBreakpointsDialog() {
   })
   body.append(form)
 }
+function applyEditorMode(next: EditorMode, options: { announce?: boolean; persist?: boolean } = {}) {
+  const prev = document.body.dataset.mode as EditorMode | undefined
+  document.body.dataset.mode = next
+  const modeSelect = $<HTMLSelectElement>('mode')
+  if (modeSelect && modeSelect.value !== next) modeSelect.value = next
+  applyRailLabelsForMode(next)
+  simpleMode?.setActive(next === 'simple')
+  if (next === 'simple') {
+    togglePanel('right', false)
+  } else if (prev === 'simple' && !matchMedia('(max-width:760px)').matches) {
+    togglePanel('right', true)
+  }
+  propertySearch?.refresh()
+  if (options.persist !== false) saveEditorMode(next)
+  requestAnimationFrame(() => { editor?.refresh(); fitCanvas() })
+  if (options.announce) {
+    const messages: Record<EditorMode, string> = {
+      simple: 'Simple mode (Canva-style) active. All styles and features stay synced across modes.',
+      guided: 'Guided mode active. All styles and features stay synced across modes.',
+      advanced: 'Advanced mode active. Full CSS controls unlocked.',
+    }
+    notify(messages[next])
+  }
+}
 function bindPalette() {
   const palette = createCommandPalette(() => {
     const commands: Command[] = [
@@ -856,6 +886,9 @@ function bindPalette() {
       { id: 'footer', label: 'Edit shared footer', section: 'Site', run: () => { showTab('site'); $('edit-footer').click() } },
       { id: 'style-body', label: 'Style the page body', section: 'Style', run: () => { editor.select(editor.getWrapper()); togglePanel('right', true); $('style-tab').click() } },
       { id: 'settings', label: 'Element settings', section: 'Inspector', keywords: 'attributes id title alt text', run: () => { togglePanel('right', true); $('settings-tab').click() } },
+      { id: 'mode-simple', label: 'Switch to Simple mode (Canva-style)', section: 'Workspace', keywords: 'canva easy beginner studio', run: () => applyEditorMode('simple', { announce: true }) },
+      { id: 'mode-guided', label: 'Switch to Guided mode', section: 'Workspace', keywords: 'webflow inspector standard', run: () => applyEditorMode('guided', { announce: true }) },
+      { id: 'mode-advanced', label: 'Switch to Advanced mode', section: 'Workspace', keywords: 'css full pro expert', run: () => applyEditorMode('advanced', { announce: true }) },
       { id: 'options', label: 'Project options and appearance', section: 'Workspace', keywords: 'light dark theme keyboard shortcuts', run: () => $('more').click() },
     ]
     for (const [tab, label] of [['blocks', 'Add elements'], ['layers', 'Navigator and layers'], ['pages', 'Pages'], ['components', 'Reusable components'], ['cms', 'Content collections'], ['assets', 'Images and assets'], ['site', 'Shared site layout']]) {
@@ -865,7 +898,7 @@ function bindPalette() {
     for (const device of editor.Devices.getAll()) commands.push({ id: `device-${device.id}`, label: `${device.getName()} viewport`, section: 'Responsive', keywords: 'breakpoint screen size', run: () => { editor.Devices.select(device); $<HTMLSelectElement>('device').value = String(device.id) } })
     editor.StyleManager.getSectors().forEach(sector => sector.getProperties().forEach(property => {
       commands.push({ id: `style-${sector.getId()}-${property.getId()}`, label: property.getName(), section: `Style · ${sector.getName()}`, keywords: property.getId(), disabled: () => !editor.getSelected(), run: () => {
-        if (['position', 'extra'].includes(sector.getId())) { document.body.dataset.mode = 'advanced'; $<HTMLSelectElement>('mode').value = 'advanced' }
+        if (['position', 'extra'].includes(sector.getId())) applyEditorMode('advanced', { announce: false })
         togglePanel('right', true); $('style-tab').click()
         const search = $<HTMLInputElement>('style-search'); search.value = property.getId(); search.dispatchEvent(new Event('input')); search.focus()
       } })
@@ -1055,7 +1088,7 @@ function bindControls() {
     editor.Selectors.setState(next)
     requestAnimationFrame(() => { updateSelection(); syncStatePreview(editor) })
   }
-  $<HTMLSelectElement>('mode').onchange = event => { document.body.dataset.mode = (event.target as HTMLSelectElement).value; propertySearch?.refresh(); notify('The same project is used in both modes. All styles are preserved.') }
+  $<HTMLSelectElement>('mode').onchange = event => applyEditorMode(parseEditorMode((event.target as HTMLSelectElement).value), { announce: true })
   $<HTMLInputElement>('block-search').oninput = event => {
     const query = (event.target as HTMLInputElement).value.toLowerCase().trim()
     editor.Blocks.render(editor.Blocks.getAll().filter(block => String(block.getLabel()).toLowerCase().includes(query)))
@@ -1119,13 +1152,18 @@ function bindControls() {
   }
 }
 async function start() {
+  const disposeIcons = installIcons(document.body)
+  const initialModeParam = new URL(location.href).searchParams.get('mode')
+  const initialMode: EditorMode = initialModeParam ? parseEditorMode(initialModeParam) : readSavedMode()
+  document.body.dataset.mode = initialMode
+  $<HTMLSelectElement>('mode').value = initialMode
+  applyRailLabelsForMode(initialMode)
+  if (initialMode === 'simple') togglePanel('right', false)
+  applyTheme()
   store = await openRepository()
   const badge = document.querySelector<HTMLElement>('.brand small')
   if (badge && store.kind === 'cloud') badge.textContent = 'Private cloud workspace'
   if (store.kind === 'cloud') document.querySelectorAll<HTMLElement>('.panel-footnote').forEach(note => { note.textContent = 'Cloud autosave runs at most every 30 seconds. Save explicitly before leaving, and download independent backups.' })
-  const disposeIcons = installIcons(document.body)
-  document.body.dataset.mode = 'guided'
-  applyTheme()
   editor = grapesjs.init({
     container: '#gjs', height: '100%', width: 'auto', storageManager: false, telemetry: false,
     panels: { defaults: [] }, jsInHtml: false, cssIcons: '',
@@ -1243,7 +1281,19 @@ async function start() {
     }),
     onNotify: notify,
   })
-  editor.on('destroy', () => contextMenu.dispose())
+  simpleMode = createSimpleModeController({
+    editor,
+    toolbar: $('simple-toolbar'),
+    getTokens: () => tokens.list(),
+    onChanged: changed,
+    onOpenPanel: tab => showTab(tab),
+    onOpenInspector: (tab = 'style') => { togglePanel('right', true); $(tab === 'settings' ? 'settings-tab' : 'style-tab').click() },
+    onDuplicate: () => editor.runCommand('tlb-clone'),
+    onDelete: () => editor.runCommand('tlb-delete'),
+    onMoveUp: () => $('move-up').click(),
+    onMoveDown: () => $('move-down').click(),
+  })
+  editor.on('destroy', () => { contextMenu.dispose(); simpleMode?.dispose() })
   editor.on('vibe:cms:change', () => { changed(); renderPages(); renderCms() })
   bindControls()
   bindPalette()
@@ -1275,6 +1325,7 @@ async function start() {
   fitCanvas()
   closeMobilePanels()
   if (matchMedia('(min-width:761px) and (max-width:1100px)').matches) togglePanel('left', false)
+  applyEditorMode(initialMode, { announce: false, persist: false })
   updateSelection()
   // Reject dangerous URLs entered through ordinary trait controls as well as imports.
   editor.on('component:update:attributes', (component: Component) => {
