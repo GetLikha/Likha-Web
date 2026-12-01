@@ -40,6 +40,11 @@ export async function projectData(value: unknown): Promise<string> {
       if ((lower === 'tagname' || lower === 'type') && ['script', 'iframe', 'object', 'embed', 'svg', 'math', 'custom-code'].includes(String(item).toLowerCase())) throw new HttpError(400, 'Unsupported executable component.')
       if (lower === 'tagname' && forbiddenTags.has(String(item).toLowerCase())) throw new HttpError(400, 'Unsupported executable element.')
       if (lower === 'attributes' && item && typeof item === 'object') attributes(Object.entries(item))
+      if (lower === 'style' && item && typeof item === 'object' && !Array.isArray(item)) {
+        for (const val of Object.values(item)) {
+          if (typeof val === 'string' && /(?:javascript|vbscript):|expression\s*\(|@import/i.test(val)) throw new HttpError(400, 'Unsafe CSS value in project.')
+        }
+      }
       if (lower === 'src' && typeof item === 'string' && !safeUrl(item)) throw new HttpError(400, 'Unsafe image or media URL.')
       if (['content', 'component', 'components'].includes(lower)) {
         if (typeof item === 'string' && item.includes('<')) markup.push(item)

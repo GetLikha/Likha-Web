@@ -1,27 +1,34 @@
-# Security policy
+# Security Policy
 
-Silex Vibe 0.1.0 is a local development foundation. It has not received an independent security audit and is not ready to host private multi-tenant accounts.
+**Likha Web `0.2.0-alpha.1`** includes a browser-local edition and an optional Cloudflare Worker + D1 cloud platform (implemented in source, not yet deployed to production). Neither edition has received an independent third-party security audit.
 
 ## Reporting a vulnerability
 
-Do not post credentials, private project contents, or exploit details in public issues. Once the Asensado/Silex-Vibe fork exists, enable GitHub private vulnerability reporting under repository Settings → Security before accepting hosted beta users. Until a private reporting channel is configured, do not send sensitive reports to an unverified address. Reports about unmodified upstream code should use the upstream project's reporting procedure.
+Do not post credentials, private project contents, or exploit details in public issues. Enable GitHub private vulnerability reporting on `GetLikha/Likha-Web` under **Settings → Security** before inviting hosted beta users, or contact `connect@getlikha.com` without attaching production secrets. Reports about unmodified upstream Silex or GrapesJS code should follow the upstream project's security policy.
 
-## Current boundaries
+## Architecture & security boundaries
 
-- The Vibe build serves static files; it does not enable the retained legacy Express server, filesystem connectors, desktop MCP, AI-capabilities plugins or server-side publishing jobs.
-- IndexedDB data is scoped to the browser origin, not to different users sharing the same browser profile. It is not encrypted account storage. Use distinct OS/browser profiles for private local work.
-- Imported projects are untrusted: limit size, depth, page count and property count; reject prototype keys, executable elements/attributes/URLs, component scripts and custom frame headers. DOMPurify complements structural validation.
-- Canvas frames use `sandbox="allow-same-origin"` without `allow-scripts`, and a script-denying CSP. The parent needs DOM access for GrapesJS; adding `allow-scripts` would defeat this boundary. Preview uses an opaque-origin sandbox without same-origin access. Its CSP permits only the fixed first-party preview-navigation script; it does not permit user scripts. The parent accepts navigation messages only from that frame, with the current random token, and only to filenames in the active project.
-- Canvas custom code execution is disabled. A dedicated preview origin, authenticated communication design and adversarial browser tests are mandatory before supporting user scripts.
-- Public export has no application cookies, tokens or runtime. Local images are embedded or included in the ZIP. External media requests disclose the visitor's IP to the chosen host; no third-party assets are requested by the starter template.
-- Local server binds to 127.0.0.1, rejects unsupported methods, confines static paths and sends defensive headers. It is a development server.
+### Local Edition (browser-only)
+- The Likha Web browser build serves static files and does not enable the retained legacy Express server, filesystem connectors, desktop MCP, AI-capabilities plugins, or server-side publishing jobs.
+- IndexedDB storage is scoped to the browser origin, not to individual OS users sharing a browser profile. It is not encrypted account storage.
+- Imported projects (`.likha.json` and backward-compatible `.silex.json`) are treated as untrusted: `validateProject` enforces size (8 MiB), nesting depth (70), page count (100), and node count (100,000) limits, and rejects prototype keys, executable tags/attributes/URLs, unsafe CSS `url(javascript:...)`/`expression(...)` values, component scripts, and custom frame headers. DOMPurify complements structural validation.
+- Canvas frames use `sandbox="allow-same-origin"` **without** `allow-scripts`, paired with a script-denying CSP. Never add `allow-scripts` to the same-origin editor canvas.
+- Preview runs in an opaque-origin sandbox (`sandbox="allow-scripts"` without `allow-same-origin`) with a CSP permitting only the fixed first-party `vibe-preview.js` navigation bridge. Navigation messages are verified against the frame window, `null` origin, per-preview random token, and active-project filenames.
+- Public website ZIP exports exclude editable project JSON and CMS drafts, include a script-disabled `_headers` CSP configuration, and contain zero Likha runtime, cookies, or tokens.
 
-## Data protection and incident response
+### Cloud Workspace Edition (`server/vibe/`, Cloudflare Worker + D1)
+- Same-origin architecture: one Worker serves static assets and `/api/*`, avoiding cross-site auth cookies and broad CORS.
+- Authentication uses short-lived single-use 8-digit email codes (Brevo, keyed hash, browser-cookie bound, attempt/cooldown/daily limits) and optional Google OpenID Connect (`openid email` scope only, PKCE, state, nonce, JWKS signature/issuer/audience/expiry/verified-email validation). Existing accounts are never auto-linked across providers.
+- Sessions are random opaque tokens stored hashed in D1, delivered in `__Host-` `HttpOnly` `Secure` `SameSite=Lax` cookies (7-day expiry, max 5 per user). Writes require matching `Origin`, `Sec-Fetch-Site`, and HMAC `X-Vibe-Csrf` tokens; high-risk admin/account actions require a session authenticated within 15 minutes.
+- Every project read/write/delete is scoped server-side to the authenticated owner (`WHERE id=? AND owner_id=?`) using prepared SQL statements, atomic expected-revision writes, and server-side HTMLRewriter + structural validation.
+- Production secrets (`AUTH_SECRET`, `GOOGLE_CLIENT_SECRET`, `BREVO_API_KEY`) must live exclusively in Cloudflare Worker secret storage — never in source, bundles, URLs, or logs.
 
-Export independent JSON backups regularly. Keep backups outside the browser profile and protect them as private website source. Browser eviction, device failure, deletion and storage denial can lose local data. Save failures remain visible; unsaved navigation is guarded. Twenty local revisions are recovery history, not an independent backup. Conflicting tabs must export edits and reopen the newest project rather than overwrite it.
+## Data protection & incident response
 
-If a hosted credential is exposed in future: disable affected integration, revoke provider tokens and app sessions, rotate keys through provider secret storage, review sanitized audit events, assess scope, notify affected users, and record corrective actions. Do not log request bodies, passcodes, provider tokens or full errors containing credentials.
+Export independent `.likha.json` backups regularly and keep them private. Browser storage can be evicted; 20 local / 10 cloud revisions are recovery history, not an independent backup.
 
-## Before a hosted beta
+If a hosted credential or secret is exposed: disable the affected integration, revoke provider tokens and active sessions, rotate `AUTH_SECRET` / provider keys via Cloudflare secrets, review access logs, notify affected users, and document corrective actions.
 
-Implement and verify tenant ownership checks, invite enforcement across every identity provider, single-use expiring passcodes with attempts/cooldowns, CSRF and origin checks, secure session rotation/revocation, administrator step-up authentication, server quotas, encrypted provider credentials with key rotation, account deletion, tested backups, and sanitized operational logs. Do not deploy the retained filesystem connector as shared hosting: it is not a tenant authorization boundary.
+## Remaining gates before production launch (M5–M6)
+
+Before opening a public hosted beta: complete Milestone 5 usage monitoring (70 / 75 / 80% Cloudflare free-tier guardrails), rehearse D1 backup and restore, run dependency audits in CI, verify real Google OAuth & Brevo delivery on the production origin, and publish the AGPL-3.0-only source offer for any network-accessible deployment.

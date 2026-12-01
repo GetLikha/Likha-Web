@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from '@jest/globals'
 import grapesjs, { Editor } from 'grapesjs'
 import cssProps from '~/editor/grapesjs/css-props'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector, isSafeCssBackgroundImage } from './inspector'
+import { formatStatePreviewCss } from './state-preview'
 import { renderPage } from '../site-export'
 import { baseCss, createTemplate } from '../templates'
 import { BUILTIN_DEVICES } from '../breakpoints'
@@ -90,6 +91,7 @@ describe('organized native styling controls', () => {
     expect(isSafeCssBackgroundImage('url("https://example.com/a.jpg")')).toBe(true)
     expect(isSafeCssBackgroundImage('url("javascript:alert(1)")')).toBe(false)
     expect(isSafeCssBackgroundImage('expression(alert(1))')).toBe(false)
+    expect(formatStatePreviewCss({ 'background-color': '#ff0000', 'bad;prop': '1', color: 'red; } body { display:none' })).toBe('[data-vibe-state-preview="1"] { background-color: #ff0000 !important; }')
   })
 })
 describe('keyboard-accessible workspace navigation', () => {

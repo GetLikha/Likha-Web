@@ -19,6 +19,7 @@ describe('portable project security boundary', () => {
     { pages: [{ component: '<svg onload="alert(1)"></svg>' }] },
     { pages: [{ component: { tagName: 'img', src: 'data:image/svg+xml,<svg onload=alert(1)>' } }] },
     { pages: [{ component: { attributes: { srcset: 'javascript:alert(1)' } } }] },
+    { pages: [{ component: '<p>Hi</p>' }], styles: [{ selectors: ['a'], style: { 'background-image': 'url("javascript:alert(1)")' } }] },
   ])('rejects executable import data before the editor sees it: %j', project => {
     expect(() => parseProject(file(project))).toThrow()
   })

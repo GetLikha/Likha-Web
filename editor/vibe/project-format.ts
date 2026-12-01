@@ -43,6 +43,11 @@ export function validateProject(data: unknown): asserts data is ProjectData {
           if (uriAttributes.has(attr.toLowerCase()) && !safeUrl(String(val))) throw new Error('Unsafe URL in project.')
         }
       }
+      if (lower === 'style' && item && typeof item === 'object' && !Array.isArray(item)) {
+        for (const val of Object.values(item)) {
+          if (typeof val === 'string' && /(?:javascript|vbscript):|expression\s*\(|@import/i.test(val)) throw new Error('Unsafe CSS value in project.')
+        }
+      }
       if (lower === 'src' && typeof item === 'string' && !safeUrl(item)) throw new Error('Unsafe asset URL.')
       visit(item, depth + 1)
     }

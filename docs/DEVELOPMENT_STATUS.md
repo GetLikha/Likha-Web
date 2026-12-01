@@ -2,10 +2,10 @@
 
 Living checkpoint for whoever continues Silex Vibe development (human or agent). Read this together with [`ANTIGRAVITY.md`](../ANTIGRAVITY.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every work session.
 
-**Last updated:** 2026-12-01 (Antigravity session 1: rebranded to Likha Web with getlikha.com logo & palette)
-**Current milestone:** Milestone 1: Core platform and editor stability (see [ROADMAP.md](ROADMAP.md))
-**Working branch:** `antigravity/platform-foundation` (local only, **not pushed**)
-**Last verified commit:** `bc7b3c4` (all automated checks passed after Likha Web rebrand; backward-compatible with `.silex.json` and existing local browser storage)
+**Last updated:** 2026-12-01 (Antigravity session 1: Milestone 1 complete — security hardened, Likha Web branded, pushed to `GetLikha/Likha-Web`)
+**Current milestone:** Milestone 1 complete → Ready for Milestone 2 (see [ROADMAP.md](ROADMAP.md))
+**Working branch:** `antigravity/platform-foundation` (pushed to `origin` = `GetLikha/Likha-Web`)
+**Last verified commit:** M1 wrap-up commit (all 37 Jest suites / 212 tests, 23 platform tests, typecheck, lint, secret scan, static build, Worker dry-run, and bundle checks passing)
 
 ## Repository state
 

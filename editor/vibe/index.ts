@@ -8,6 +8,7 @@ import { iconMarkup, installIcons, IconName } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
 import { Command, createCommandPalette } from './ui/command-palette'
 import { attachContextMenuAndShortcuts, wrapInContainer } from './ui/context-menu'
+import { syncStatePreview } from './ui/state-preview'
 import { BUILTIN_DEVICES, BreakpointManager, renderDeviceSelect } from './breakpoints'
 import { duplicatePage, resolvePageFilename, updatePageSettings } from './page-settings'
 import { addRemoteImageAsset, findAssetUsage, formatAssetUsageSummary } from './asset-manager'
@@ -400,33 +401,6 @@ function togglePanel(side: 'left' | 'right', open?: boolean) {
   editor.refresh()
   fitCanvas()
 }
-function syncStatePreview() {
-  if (!editor) return
-  const doc = editor.Canvas.getDocument()
-  if (!doc?.head) return
-  let tag = doc.getElementById('vibe-state-preview') as HTMLStyleElement | null
-  const activeState = editor.Selectors.getState()
-  const selected = editor.getSelected()
-  const rule = activeState && selected ? editor.StyleManager.getSelected() : undefined
-  const style = rule && 'getStyle' in rule ? (rule.getStyle() as Record<string, string>) : undefined
-  const el = selected?.getEl()
-  doc.querySelectorAll('[data-vibe-state-preview]').forEach(node => node.removeAttribute('data-vibe-state-preview'))
-  if (!activeState || !el || !style || !Object.keys(style).length) {
-    if (tag) tag.textContent = ''
-    return
-  }
-  el.setAttribute('data-vibe-state-preview', '1')
-  if (!tag) {
-    tag = doc.createElement('style')
-    tag.id = 'vibe-state-preview'
-    doc.head.append(tag)
-  }
-  const declarations = Object.entries(style)
-    .filter(([, val]) => val !== '' && val !== undefined && val !== null)
-    .map(([prop, val]) => `${prop}: ${val} !important;`)
-    .join(' ')
-  tag.textContent = declarations ? `[data-vibe-state-preview="1"] { ${declarations} }` : ''
-}
 function updateSelection() {
   const selected = editor.getSelected()
   const editable = !!selected && selected !== editor.getWrapper()
@@ -439,7 +413,7 @@ function updateSelection() {
   $<HTMLSelectElement>('selector-state').value = activeState || ''
   const baseLabel = parseFloat(device?.get('widthMedia') || '0') > 0 ? `Overrides ≤ ${device!.get('widthMedia')}` : 'Base styles'
   $('inspector-breakpoint').textContent = activeState ? `${baseLabel} · :${activeState}` : baseLabel
-  syncStatePreview()
+  syncStatePreview(editor)
   propertySearch?.refresh()
   $('selection-help').textContent = editor.Pages.getSelected()?.get('vibeCmsEntryId') ? 'CMS detail page. Edit its content in CMS; the header and footer remain shared.' : selected ? 'Edit styles below. Right-click elements for quick actions. Double-click text to write.' : 'Click the canvas or choose a layer.'
   $<HTMLButtonElement>('duplicate').disabled = !editable || selected?.get('copyable') === false
@@ -832,7 +806,7 @@ function bindControls() {
   $<HTMLSelectElement>('selector-state').onchange = event => {
     const next = (event.target as HTMLSelectElement).value
     editor.Selectors.setState(next)
-    requestAnimationFrame(() => { updateSelection(); syncStatePreview() })
+    requestAnimationFrame(() => { updateSelection(); syncStatePreview(editor) })
   }
   $<HTMLSelectElement>('mode').onchange = event => { document.body.dataset.mode = (event.target as HTMLSelectElement).value; propertySearch?.refresh(); notify('The same project is used in both modes. All styles are preserved.') }
   $<HTMLInputElement>('block-search').oninput = event => {
@@ -993,7 +967,7 @@ async function start() {
   const blockIcons: Record<string, IconName> = { text: 'text', heading: 'heading', image: 'image', video: 'video', link: 'link', 'cta-button': 'link', container: 'square', 'section-block': 'section', 'flex-row': 'grid', 'grid-2': 'grid', divider: 'section', list: 'list', navigation: 'list', hero: 'section', cards: 'grid', footer: 'section' }
   editor.Blocks.getAll().forEach(block => block.set('media', iconMarkup(blockIcons[block.getId()] || 'form')))
   editor.on('update', changed)
-  editor.on('style:property:update style:target', syncStatePreview)
+  editor.on('style:property:update style:target', () => syncStatePreview(editor))
   editor.on('component:selected component:deselected undo redo selector:state', updateSelection)
   editor.on('page:select', renderPages)
   editor.on('asset:add asset:remove', renderAssets)
