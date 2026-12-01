@@ -10,7 +10,7 @@ const server = createServer(async (request, response) => {
   try {
     if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405).end(); return }
     const url = new URL(request.url, 'http://localhost')
-    const path = resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname === '/editor' || url.pathname === '/editor/' ? '/editor.html' : url.pathname === '/dashboard' || url.pathname === '/dashboard/' ? '/dashboard.html' : url.pathname === '/signin' || url.pathname === '/signin/' ? '/signin.html' : url.pathname === '/asensado/admin' || url.pathname === '/asensado/admin/' ? '/asensado/admin/index.html' : url.pathname))
+    const path = resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname === '/editor' || url.pathname === '/editor/' ? '/editor.html' : url.pathname === '/dashboard' || url.pathname === '/dashboard/' ? '/dashboard.html' : url.pathname === '/plugins' || url.pathname === '/plugins/' ? '/plugins.html' : url.pathname === '/signin' || url.pathname === '/signin/' ? '/signin.html' : url.pathname === '/asensado/admin' || url.pathname === '/asensado/admin/' ? '/asensado/admin/index.html' : url.pathname))
     if (!path.startsWith(root + sep) || !(await stat(path)).isFile()) { response.writeHead(404, headers).end('Not found'); return }
     const data = await readFile(path)
     response.writeHead(200, { ...headers, 'Content-Type': types[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store' })

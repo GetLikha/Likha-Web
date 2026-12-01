@@ -1,12 +1,46 @@
-/* Milestone 2.1: Simple Mode — Canva-inspired Visual Studio UI */
+/* Likha Web — Simple Mode Visual Studio UI (Likha Crimson & Sun Gold Palette) */
+
+/* Smooth GPU-composited header crossfade between Standard and Simple modes */
+.topbar {
+  position: relative;
+  isolation: isolate;
+  transition:
+    color 260ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    background-color 260ms ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(95deg, #9b0d1d 0%, #ce1126 56%, #a80e20 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+}
+
+.tool-rail,
+.devicebar,
+.canvas-area,
+.left-panel,
+.right-panel {
+  transition:
+    background-color 280ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 240ms ease,
+    color 240ms ease;
+}
 
 body[data-mode='simple'] {
-  --simple-rail-bg: #18191b;
+  --simple-rail-bg: #0d1016;
   --simple-rail-ink: #b8bec9;
-  --simple-rail-active-bg: #2a2d33;
-  --simple-rail-active-ink: #ffffff;
-  --simple-bar-bg: linear-gradient(90deg, #0038a8 0%, #1d57d6 55%, #0e7490 100%);
-  --simple-stage: #ebedf0;
+  --simple-rail-active-bg: #1e232e;
+  --simple-rail-active-ink: #fbd116;
+  --simple-accent: #ce1126;
+  --simple-gold: #fbd116;
+  --simple-stage: #f5f5f7;
 
   /* Hide advanced CSS jargon when the user opens "More styles" in Simple mode */
   .advanced-control,
@@ -16,34 +50,38 @@ body[data-mode='simple'] {
   }
 
   .topbar {
-    background: var(--simple-bar-bg);
-    border-bottom: 0;
+    background-color: #9b0d1d;
+    border-bottom-color: transparent;
     color: #fff;
     padding: 8px 14px;
-    box-shadow: 0 2px 10px rgba(0, 24, 72, 0.14);
+    box-shadow: 0 2px 12px rgba(155, 13, 29, 0.24);
+
+    &::before {
+      opacity: 1;
+    }
 
     .brand {
       color: #fff;
       background: transparent;
-      small { color: rgba(255, 255, 255, 0.78); }
-      &:hover { background: rgba(255, 255, 255, 0.12); border-radius: 10px; }
+      small { color: rgba(255, 255, 255, 0.82); }
+      &:hover { background: rgba(255, 255, 255, 0.14); border-radius: 10px; }
     }
 
-    .bar-divider { background: rgba(255, 255, 255, 0.24); }
+    .bar-divider { background: rgba(255, 255, 255, 0.26); }
 
     .project-name {
       color: #fff;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       border-radius: 999px;
       padding: 6px 14px;
-      &:hover { background: rgba(255, 255, 255, 0.2); }
+      &:hover { background: rgba(255, 255, 255, 0.22); }
     }
 
-    #save-status { color: rgba(255, 255, 255, 0.85); }
+    #save-status { color: rgba(255, 255, 255, 0.88); }
 
     button:not(.brand):not(.project-name):not(.primary) {
       background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       color: #fff;
       border-radius: 10px;
       min-height: 38px;
@@ -62,15 +100,15 @@ body[data-mode='simple'] {
     }
 
     button.primary {
-      background: #fff;
-      color: #0038a8;
+      background: var(--simple-gold);
+      color: #18191b;
       border: 0;
       border-radius: 999px;
       padding: 8px 18px;
       min-height: 38px;
       font-weight: 700;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-      &:hover { background: #f3f6ff; filter: none; }
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      &:hover { background: #ffe055; filter: none; }
     }
   }
 
@@ -101,11 +139,19 @@ body[data-mode='simple'] {
     }
 
     .mode-control select {
-      border-color: var(--accent);
-      color: var(--accent);
+      border-color: var(--simple-accent);
+      color: var(--simple-accent);
       font-weight: 600;
     }
   }
+}
+
+:root[data-theme='dark'] body[data-mode='simple'] .devicebar .mode-control select {
+  border-color: var(--simple-gold);
+  color: var(--simple-gold);
+}
+
+body[data-mode='simple'] {
 
   .tool-rail {
     background: var(--simple-rail-bg);
@@ -238,7 +284,7 @@ body[data-mode='simple'] {
   }
 }
 
-/* Canva-style contextual formatting toolbar above the canvas */
+/* Simple-mode contextual formatting toolbar above the canvas */
 .simple-toolbar {
   display: flex;
   align-items: center;

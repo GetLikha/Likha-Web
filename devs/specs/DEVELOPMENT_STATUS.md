@@ -2,22 +2,27 @@
 
 Living checkpoint for whoever continues Likha Web development (human or AI agent). Read this together with [`devs/AGENT.md`](../AGENT.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every substantial session.
 
-**Last updated:** 2026-12-01 (Milestone 4 — Penpot-Style Organizations, GitHub OAuth & Direct Publishing)
-**Current milestone:** Milestone 4 complete in code & tested locally → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
-**Active branch:** `antigravity/m4-publishing-and-orgs`
+**Last updated:** 2026-12-01 (Milestone 4.1 — Smooth Mode Transitions, Likha Crimson/Gold Branding & Modular Plugin Ecosystem)
+**Current milestone:** Milestone 4.1 complete in code & tested locally → Ready for Milestone 4.2 / Milestone 5
+**Active branch:** `antigravity/m4-1-plugins-and-polish`
 
-## Verification Baseline (Milestone 4)
+## Verification Baseline (Milestone 4.1)
 
 | Check | Result |
 | :--- | :--- |
 | `npm run security:secrets` | Pass (0 secret signatures) |
 | `npm run typecheck` (`tsconfig.vibe.json` + `tsconfig.platform.json`) | Pass (0 errors; `editor/vibe/` clean under `--strict`) |
 | `npm run lint` (i18n sync + strict ESLint on `editor/vibe/**` & `server/vibe/**`) | Pass (0 errors, 0 warnings) |
-| `npm test -- --runInBand` (Jest) | Pass — **52 suites / 251 tests** (including `publish-client.test.ts` and `collab-client.test.ts`) |
-| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (Penpot-style org workspace isolation & granular permissions, GitHub OAuth beta invite gate & AES-GCM sealed tokens, GitHub Org atomic publish, Cloudflare Pages Direct Upload, path-traversal/JS rejection) |
-| `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass (2 expected GrapesJS chunk-size warnings) |
-| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (147.49 KiB / 36.40 KiB gzipped) |
+| `npm test -- --runInBand` (Jest) | Pass — **56 suites / 264 tests** (including 4 new connector suites: Silex, GrapesJS, Penpot, AI/Chrome Gemini Nano) |
+| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (Organizations + Brevo invite emails, GitHub OAuth, Direct Publishing, Collaboration) |
+| `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass (emits `plugins.html` alongside `editor.html`, `dashboard.html`, `signin.html`, `index.html`) |
+| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (148.80 KiB / 36.69 KiB gzipped) |
 | `npm run benchmark:bundles` | Pass → `devs/benchmarks/vibe-bundle.json` |
+
+## Completed in Milestone 4.1
+
+- **Mode Transitions & Likha Studios Branding (Issue `#19`):** Smooth FLIP canvas recentering + GPU-composited `.topbar::before` Crimson (`#CE1126`) / Sun Gold (`#FBD116`) / Obsidian (`#0d1016`) transitions across `Simple` ↔ `Guided` ↔ `Advanced`, dark-mode contrast fix, zero third-party competitor brand mentions, and permanent GitHub issue/default-branch/maintainability rules codified in `devs/AGENT.md`.
+- **Dedicated Dashboard Plugins Page & 4 Standalone `v0.1.0` Connectors (Issue `#20`):** Built `/plugins` (`plugins.ejs`, `plugins.ts`, `plugins.scss`) + isolated `plugin-host.ts` registry, bidirectional **Silex V3** & **GrapesJS** connectors, **Penpot** `.penpot`/JSON importer, **AI Website Assistant** prioritizing Chrome's built-in **$0 Gemini Nano** + ChatGPT/Claude/Gemini/Ollama BYOK adapters, 4 dedicated test suites, and 8 real bugs identified & fixed during audit.
 
 ## Completed in Milestone 4
 

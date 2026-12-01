@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Manage optional Likha Web plugins, format connectors, and Chrome Built-in AI."><title>Plugins &amp; Connectors · Likha Web</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='4' width='17' height='17' rx='2.5' fill='%23CE1126'/%3E%3Crect x='6' y='13' width='17' height='17' rx='2.5' fill='%23FBD116'/%3E%3Crect x='1' y='1' width='17' height='17' rx='2.5' fill='%230038A8'/%3E%3C/svg%3E"><% for (const css of htmlWebpackPlugin.files.css) { %><link rel="stylesheet" href="<%= css %>"><% } %></head><body>
+<a class="skip-link" href="#main">Skip to plugins</a>
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar">
+    <a class="dashboard-brand" href="/" aria-label="Likha Web home">
+      <span class="likha-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" focusable="false"><rect x="13" y="4" width="17" height="17" rx="2.5" fill="#CE1126"/><rect x="6" y="13" width="17" height="17" rx="2.5" fill="#FBD116"/><rect x="1" y="1" width="17" height="17" rx="2.5" fill="#0038A8"/></svg></span>
+      Likha <strong>Web</strong>
+    </a>
+    <div class="workspace-label">
+      <span data-icon="square"></span>
+      <div><strong>Plugin Ecosystem</strong><small id="workspace-status">Optional &amp; isolated</small></div>
+    </div>
+    <nav aria-label="Workspace">
+      <a href="/dashboard"><span data-icon="grid"></span>All sites</a>
+      <a class="active" href="/plugins"><span data-icon="component"></span>Plugins</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <p id="storage-note">Plugins are optional and run locally in your browser so core sites stay fast and stable.</p>
+      <button id="theme" type="button"><span data-icon="sun"></span>Appearance</button>
+      <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer"><span data-icon="home"></span>Likha Suite</a>
+    </div>
+  </aside>
+  <main id="main">
+    <header class="dashboard-top">
+      <span class="dashboard-eyebrow">LIKHA WEB · OPTIONAL PLUGINS &amp; CONNECTORS</span>
+      <div>
+        <span class="edition">v0.1.0 Modular Connectors</span>
+        <a class="primary plugin-back-btn" href="/dashboard">Back to sites</a>
+      </div>
+    </header>
+    <section aria-labelledby="plugins-heading">
+      <div class="section-heading">
+        <div>
+          <h1 id="plugins-heading">Plugins &amp; Connectors<span>.</span></h1>
+          <p>Optional, separately versioned integrations for Silex V3, GrapesJS, Penpot, and zero-cost Chrome Built-in AI. Enable only what you need.</p>
+        </div>
+      </div>
+      <p id="plugins-status" class="plugins-status" role="status" aria-live="polite">Loading plugin registry…</p>
+      <div id="plugins-grid" class="plugins-grid"></div>
+    </section>
+
+    <section class="plugin-workbench" aria-labelledby="workbench-heading">
+      <div class="section-heading">
+        <div>
+          <span class="dashboard-eyebrow">CONNECTOR WORKBENCH</span>
+          <h2 id="workbench-heading">Import, export &amp; test connectors<span>.</span></h2>
+          <p>Run connector conversions directly from your dashboard or verify Chrome’s built-in Gemini Nano availability before opening the editor.</p>
+        </div>
+      </div>
+      <div class="workbench-grid">
+        <article class="workbench-card" id="wb-import">
+          <h3>Import via Connector</h3>
+          <p>Import a Silex V3 <code>website.json</code>, upstream GrapesJS JSON, or Penpot <code>.penpot</code> / JSON export directly into your workspace.</p>
+          <div class="workbench-actions">
+            <label>Format
+              <select id="import-connector-type">
+                <option value="silex">Silex V3 (website.json)</option>
+                <option value="grapesjs">GrapesJS (ProjectData JSON)</option>
+                <option value="penpot">Penpot (.penpot ZIP or JSON)</option>
+              </select>
+            </label>
+            <button id="run-connector-import" class="primary" type="button">Choose file &amp; import</button>
+          </div>
+          <div id="import-report" class="compat-report" hidden></div>
+        </article>
+
+        <article class="workbench-card" id="wb-export">
+          <h3>Export Site via Connector</h3>
+          <p>Convert any existing Likha Web site into Silex V3 or portable GrapesJS format with a transparent compatibility report.</p>
+          <div class="workbench-actions">
+            <label>Site
+              <select id="export-site-select"><option value="">Loading sites…</option></select>
+            </label>
+            <label>Target format
+              <select id="export-connector-type">
+                <option value="silex">Silex V3 (website.json)</option>
+                <option value="grapesjs">GrapesJS (ProjectData JSON)</option>
+              </select>
+            </label>
+            <button id="run-connector-export" class="primary" type="button">Export file</button>
+          </div>
+          <div id="export-report" class="compat-report" hidden></div>
+        </article>
+
+        <article class="workbench-card workbench-card-wide" id="wb-ai">
+          <h3>AI Connector — Chrome Built-in Gemini Nano ($0) &amp; BYOK</h3>
+          <p id="ai-nano-status">Checking Chrome Built-in AI (Gemini Nano) availability…</p>
+          <form id="ai-config-form" class="ai-config-form">
+            <label>Active provider
+              <select id="ai-provider">
+                <option value="chrome-nano">Chrome Built-in AI — Gemini Nano ($0 local, recommended)</option>
+                <option value="ollama">Ollama (Local HTTP, $0)</option>
+                <option value="openai">OpenAI (ChatGPT API — BYOK)</option>
+                <option value="anthropic">Anthropic (Claude API — BYOK)</option>
+                <option value="gemini">Google Gemini API — BYOK</option>
+              </select>
+            </label>
+            <label id="ai-key-wrap">API key <small>(stored only in this browser)</small>
+              <input id="ai-api-key" type="password" autocomplete="off" placeholder="Optional for Chrome Nano / Ollama">
+            </label>
+            <label>Model override <small>(optional)</small>
+              <input id="ai-model" type="text" autocomplete="off" placeholder="e.g. gpt-4o-mini, claude-3-5-haiku-latest, llama3.2">
+            </label>
+            <label id="ai-ollama-wrap">Ollama endpoint
+              <input id="ai-ollama-url" type="url" value="http://localhost:11434">
+            </label>
+            <div class="workbench-actions">
+              <button type="submit" class="primary">Save AI settings</button>
+              <button id="ai-test-btn" type="button">Check / test provider</button>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <footer class="dashboard-footer">
+      <p>Likha Web Plugin Ecosystem — Approachable on the surface. Real web engineering beneath.</p>
+      <p>By <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">Likha</a> · Based on <a href="https://github.com/silexlabs/Silex" target="_blank" rel="noopener noreferrer">Silex</a> &amp; GrapesJS · AGPLv3.</p>
+    </footer>
+  </main>
+</div>
+<input id="connector-file-input" type="file" accept=".json,.penpot,.zip,application/json,application/zip" hidden>
+<noscript>Enable JavaScript to manage Likha Web plugins.</noscript>
+<% for (const js of htmlWebpackPlugin.files.js) { %><script defer src="<%= js %>"></script><% } %>
+</body></html>

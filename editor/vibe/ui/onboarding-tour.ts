@@ -20,7 +20,7 @@ export const EDITOR_TOUR_STEPS: TourStep[] = [
     id: 'welcome-mode',
     selector: '.mode-control',
     title: 'Welcome to Simple Mode',
-    body: 'Simple mode gives you a familiar, Canva-style studio by default. Switch to Guided or Advanced anytime — your site and styles stay 100% synced.',
+    body: 'Simple mode gives you a clean, focused visual studio by default. Switch to Guided or Advanced anytime — your site and styles stay 100% synced.',
     illustration: 'modes',
   },
   {

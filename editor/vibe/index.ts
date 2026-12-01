@@ -51,6 +51,8 @@ import { currentAccount, openRepository } from './platform-client'
 import { CollabChatMessage, CollabClient } from './collab-client'
 import { openChatDialog, openShareDialog } from './editor/collab-dialogs'
 import { openPublishDialog } from './editor/publish-dialog'
+import { openAiAssistantDialog } from './editor/ai-assistant'
+import { isPluginEnabled } from './plugin-host'
 import { uploadImageAssets } from './asset-manager'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
 import { $, downloadBlob, element } from './shared/dom'
@@ -479,6 +481,8 @@ async function applyCms(next: ReturnType<LocalCms['get']>): Promise<void> {
 
 function applyEditorMode(next: EditorMode, options: { announce?: boolean; persist?: boolean } = {}): void {
   const prev = document.body.dataset.mode as EditorMode | undefined
+  // Capture a FLIP canvas snapshot before panel/chrome changes so the viewport glides smoothly to its new center.
+  const snap = prev && prev !== next ? captureViewportSnapshot(document) : null
   document.body.dataset.mode = next
   const modeSelect = $<HTMLSelectElement>('mode')
   if (modeSelect && modeSelect.value !== next) modeSelect.value = next
@@ -492,12 +496,15 @@ function applyEditorMode(next: EditorMode, options: { announce?: boolean; persis
   propertySearch?.refresh()
   if (options.persist !== false) saveEditorMode(next)
   if (prev && prev !== next) {
-    triggerMotionClass(document.querySelector<HTMLElement>('.workspace'), 'likha-mode-pop', 320)
+    triggerMotionClass(document.querySelector<HTMLElement>('.workspace'), 'likha-mode-pop', 360)
   }
-  requestAnimationFrame(() => { editor?.refresh(); fitCanvas() })
+  requestAnimationFrame(() => {
+    editor?.refresh()
+    fitCanvas(snap ? () => { animateViewportSwitch(document, snap) } : undefined)
+  })
   if (options.announce) {
     const messages: Record<EditorMode, string> = {
-      simple: 'Simple mode (Canva-style) active. All styles and features stay synced across modes.',
+      simple: 'Simple mode active. All styles and features stay synced across modes.',
       guided: 'Guided mode active. All styles and features stay synced across modes.',
       advanced: 'Advanced mode active. Full CSS controls unlocked.',
     }
@@ -519,6 +526,16 @@ function bindControls(): void {
   ui.action($('undo'), () => editor.UndoManager.undo())
   ui.action($('redo'), () => editor.UndoManager.redo())
   ui.action($('export'), exportSite)
+  const aiButton = $('ai-assist')
+  if (isPluginEnabled('ai-connector')) {
+    aiButton.hidden = false
+    ui.action(aiButton, () => openAiAssistantDialog({
+      ui,
+      editor,
+      siteName: current?.name || 'Likha Web Site',
+      onChanged: changed,
+    }))
+  }
   ui.action($('duplicate'), () => editor.runCommand('tlb-clone'))
   ui.action($('wrap-container'), () => { if (wrapInContainer(editor)) changed() })
   ui.action($('detach-component'), () => {

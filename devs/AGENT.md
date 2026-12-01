@@ -91,3 +91,22 @@ server/vibe/
    npm run security:secrets && npm run typecheck && npm run lint && npm test -- --runInBand && npm run test:platform && npm run build
    ```
    and `XDG_CONFIG_HOME=/tmp/wrangler-cfg WRANGLER_LOG_PATH=/tmp/wrangler-logs npm run build:platform`.
+
+---
+
+## 4. Permanent GitHub Workflow, Branding & Maintainability Rules
+
+These rules apply to **every** future feature, bug fix, and milestone (not just a single release):
+
+1. **GitHub Issue Step-by-Step Tracking (Mandatory):**
+   - Create a dedicated GitHub issue before implementing any feature or bug fix.
+   - Append **at least 5 to 10 sequential step comments** as work progresses (investigation, root-cause analysis, architectural decisions, implementation checkpoints, bugs discovered & fixed, test/build outputs, and commit SHAs) so human developers can read the full engineering trail without reverse-engineering diffs.
+2. **Default Branch Maintenance:**
+   - After pushing a new milestone branch, attempt to update the GitHub default branch (`gh repo edit GetLikha/Likha-Web --default-branch <branch>`). If the active token lacks repo-admin scope, inform the owner immediately with the exact branch name.
+3. **Official Likha Studios Branding (`GetLikha/GetLikha`):**
+   - Follow `DESIGN_RULEBOOK.md` and `BRAND_PRESS_RULES.md`: Likha triad (`#0038A8` Royal Blue, `#FBD116` Sun Gold, `#CE1126` Crimson), Obsidian (`#050608` / `#0d1016` / `#12161f`) & Light Gallery (`#f5f5f7` / `#ffffff`) surfaces, and grounded craftsperson copy.
+   - **Never reference third-party competitors** (such as Canva, Webflow, or unrelated design tools) in UI strings, command palette keywords, onboarding copy, or code comments. Keep legally required AGPL-3.0-only upstream attribution to **Silex** and **GrapesJS**.
+4. **Human-Maintainable Code Architecture (Prevent Future Refactors):**
+   - Keep modules small and focused (`< 300` lines where practical) with clean separation between UI, pure logic/translation, and network/storage I/O.
+   - Every file must open with `@fileoverview`, every exported API must have TSDoc, and non-obvious logic must carry concise inline "why" comments.
+   - Keep optional plugins/connectors cleanly isolated from core platform milestones so new features never destabilize shipped milestones.

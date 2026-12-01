@@ -87,8 +87,13 @@
 }
 
 @keyframes likhaModeMorph {
-  0% { opacity: 0.55; transform: scale(0.988); }
+  0% { opacity: 0.72; transform: scale(0.994); }
   100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes likhaSectorReveal {
+  from { opacity: 0; transform: translate3d(8px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes likhaCanvasPageSwap {
@@ -225,6 +230,11 @@ dialog[open]::backdrop {
 
 .likha-mode-pop {
   animation: likhaModeMorph var(--dur-slow) var(--ease-spring) both;
+}
+
+.likha-mode-pop .gjs-sm-sector,
+.likha-mode-pop .advanced-control {
+  animation: likhaSectorReveal var(--dur-base) var(--ease-spring) both;
 }
 
 .likha-page-swap {

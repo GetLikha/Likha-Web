@@ -7,7 +7,7 @@ const vibeVersion = require('./package.json').version
 module.exports = {
   mode: 'production',
   devtool: false,
-  entry: { main: './editor/vibe/index.ts', home: './editor/vibe/home.ts', dashboard: './editor/vibe/dashboard.ts', signin: './editor/vibe/signin.ts', admin: './editor/vibe/admin.ts' },
+  entry: { main: './editor/vibe/index.ts', home: './editor/vibe/home.ts', dashboard: './editor/vibe/dashboard.ts', plugins: './editor/vibe/plugins.ts', signin: './editor/vibe/signin.ts', admin: './editor/vibe/admin.ts' },
   output: { path: path.resolve(__dirname, 'dist/vibe'), filename: 'js/[name].[contenthash:8].js', publicPath: '/', clean: true },
   resolve: { extensions: ['.ts', '.js'], alias: { '~/editor': path.resolve(__dirname, 'editor') } },
   module: { rules: [
@@ -21,6 +21,7 @@ module.exports = {
     new HtmlWebpackPlugin({ template: './editor/vibe/index.ejs', filename: 'editor.html', chunks: ['main'], inject: false, templateParameters: { vibeVersion } }),
     new HtmlWebpackPlugin({ template: './editor/vibe/home.ejs', filename: 'index.html', chunks: ['home'], inject: false, templateParameters: { vibeVersion } }),
     new HtmlWebpackPlugin({ template: './editor/vibe/dashboard.ejs', filename: 'dashboard.html', chunks: ['dashboard'], inject: false, templateParameters: { vibeVersion } }),
+    new HtmlWebpackPlugin({ template: './editor/vibe/plugins.ejs', filename: 'plugins.html', chunks: ['plugins'], inject: false, templateParameters: { vibeVersion } }),
     new HtmlWebpackPlugin({ template: './editor/vibe/signin.ejs', filename: 'signin.html', chunks: ['signin'], inject: false, templateParameters: { vibeVersion } }),
     new HtmlWebpackPlugin({ template: './editor/vibe/admin.ejs', filename: 'asensado/admin/index.html', chunks: ['admin'], inject: false, templateParameters: { vibeVersion } }),
   ],

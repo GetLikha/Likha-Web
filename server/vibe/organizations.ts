@@ -1,5 +1,5 @@
 /**
- * @fileoverview Penpot/Canva-style Organization workspaces and granular member
+ * @fileoverview Multi-workspace Organization management and granular member
  * permissions for Likha Web Cloud Workspace Edition.
  *
  * Users can create and switch between isolated Organization workspaces, each

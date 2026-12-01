@@ -76,7 +76,7 @@ export async function listOrganizations(): Promise<{ organizations: Organization
   return await api('/api/orgs')
 }
 
-/** Creates a new Penpot/Canva-style organization workspace. */
+/** Creates a new isolated organization workspace. */
 export async function createOrganization(name: string): Promise<{ organization: OrganizationSummary }> {
   return await api('/api/orgs', 'POST', { name })
 }

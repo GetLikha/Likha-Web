@@ -10,7 +10,7 @@ import {
 } from './simple-mode'
 import { getElementInteraction } from '../interactions'
 
-describe('Simple mode (Canva-style UI)', () => {
+describe('Simple mode (Visual Studio UI)', () => {
   let editor: Editor | undefined
 
   afterEach(() => {
@@ -48,7 +48,7 @@ describe('Simple mode (Canva-style UI)', () => {
     expect(readSavedMode(fakeStorage)).toBe('guided')
   })
 
-  test('switches tool rail labels between Canva-style and standard labels', () => {
+  test('switches tool rail labels between Simple and standard labels', () => {
     document.body.innerHTML = `
       <nav class="tool-rail">
         <button data-tab="blocks"><span class="rail-label">Add</span></button>
