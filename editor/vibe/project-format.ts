@@ -5,9 +5,17 @@ import { validateCms } from './cms-data'
 import { safeEmbedSandbox, safeEmbedUrl } from './custom-html'
 import { validateCustomCss } from './custom-css'
 import { validateCssPlugin } from './css-plugins'
+import { convertSilexV3Project, isSilexV3Project } from './silex-v3-import'
 
 export const MAX_PROJECT_BYTES = 8 * 1024 * 1024
-export interface ProjectFile { format: 'likha-web' | 'silex-vibe'; version: 1; name: string; data: ProjectData }
+export interface ProjectFile {
+  format: 'likha-web' | 'silex-vibe'
+  version: 1
+  name: string
+  data: ProjectData
+  importedFrom?: 'silex-v3'
+  warnings?: string[]
+}
 const forbiddenTags = ['script', 'object', 'embed', 'base', 'meta', 'link', 'style', 'svg', 'math']
 const uriAttributes = new Set(['href', 'src', 'poster', 'action', 'formaction', 'xlink:href', 'background'])
 const UNSAFE_STYLE_VAL_RE = /(?:javascript|vbscript):|expression\s*\(|@import|<\/style|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i
@@ -106,13 +114,30 @@ export function validateProject(data: unknown): asserts data is ProjectData {
   }
   visit(data, 0)
 }
-export function parseProject(text: string): ProjectFile {
+export function parseProject(text: string, fallbackName?: string): ProjectFile {
   if (new Blob([text]).size > MAX_PROJECT_BYTES) throw new Error('Project exceeds the 8 MiB import limit.')
-  const file = JSON.parse(text) as ProjectFile
-  if ((file.format !== 'likha-web' && file.format !== 'silex-vibe') || file.version !== 1) throw new Error('Unsupported project format or version. Keep the original file.')
-  if (typeof file.name !== 'string' || !file.name.trim() || file.name.length > 120) throw new Error('Project name must contain 1–120 characters.')
-  validateProject(file.data)
-  return file
+  const raw = JSON.parse(text) as unknown
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const file = raw as ProjectFile
+    if ((file.format === 'likha-web' || file.format === 'silex-vibe') && file.version === 1) {
+      if (typeof file.name !== 'string' || !file.name.trim() || file.name.length > 120) throw new Error('Project name must contain 1–120 characters.')
+      validateProject(file.data)
+      return file
+    }
+    if (isSilexV3Project(raw)) {
+      const converted = convertSilexV3Project(raw, fallbackName)
+      validateProject(converted.data)
+      return {
+        format: 'likha-web',
+        version: 1,
+        name: converted.name,
+        data: converted.data,
+        importedFrom: 'silex-v3',
+        warnings: converted.warnings,
+      }
+    }
+  }
+  throw new Error('Unsupported project format or version. Use a Likha Web (.likha.json), Silex Vibe (.silex.json), or Silex V3 (website.json) file.')
 }
 export function serializeProject(name: string, data: ProjectData): string {
   return JSON.stringify({ format: 'likha-web', version: 1, name, data } satisfies ProjectFile, null, 2)

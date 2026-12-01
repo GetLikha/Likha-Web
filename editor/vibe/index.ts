@@ -1177,9 +1177,21 @@ function bindControls() {
     if (!file) return
     try {
       if (file.size > MAX_PROJECT_BYTES) throw new Error('File exceeds the 8 MiB import limit.')
-      const parsed = parseProject(await file.text())
+      const parsed = parseProject(await file.text(), file.name.replace(/(\.likha|\.silex|\.html)?\.json$/i, ''))
       await createProject(parsed.name, false, parsed.data)
-      notify('Imported as a new website. Your existing projects are preserved.')
+      if (parsed.importedFrom === 'silex-v3') {
+        if (parsed.warnings?.length) {
+          const body = openDialog('Silex V3 project imported (experimental)')
+          body.append(element('p', `Imported “${parsed.name}” as a new Likha Web site. Some Silex V3 features were adjusted for compatibility and security:`))
+          const list = element('ul')
+          parsed.warnings.forEach(w => list.append(element('li', w)))
+          body.append(list)
+        } else {
+          notify('Imported Silex V3 project (experimental) as a new website.')
+        }
+      } else {
+        notify('Imported as a new website. Your existing projects are preserved.')
+      }
     } catch (error) { report(error) }
   }
   $<HTMLInputElement>('asset-upload').onchange = async event => {
