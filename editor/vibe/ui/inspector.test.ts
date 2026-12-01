@@ -4,9 +4,10 @@ import cssProps from '~/editor/grapesjs/css-props'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector, isSafeCssBackgroundImage } from './inspector'
 import { renderPage } from '../site-export'
 import { baseCss, createTemplate } from '../templates'
+import { BUILTIN_DEVICES } from '../breakpoints'
 let editor: Editor
 function create() {
-  editor = grapesjs.init({ headless: true, storageManager: false, telemetry: false, plugins: [cssProps], styleManager: { sectors: [
+  editor = grapesjs.init({ headless: true, storageManager: false, telemetry: false, deviceManager: { devices: BUILTIN_DEVICES.map(d => ({ ...d })) }, plugins: [cssProps], styleManager: { sectors: [
     { id: 'general', name: 'Layout', properties: ['display', 'position', 'gap'] },
     { id: 'dimension', name: 'Size', properties: ['width', 'height', 'margin', 'padding'] },
     { id: 'typography', name: 'Typography', properties: ['color'] },
@@ -77,8 +78,8 @@ describe('organized native styling controls', () => {
     await new Promise(resolve => setTimeout(resolve, 20))
     ed.StyleManager.getProperty('decorations', 'background-color')!.upValue('#ff0000')
     const html = renderPage(ed, 0, 'Hover test')
-    expect(html).toContain('.button:hover')
-    expect(html).toContain('background-color:#ff0000')
+    expect(html).not.toContain('max-width: 0px')
+    expect(html).toContain('.button:hover{background-color:#ff0000;}')
   })
   it('replaces background-image with a working gradient/image property and rejects unsafe CSS', () => {
     const ed = create()

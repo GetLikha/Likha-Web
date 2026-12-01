@@ -164,6 +164,12 @@ async function openProject(project: ProjectRecord) {
     const projectData = structuredClone(project.data)
     if (typeof projectData.styles === 'string') projectData.styles = editor.Parser.parseCss(projectData.styles)
     editor.loadProjectData(projectData)
+    // Repair any legacy rules accidentally saved with @media (max-width: 0px) from the old desktop widthMedia: '0px' config.
+    editor.Css.getAll().forEach(rule => {
+      if (/max-width:\s*0(?:px)?/i.test(String(rule.get('mediaText') || ''))) {
+        rule.set({ mediaText: '', atRuleType: '' })
+      }
+    })
     layoutChanged = ensureSharedLayout(editor)
     current = project
     $('rename').textContent = project.name

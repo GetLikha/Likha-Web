@@ -9,7 +9,7 @@ export interface CustomBreakpoint {
 }
 
 export const BUILTIN_DEVICES = [
-  { id: 'desktop', name: 'Desktop', width: '1280px', widthMedia: '0px' },
+  { id: 'desktop', name: 'Desktop', width: '1280px', widthMedia: '' },
   { id: 'tablet', name: 'Tablet', width: '768px', widthMedia: '991px' },
   { id: 'mobile', name: 'Mobile', width: '390px', widthMedia: '767px' },
   { id: 'reflow', name: 'Reflow', width: '320px', widthMedia: '375px' },
@@ -115,7 +115,7 @@ export class BreakpointManager {
           id: bp.id,
           name: bp.name,
           width: `${bp.width}px`,
-          widthMedia: `${bp.widthMedia}px`,
+          widthMedia: bp.widthMedia > 0 ? `${bp.widthMedia}px` : '',
         })
       }
     }
