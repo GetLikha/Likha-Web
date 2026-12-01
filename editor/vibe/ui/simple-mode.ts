@@ -9,7 +9,7 @@ export const MODE_STORAGE_KEY = 'likha-editor-mode'
 const VALID_MODES = new Set<EditorMode>(['simple', 'guided', 'advanced'])
 
 export function parseEditorMode(value: string | null | undefined): EditorMode {
-  return value && VALID_MODES.has(value as EditorMode) ? (value as EditorMode) : 'guided'
+  return value && VALID_MODES.has(value as EditorMode) ? (value as EditorMode) : 'simple'
 }
 
 export function readSavedMode(storage?: Pick<Storage, 'getItem'>): EditorMode {
@@ -17,7 +17,7 @@ export function readSavedMode(storage?: Pick<Storage, 'getItem'>): EditorMode {
     const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined)
     return parseEditorMode(store?.getItem(MODE_STORAGE_KEY))
   } catch {
-    return 'guided'
+    return 'simple'
   }
 }
 

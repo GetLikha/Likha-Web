@@ -40,12 +40,12 @@ describe('Simple mode (Canva-style UI)', () => {
     expect(parseEditorMode('simple')).toBe('simple')
     expect(parseEditorMode('guided')).toBe('guided')
     expect(parseEditorMode('advanced')).toBe('advanced')
-    expect(parseEditorMode('unknown')).toBe('guided')
-    expect(readSavedMode(fakeStorage)).toBe('guided')
-
-    saveEditorMode('simple', fakeStorage)
-    expect(store.get(MODE_STORAGE_KEY)).toBe('simple')
+    expect(parseEditorMode('unknown')).toBe('simple')
     expect(readSavedMode(fakeStorage)).toBe('simple')
+
+    saveEditorMode('guided', fakeStorage)
+    expect(store.get(MODE_STORAGE_KEY)).toBe('guided')
+    expect(readSavedMode(fakeStorage)).toBe('guided')
   })
 
   test('switches tool rail labels between Canva-style and standard labels', () => {

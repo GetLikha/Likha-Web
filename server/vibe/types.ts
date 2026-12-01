@@ -32,6 +32,8 @@ export function json(value: unknown, status = 200, extra?: HeadersInit): Respons
   headers.set('Content-Type', 'application/json; charset=utf-8')
   headers.set('Cache-Control', 'no-store')
   headers.set('X-Content-Type-Options', 'nosniff')
+  headers.set('X-Frame-Options', 'DENY')
+  headers.set('Content-Security-Policy', 'default-src \'none\'; frame-ancestors \'none\'')
   headers.set('Referrer-Policy', 'no-referrer')
   return new Response(JSON.stringify(value), { status, headers })
 }

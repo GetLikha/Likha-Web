@@ -5,8 +5,10 @@ import './ui/command-palette.scss'
 import './ui/context-menu.scss'
 import './ui/simple-mode.scss'
 import './ui/motion.scss'
+import './ui/onboarding-tour.scss'
 import { applyTheme, setTheme } from './ui/theme'
 import { animateViewportSwitch, applyMotionPreference, captureViewportSnapshot, installPageTransitions, readMotionPreference, RectSnapshot, setMotionPreference, triggerMotionClass } from './ui/motion'
+import { createOnboardingTour, shouldAutoStartTour } from './ui/onboarding-tour'
 import { iconMarkup, installIcons, IconName } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
 import { Command, createCommandPalette } from './ui/command-palette'
@@ -58,6 +60,7 @@ let previewToken: string | undefined
 let noticeTimer: ReturnType<typeof setTimeout>
 let propertySearch: ReturnType<typeof bindPropertySearch> | undefined
 let simpleMode: ReturnType<typeof createSimpleModeController> | undefined
+let onboardingTour: ReturnType<typeof createOnboardingTour> | undefined
 const modal = $<HTMLDialogElement>('modal')
 const preview = $<HTMLDialogElement>('preview-dialog')
 
@@ -976,6 +979,7 @@ function bindPalette() {
       { id: 'mode-simple', label: 'Switch to Simple mode (Canva-style)', section: 'Workspace', keywords: 'canva easy beginner studio', run: () => applyEditorMode('simple', { announce: true }) },
       { id: 'mode-guided', label: 'Switch to Guided mode', section: 'Workspace', keywords: 'webflow inspector standard', run: () => applyEditorMode('guided', { announce: true }) },
       { id: 'mode-advanced', label: 'Switch to Advanced mode', section: 'Workspace', keywords: 'css full pro expert', run: () => applyEditorMode('advanced', { announce: true }) },
+      { id: 'replay-tour', label: 'Replay guided editor tour', section: 'Workspace', keywords: 'tutorial onboarding walkthrough help', run: () => onboardingTour?.start(0) },
       { id: 'options', label: 'Project options and appearance', section: 'Workspace', keywords: 'light dark theme keyboard shortcuts', run: () => $('more').click() },
     ]
     for (const [tab, label] of [['blocks', 'Add elements'], ['layers', 'Navigator and layers'], ['pages', 'Pages'], ['components', 'Reusable components'], ['cms', 'Content collections'], ['assets', 'Images and assets'], ['site', 'Shared site layout']]) {
@@ -1146,6 +1150,9 @@ function bindControls() {
       setMotionPreference(next)
       modal.close()
       notify(next === 'reduced' ? 'Reduced motion enabled for lower-power performance.' : 'Smooth animations enabled.')
+    }), button('Replay guided tour', () => {
+      modal.close()
+      onboardingTour?.start(0)
     }), button('Keyboard shortcuts', () => {
       const content = openDialog('Keyboard shortcuts')
       content.append(element('p', 'Ctrl / Cmd + K: search pages, tools and settings. Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z or Y: redo. Ctrl / Cmd + C, X, V: copy, cut and paste elements. Ctrl / Cmd + D: duplicate. Delete / Backspace: remove selection. Right-click canvas: element context menu. Escape: select parent or close dialog. Double-click text: edit inline. Arrow keys on panel dividers: resize panels.'))
@@ -1415,7 +1422,7 @@ async function start() {
     onMoveUp: () => $('move-up').click(),
     onMoveDown: () => $('move-down').click(),
   })
-  editor.on('destroy', () => { contextMenu.dispose(); simpleMode?.dispose() })
+  editor.on('destroy', () => { contextMenu.dispose(); simpleMode?.dispose(); onboardingTour?.stop() })
   editor.on('vibe:cms:change', () => { changed(); renderPages(); renderCms() })
   bindControls()
   bindPalette()
@@ -1477,5 +1484,13 @@ async function start() {
     }
   })
   status(store.savedLabel)
+  onboardingTour = createOnboardingTour({
+    onFinish: outcome => {
+      notify(outcome === 'completed' ? 'Tour complete — happy building!' : 'Tutorial skipped. You can replay it anytime from Website options.')
+    },
+  })
+  if (shouldAutoStartTour() && !new URL(location.href).searchParams.has('notour')) {
+    setTimeout(() => onboardingTour?.start(0), 380)
+  }
 }
 start().catch(error => { status('Could not open workspace'); report(error) })

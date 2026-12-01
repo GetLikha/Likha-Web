@@ -1,0 +1,186 @@
+/* Likha Web — First-Time Guided Interactive Editor Tour */
+
+.likha-tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.likha-tour-spotlight {
+  position: fixed;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(10, 17, 19, 0.56), 0 0 0 2px #6c9cff, 0 12px 32px rgba(0, 56, 168, 0.25);
+  pointer-events: none;
+  transition: left 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.likha-tour-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 262;
+  pointer-events: none;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 3px 6px rgba(10, 17, 19, 0.35));
+}
+
+.likha-tour-cursor-ring {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fbd116;
+  animation: likhaCursorPulse 1.6s ease-out infinite;
+}
+
+@keyframes likhaCursorPulse {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+.likha-tour-card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 265;
+  width: min(348px, calc(100vw - 24px));
+  background: var(--surface, #fff);
+  color: var(--ink, #0a1113);
+  border: 1px solid var(--line, #d8e1e6);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 20px 56px rgba(10, 17, 19, 0.28);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.likha-tour-media {
+  margin-bottom: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line, #d8e1e6);
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.likha-tour-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.likha-tour-counter {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent, #0038a8);
+}
+
+.likha-tour-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.likha-tour-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line, #d8e1e6);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+
+  &.active {
+    width: 18px;
+    background: var(--accent, #0038a8);
+  }
+}
+
+.likha-tour-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.likha-tour-body {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted, #566973);
+}
+
+.likha-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.likha-tour-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.likha-tour-actions button,
+.likha-tour-confirm-actions button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.likha-tour-skip {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted, #566973) !important;
+  padding-left: 4px !important;
+}
+
+.likha-tour-confirm {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--raised, #eef2f4);
+  border: 1px solid var(--line, #d8e1e6);
+
+  p {
+    margin: 0 0 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink, #0a1113);
+  }
+}
+
+.likha-tour-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.likha-tour-skip-confirm {
+  background: #ce1126 !important;
+  border-color: #ce1126 !important;
+  color: #fff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .likha-tour-spotlight,
+  .likha-tour-cursor,
+  .likha-tour-card,
+  .likha-tour-cursor-ring {
+    transition: none !important;
+    animation: none !important;
+  }
+}

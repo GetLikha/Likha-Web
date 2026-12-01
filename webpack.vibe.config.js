@@ -6,6 +6,7 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin')
 const vibeVersion = require('./package.json').version
 module.exports = {
   mode: 'production',
+  devtool: false,
   entry: { main: './editor/vibe/index.ts', home: './editor/vibe/home.ts', dashboard: './editor/vibe/dashboard.ts', signin: './editor/vibe/signin.ts', admin: './editor/vibe/admin.ts' },
   output: { path: path.resolve(__dirname, 'dist/vibe'), filename: 'js/[name].[contenthash:8].js', publicPath: '/', clean: true },
   resolve: { extensions: ['.ts', '.js'], alias: { '~/editor': path.resolve(__dirname, 'editor') } },

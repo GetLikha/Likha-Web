@@ -5,9 +5,20 @@ import { csrf, rate, requireFresh, requireOrigin, session } from './session'
 import { emailStart, emailVerify, googleCallback, googleStart } from './auth'
 import { projectDelete, projectGet, projectList, projectSave, projectVersion } from './projects'
 
+function logSecurityEvent(status: number, method: string, path: string, reason: string) {
+  if (![401, 403, 429, 500].includes(status)) return
+  const payload = JSON.stringify({ event: 'security', status, method, path, reason, ts: new Date().toISOString() })
+  if (status >= 500) console.error(payload)
+  else console.warn(payload)
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
+    if (env.ENVIRONMENT === 'production' && url.protocol === 'http:') {
+      url.protocol = 'https:'
+      return new Response(null, { status: 301, headers: { Location: url.toString(), 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } })
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Build the static assets first.', { status: 404 })
     try {
       if (url.origin !== origin(env)) throw new HttpError(403, 'This API belongs to a different site origin.')
@@ -96,8 +107,13 @@ export default {
       }
       throw new HttpError(404, 'API operation not found.')
     } catch (error) {
-      if (url.pathname === '/api/auth/google/callback' && !(error instanceof HttpError && error.status === 503)) return new Response(null, { status: 302, headers: { Location: `/signin?error=${error instanceof HttpError && error.status === 409 ? 'link-email' : 'google'}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': cookie(env, 'oauth', '', 0) } })
-      return json({ error: error instanceof HttpError ? error.message : 'The request failed. Please try again.', code: error instanceof HttpError ? error.status : 500 }, error instanceof HttpError ? error.status : 500)
+      const status = error instanceof HttpError ? error.status : 500
+      const safeReason = error instanceof HttpError ? error.message : 'internal_error'
+      logSecurityEvent(status, request.method, url.pathname, safeReason)
+      const extraHeaders: Record<string, string> = {}
+      if (origin(env).startsWith('https://')) extraHeaders['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+      if (url.pathname === '/api/auth/google/callback' && !(error instanceof HttpError && error.status === 503)) return new Response(null, { status: 302, headers: { ...extraHeaders, Location: `/signin?error=${error instanceof HttpError && error.status === 409 ? 'link-email' : 'google'}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': cookie(env, 'oauth', '', 0) } })
+      return json({ error: error instanceof HttpError ? error.message : 'Internal server error.', code: status }, status, extraHeaders)
     }
   },
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
