@@ -1,7 +1,9 @@
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import './dashboard.scss'
 import './admin.scss'
+import './ui/motion.scss'
 import { applyTheme } from './ui/theme'
+import { applyMotionPreference, staggerCards } from './ui/motion'
 import { api, currentAccount, openRepository } from './platform-client'
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 let ready = false
@@ -33,6 +35,7 @@ async function refresh() {
     }
     $('users-list').append(row)
   }
+  staggerCards($('users-list'), '.admin-row')
   $('invite-list').replaceChildren()
   for (const invite of invitations.invites) {
     const row = element('article', ''); row.className = 'admin-row'
@@ -63,6 +66,7 @@ $('copy-invite').onclick = () => { void run(async () => {
   catch { input.focus(); input.select(); message('Select and copy the invitation link manually.') }
 }) }
 applyTheme()
+applyMotionPreference()
 void run(async () => {
   const store = await openRepository()
   if (store.kind !== 'cloud') { message('Administration requires the configured cloud platform. This deployment is the local edition.', true); return }

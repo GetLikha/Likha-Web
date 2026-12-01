@@ -1,0 +1,194 @@
+/* Likha Web — Lightweight Apple-inspired Motion System
+ * Engineered for 60fps on low-end hardware (e.g. Intel N100, 4 GB RAM):
+ * - Animates GPU-compositor-only properties (transform, opacity)
+ * - Zero permanent will-change VRAM locks, zero heavy full-screen blur
+ * - Respects OS prefers-reduced-motion and explicit data-motion="reduced"
+ */
+
+@view-transition {
+  navigation: auto;
+}
+
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 300ms;
+}
+
+/* Keyframes (strictly transform + opacity) */
+@keyframes likhaFadeSlideUp {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes likhaDialogIn {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes likhaBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes likhaPopoverIn {
+  from { opacity: 0; transform: translate3d(0, -4px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes likhaPaneIn {
+  from { opacity: 0; transform: translate3d(-6px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes likhaInspectorIn {
+  from { opacity: 0; transform: translate3d(6px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes likhaToolbarIn {
+  from { opacity: 0; transform: translate3d(0, -4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes likhaToastIn {
+  from { opacity: 0; transform: translate3d(-50%, 10px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+}
+
+@keyframes likhaViewportMorph {
+  0% { opacity: 0.78; transform: scale(0.975); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Tactile micro-interactions (buttons, links, controls) */
+button,
+.file-label,
+.dashboard-sidebar nav a,
+.sidebar-bottom a {
+  transition: transform var(--dur-fast) var(--ease-snappy),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+button:active:not(:disabled),
+.file-label:active {
+  transform: scale(0.975);
+}
+
+/* Dashboard, Sign-in, and Admin cards */
+.site-card,
+.template-card,
+.admin-row {
+  animation: likhaFadeSlideUp var(--dur-base) var(--ease-spring) both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
+.site-preview,
+.template-art {
+  transition: transform var(--dur-base) var(--ease-spring),
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-base) var(--ease-spring);
+}
+
+.site-preview:hover,
+.template-card:hover .template-art {
+  transform: translate3d(0, -3px, 0);
+}
+
+.site-preview:active,
+.template-card:active .template-art {
+  transform: translate3d(0, -1px, 0) scale(0.99);
+}
+
+.site-menu[open] > .site-menu-items {
+  transform-origin: top right;
+  animation: likhaPopoverIn var(--dur-fast) var(--ease-spring) both;
+}
+
+.auth-panel,
+.signin-card,
+.admin-panel {
+  animation: likhaFadeSlideUp var(--dur-slow) var(--ease-spring) both;
+}
+
+/* Dialogs, Command Palette, Context Menu, and Toasts */
+dialog[open] {
+  animation: likhaDialogIn var(--dur-base) var(--ease-spring) both;
+}
+
+dialog[open]::backdrop {
+  animation: likhaBackdropIn var(--dur-fast) ease both;
+}
+
+.vibe-context-menu:not([hidden]) {
+  transform-origin: top left;
+  animation: likhaPopoverIn var(--dur-fast) var(--ease-spring) both;
+}
+
+#notice:not([hidden]) {
+  animation: likhaToastIn var(--dur-base) var(--ease-spring) both;
+}
+
+/* Editor workspace panels, tabs, blocks, and Simple toolbar */
+.left-panel > section:not([hidden]) {
+  animation: likhaPaneIn var(--dur-fast) var(--ease-spring) both;
+}
+
+[data-inspector-pane]:not([hidden]) {
+  animation: likhaInspectorIn var(--dur-fast) var(--ease-spring) both;
+}
+
+.simple-toolbar:not([hidden]) {
+  animation: likhaToolbarIn var(--dur-fast) var(--ease-spring) both;
+}
+
+.gjs-block {
+  transition: transform var(--dur-fast) var(--ease-spring),
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.gjs-block:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.gjs-block:active {
+  transform: scale(0.97);
+}
+
+/* Smooth GPU-compositor viewport morph (preserves instant fitCanvas layout math) */
+.gjs-frame-wrapper.likha-viewport-morph {
+  animation: likhaViewportMorph var(--dur-base) var(--ease-spring) both;
+}
+
+.likha-mode-pop {
+  animation: likhaFadeSlideUp var(--dur-fast) var(--ease-spring) both;
+}
+
+/* Global reduced-motion compliance (OS preference OR user setting) */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

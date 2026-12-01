@@ -1,7 +1,9 @@
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import './dashboard.scss'
 import './ui/command-palette.scss'
+import './ui/motion.scss'
 import { applyTheme, setTheme } from './ui/theme'
+import { applyMotionPreference, staggerCards } from './ui/motion'
 import { installIcons } from './ui/icons'
 import { ProjectListing, ProjectRecord, ProjectRepository } from './project-store'
 import { api, currentAccount, openRepository, platform, signOut } from './platform-client'
@@ -18,6 +20,7 @@ let busy = false
 let loading = false
 installIcons(document.body)
 applyTheme()
+applyMotionPreference()
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string) {
   const node = document.createElement(tag)
   if (text !== undefined) node.textContent = text
@@ -131,6 +134,7 @@ function render() {
     }, 'danger'))
     actions.append(menu); details.append(actions); card.append(link, details); $('site-grid').append(card)
   }
+  staggerCards($('site-grid'), '.site-card')
 }
 async function refresh() {
   if (loading) return
@@ -164,6 +168,7 @@ for (const template of templateCatalog) {
   card.append(art, element('h3', template.name), element('p', template.description), button('Use template', () => chooseTemplate(template.id)))
   $('template-grid').append(card)
 }
+staggerCards($('template-grid'), '.template-card')
 $('new-site').onclick = $('empty-new').onclick = () => chooseTemplate()
 $('close-dialog').onclick = () => dialog.close()
 $('refresh').onclick = () => { void run(refresh) }

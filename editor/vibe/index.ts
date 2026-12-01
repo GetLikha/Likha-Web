@@ -4,7 +4,9 @@ import './ui/workspace.scss'
 import './ui/command-palette.scss'
 import './ui/context-menu.scss'
 import './ui/simple-mode.scss'
+import './ui/motion.scss'
 import { applyTheme, setTheme } from './ui/theme'
+import { animateViewportSwitch, applyMotionPreference, readMotionPreference, setMotionPreference } from './ui/motion'
 import { iconMarkup, installIcons, IconName } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
 import { Command, createCommandPalette } from './ui/command-palette'
@@ -1127,6 +1129,11 @@ function bindControls() {
     actions.append(button('Export editable project', exportProject), button('Import project', () => $<HTMLInputElement>('import-file').click()), button('Recovery history', historyDialog), button('Switch light / dark theme', () => {
       const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
       setTheme(theme)
+    }), button(`Motion: ${readMotionPreference() === 'reduced' ? 'Reduced' : 'Smooth'}`, () => {
+      const next = readMotionPreference() === 'reduced' ? 'auto' : 'reduced'
+      setMotionPreference(next)
+      modal.close()
+      notify(next === 'reduced' ? 'Reduced motion enabled for lower-power performance.' : 'Smooth animations enabled.')
     }), button('Keyboard shortcuts', () => {
       const content = openDialog('Keyboard shortcuts')
       content.append(element('p', 'Ctrl / Cmd + K: search pages, tools and settings. Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z or Y: redo. Ctrl / Cmd + C, X, V: copy, cut and paste elements. Ctrl / Cmd + D: duplicate. Delete / Backspace: remove selection. Right-click canvas: element context menu. Escape: select parent or close dialog. Double-click text: edit inline. Arrow keys on panel dividers: resize panels.'))
@@ -1156,6 +1163,7 @@ function bindControls() {
     const selectedId = String(editor.Devices.getSelected()?.id || 'desktop')
     if ($<HTMLSelectElement>('device').value !== selectedId) $<HTMLSelectElement>('device').value = selectedId
     fitCanvas()
+    requestAnimationFrame(() => animateViewportSwitch())
     updateSelection()
   })
   matchMedia('(max-width:760px)').addEventListener('change', event => { if (event.matches) closeMobilePanels(); fitCanvas() })
@@ -1249,6 +1257,7 @@ async function start() {
   applyRailLabelsForMode(initialMode)
   if (initialMode === 'simple') togglePanel('right', false)
   applyTheme()
+  applyMotionPreference()
   store = await openRepository()
   const badge = document.querySelector<HTMLElement>('.brand small')
   if (badge && store.kind === 'cloud') badge.textContent = 'Private cloud workspace'
