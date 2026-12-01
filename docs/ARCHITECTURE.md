@@ -36,16 +36,16 @@ The editing frame needs parent DOM access for WYSIWYG manipulation. It is sandbo
 
 Never add `allow-scripts` to the same-origin editor frame. Full custom JavaScript requires a separate preview hostname without platform cookies, a constrained `postMessage` protocol with origin/source checks, and browser security tests. No security guarantee is inferred from a hidden URL or a client-side permission check.
 
-## Planned hosted architecture (not implemented)
+## Hosted architecture principles (partly implemented, see Decision 005)
 
-- Static editor/dashboard assets on Cloudflare Pages; lazy-load the editor outside public/authentication pages.
+- Static editor/dashboard assets are served by the same Worker as the API (Workers static assets). Static asset requests do not invoke Worker code and do not count against Worker request quotas; only `/api/*` runs the Worker first. Lazy-load the editor outside public/authentication pages.
 - Workers use Web Crypto and Fetch APIs; do not run the Express app unchanged.
 - D1 stores users, hashed expiring challenges, hashed session tokens, invitation redemptions, project ownership/revisions, encrypted integration references and sanitized audit events. Every lookup/mutation scopes the record to the authenticated owner server-side.
 - A separate auth service boundary implements Brevo passcodes, cooldowns and rate limits. Registration mode and invitation approval checks apply to every identity provider, including Google OAuth. Registration disablement and sign-in maintenance are separate flags.
 - Sensitive administrator routes at `/asensado/admin` require server-side role checks and fresh step-up verification. The path is not a security control.
 - Provider tokens use authenticated encryption, a versioned Worker secret key and documented rotation. OAuth publishing connections never become Silex Vibe login identities.
 - D1 project metadata is separate from generated deployment files. Large project/assets storage needs an evaluated, approved solution; D1's row limit is not a large-file store. R2 has potential overage charges and is not activated.
-- Resource counters use actual provider reset periods, conservative application-side estimates, warning at 50%, operational ceiling at 80%, and prioritize saving/recovery/authentication over nonessential operations.
+- Resource counters use actual provider reset periods and conservative application-side estimates. The owner contract (2026-11-30) sets the thresholds: warning at 70 %, critical at 75 %, and nonessential operations paused before 80 % of each free quota. Saving, recovery and authentication take priority over nonessential operations. See Proposal 008.
 - Publishing should use users' hosting accounts. Durable idempotent job records prevent duplicate deployments; status remains pending until the provider confirms completion. Heavy transformations belong in browser/Actions rather than a 10 ms Worker free CPU budget.
 
 Each proposed boundary requires authentication, tenant isolation, abuse, outage and credential-revocation tests before the hosted beta can open.
@@ -65,3 +65,54 @@ Generated text and collection-list children are locked against direct canvas edi
 No CMS endpoint, hosted collaboration, form submission backend, arbitrary custom field schema, scheduled publication, relational collections or remote CMS account has been fabricated. Those require subsequent platform work.
 
 CMS detail updates replace only the marked managed body and preserve additional hand-authored sections. Changing a slug reuses the same entry-linked page model while updating its ID/filename. Shared footers are kept at the end of each page. Regression coverage and a browser check verify that a designed section survives subsequent content updates.
+
+## Decision 005: same-origin Worker + D1 platform (implemented, not deployed)
+
+Recovered from the interrupted Codex working tree and committed on `antigravity/platform-foundation` (`eff3ef3`, `999ef59`).
+
+```text
+Browser (dist/vibe static assets) ── same origin ──► Worker server/vibe/index.ts
+  editor/vibe/platform-client.ts                      ├─ /api/config, /api/auth/*  (auth.ts, session.ts, crypto.ts)
+    GET /api/config → mode 'cloud' | static 'local'   ├─ /api/projects/*           (projects.ts)
+    ProjectRepository: ProjectStore (IndexedDB)       ├─ /api/admin/*              (role + fresh-auth checks)
+                     | CloudRepository (fetch)        └─ scheduled cron: expire sessions/challenges/rate rows
+                                                      D1 binding DB (migrations/0001_platform.sql)
+```
+
+- **Routing**: one `fetch` handler with explicit path and method matching. Requests to any origin other than `APP_ORIGIN` are rejected. Non-GET requests need a matching `Origin` and `Sec-Fetch-Site`. Authenticated writes also need `X-Vibe-Csrf` (an HMAC of the session token). `X-Vibe-Account` detects a session that switched in another tab.
+- **Sessions**: 32-byte random tokens in a `__Host-` cookie (HttpOnly, Secure, SameSite=Lax). D1 stores only the SHA-256 hash. 7-day expiry, at most 5 sessions per user. A fresh login (15 min) is required for admin writes, logout-others and account deletion.
+- **Rate limiting**: fixed windows in the `rate_limits` table, keyed by an HMAC of the logical key, with an atomic `INSERT … ON CONFLICT DO UPDATE … WHERE used<?`.
+- **Projects**: the owner is checked in every query (`WHERE id=? AND owner_id=?`). Saves are a single `DB.batch` that (1) conditionally updates or inserts the project row when the expected revision matches **and** the site and storage quotas allow it, (2) inserts the version row tied to a random `operation_id`, (3) inserts ≤32 000-char chunks (surrogate-safe), and (4) prunes versions beyond 10. If the first statement changes nothing, the save returns 409 and nothing is overwritten. Server-side validation mirrors the browser project validation: depth/size limits, prototype keys, executable tags/attributes/URLs, and an HTMLRewriter scan of embedded markup.
+- **Data model**: `users`, `identities`, `sessions`, `beta_invites`, `email_challenges`, `oauth_states`, `rate_limits`, `projects`, `project_versions`, `project_chunks`. Deleting a user or project cascades to its rows.
+- **Known structural limits**: `projects.id` is a global primary key, so a client-chosen id that collides with another user's project returns 409. Clients use random UUIDs, and the response reveals only that the id exists. Ownership is single-user; collaboration (Proposal 006) needs a new `project_members` table and must replace every `owner_id=?` check with a membership/role check in a single helper.
+
+## Proposal 006: real-time collaboration (M3, not implemented, needs owner review)
+
+Requirement: several accounts edit one site at the same time without silent overwrites, with server-enforced roles and presence. The design must fit free tiers.
+
+Options evaluated (2026-11-30):
+
+| Option | Fit | Cost/limits | Verdict |
+| --- | --- | --- | --- |
+| Polling D1 with revision merge | No true live editing. Polling spends D1 reads and Worker requests continuously | 100k Worker req/day is exhausted quickly by polling | Reject |
+| Yjs CRDT document mirroring the whole GrapesJS project | Strong convergence, mature library (MIT) | Mapping the GrapesJS component tree to Y types is a large integration and adds ~70 KB to the editor bundle | Candidate |
+| Server-sequenced operations in one **Durable Object per project** (SQLite storage), WebSocket hibernation | Simple authority model: the DO orders component-level ops (add/remove/move/attr/style/text), rejects stale ops, and broadcasts | SQLite-backed DOs are available on Workers Free (verify at provisioning). Each WebSocket message counts as a request against the 100k/day free allowance, so ops must be batched (≈250–500 ms) and idle sockets must hibernate | **Recommended**, possibly combined with Yjs only for rich-text fields |
+
+Recommended design: the Worker authenticates the upgrade request (session cookie + origin + membership role) and forwards it to `PROJECT_ROOM.idFromName(projectId)`. The DO holds the latest snapshot plus an op log since the last checkpoint and persists checkpoints to D1 through the existing versioned save path. That keeps one source of truth for history, export and backups. Viewers receive ops but their writes are rejected server-side. When a member is revoked, the room is notified and closes that member's sockets. Presence (avatars, selected component) is ephemeral DO memory, never persisted or exported. Budget: per-room message rate caps, and the room refuses new connections when the global usage gate (Proposal 008) is critical.
+
+## Proposal 007: direct publishing (M4, not implemented, needs owner review)
+
+- **Output**: reuse `site-export.ts` to build the same static files as the ZIP, in the browser. This keeps the heavy CPU work off the 10 ms free Worker budget.
+- **GitHub**: preferred: a GitHub App owned by the operator (free), installed by each user on chosen repositories with `contents:write` only. Alternative: the user pastes a fine-grained PAT scoped to one repository. The app commits through the Git Data API (blobs → tree → commit → ref update, guarded by the expected parent SHA, so an existing branch is never overwritten silently).
+- **Cloudflare Pages**: Direct Upload via the user's own account API token (`Pages:Edit` on their account). The Cloudflare API does not allow browser CORS, so the Worker proxies the upload. File hashing happens in the browser, and the Worker only streams to the API, within 50 subrequests per invocation on Free (batched uploads). Status comes from the deployment API, and rollback uses the Pages rollback endpoint.
+- **Credentials**: AES-GCM with a versioned key derived from a dedicated `INTEGRATIONS_KEY` secret, stored per user/connection in D1, never returned to the browser after creation, and revocable. A publishing connection is never a login identity.
+- **Safety**: a `deployments` table with idempotency key, target binding (repo or Pages project fixed per site after first publish), status reported by the provider, and the error text stripped of secrets.
+
+## Proposal 008: free-tier usage monitoring (M5, not implemented)
+
+Verified free-plan figures (Cloudflare docs, 2026-11-30; re-verify before provisioning): Workers 100 000 requests/day and 10 ms CPU/request; D1 5 M rows read/day, 100 k rows written/day, 500 MB per database, 5 GB per account; Durable Objects (SQLite) 100 000 requests/day and 13 000 GB-s/day; 50 subrequests per invocation.
+
+- **Source of truth**: the Cloudflare GraphQL Analytics API (Workers invocations/CPU, D1 rows read/written, storage), polled by the existing daily cron, moved to hourly. This needs an owner-created **read-only analytics API token** stored as a Worker secret. Without it, the system falls back to app-side counters, which are estimates and are labelled as such in the admin view.
+- **App-side counters**: the existing `rate_limits` mechanism counts saves, emails and auth starts per day. Write amplification is one row per operation, so the counters themselves must stay small.
+- **Gate**: a cached `usage_state` (ok / warn ≥70 % / critical ≥75 % / paused ≥80 % projected) read once per request from memory or a single D1 row. In the paused state the Worker refuses nonessential operations (new projects, invitations, publishing, collaboration sessions) with a clear 503 message, and keeps sign-in, save of existing work and export working. The admin console shows each metric, its source (API vs estimate) and when it was last refreshed.
+- **Honesty rule**: no metric is presented as real-time when it is polled. Metrics with no API stay "unmonitored" in the UI and docs.

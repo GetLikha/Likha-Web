@@ -4,6 +4,28 @@
 **Repository:** `Asensado/Silex-Vibe`
 **License:** GNU AGPL-3.0-only (inherited from Silex; preserve upstream notices)
 
+## 0. Permanent operating rules (owner contract, 2026-11-30)
+
+Read this section, then [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md), at the start of **every** session. Do not assume earlier conversation context is still available. The full milestone plan is [`docs/ROADMAP.md`](docs/ROADMAP.md) and the technical design is [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+**Goal.** Ship Silex Vibe 1.0: a stable, secure, lightweight, responsive visual website builder with core Webflow-class editing, multi-user collaboration, and direct GitHub + Cloudflare Pages publishing. Milestones M1→M6 run in order. Do not rebuild what exists.
+
+**Free operation (hard rule).** No paid infrastructure, paid APIs, subscriptions or services that require billing, unless the owner approves explicitly. Prefer free/open-source/self-hostable options. Treat 80 % of every Cloudflare free quota as the operational ceiling: warn at 70 %, critical at 75 %, pause nonessential work before 80 %. Verify quota figures against current Cloudflare docs and never invent them. Never claim a metric is monitored when no API provides it.
+
+**Requires owner approval first.** Production deploys; any Cloudflare production change; production D1 changes or data deletion; billing/paid plans/purchases; Google OAuth production credentials or redirect URIs; external account permissions; exposing private data; destructive migrations; deleting projects or user data; irreversible architecture/infrastructure changes; merging into `main`. Prepare scripts, migrations and instructions in advance, then stop and give exact manual steps.
+
+**Git.** Never force-push, rewrite history, delete branches, overwrite unrelated work or commit secrets. Inspect staged changes before every commit. Use Conventional Commit messages on feature branches. In the agent sandbox `.git` is read-only, so Git writes need the owner's per-command approval.
+
+**Testing by hand (AGENTS.md, takes precedence).** Automated tests do not replace a human test. Before pushing anything, give the owner concrete hand-test scenarios, including odd values (empty, zero, text in number fields, huge numbers). Push only after the owner has tested the latest change. Never drive the editor with Playwright/MCP to produce screenshots, never fake test values, and never write "tested" unless the owner tested. After any later change, ask for a new test.
+
+**Security.** Enforce authorization server-side in one place per resource type. Tenant isolation is mandatory: no URL, id or request manipulation may reach another user's project. Never weaken origin/CSRF/session/validation checks to make a feature work. Never log or expose secrets. Never add `allow-scripts` to the same-origin editor canvas.
+
+**Efficiency.** Use one primary agent. Make targeted searches and edits. Run the full check suite at milestone checkpoints and after cross-cutting changes. Use `npm run <script>` if `pnpm` is not on PATH. Wrangler in the sandbox needs `XDG_CONFIG_HOME=/tmp/wrangler-cfg WRANGLER_LOG_PATH=/tmp/wrangler-logs`.
+
+**End of every session.** Update `docs/DEVELOPMENT_STATUS.md`: completed/incomplete work, blockers, decisions, test results, next task, and the last verified commit. Make sure the docs match the repository.
+
+> Sections 1–11 below are the original Codex handoff (2026-11-30). They are kept as history. Where they say the platform work is "local only / uncommitted", that is outdated: on 2026-11-30 it was committed locally to branch `antigravity/platform-foundation` (`eff3ef3`, `999ef59`, `c387323`). It has not been pushed yet, pending the owner's hand test.
+
 ## How this handoff was reconstructed
 
 This handoff combines the conversation history available in the current Codex thread, the original project brief preserved at `docs/PROJECT-BRIEF.md` (also supplied as an attachment), repository documentation, Git history, and a read-only inspection of source/configuration. There was no separate Codex execution transcript, Cloudflare account view, Google Cloud project view, Brevo account view, or deployment log available. Items below distinguish the checked-in baseline from changes visible only in the interrupted local working tree. Do not infer that a feature is deployed or production-ready because its source exists locally.

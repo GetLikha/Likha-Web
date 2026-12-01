@@ -1,11 +1,57 @@
 # Development milestones
 
+## Version 1.0 plan (owner contract, 2026-11-30)
+
+On 2026-11-30 the owner set a new requirement: Silex Vibe 1.0 must be a stable, secure, lightweight, responsive website builder with core Webflow-class editing, **multi-user collaboration**, and **direct GitHub and Cloudflare Pages publishing**, while running only on free tiers. Each Cloudflare quota has an operational ceiling of 80 %. Collaboration was "explicitly deferred" before; it is now **required for 1.0**. Live progress is in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+
+Milestones run in order. A milestone counts as complete only when its acceptance criteria are verified: automated checks pass **and** the owner has tested it by hand (AGENTS.md). An interface that exists does not prove the feature works.
+
+| # | Milestone | Maps to earlier plan | State |
+| --- | --- | --- | --- |
+| M1 | Core platform and editor stability | 0.1 + 0.2 | **In progress**. 0.1 published as an alpha; 0.2 platform code recovered, not deployed |
+| M2 | Advanced website-building capabilities | 0.5 + 0.6 + parts of 0.7 | Not started (local CMS and shared layouts already exist) |
+| M3 | Multi-user collaboration | 0.8 | Not started. Design proposal in ARCHITECTURE.md |
+| M4 | Publishing and integrations | 0.3 | Not started |
+| M5 | Security and operational hardening | 0.4 | Partial (security controls in the 0.2 code; no usage monitoring yet) |
+| M6 | Production readiness and 1.0 | 0.9 + 1.0 | Not started |
+
+### M1 — Core platform and editor stability
+Scope: stabilise the existing architecture, project management (local + cloud), visual editor, drag-and-drop, hierarchy, styling, undo/redo, autosave, responsive editing, pages, assets.
+Acceptance:
+- Projects can be created, edited, saved, closed and reopened in local mode and, once the owner provisions it, in cloud mode.
+- Common layout and styling tasks work without writing CSS: flex/grid, spacing, typography, colors, borders, shadows, sizing, position. Hover/focus states work too.
+- Clipboard copy/cut/paste and a context menu are available. Undo/redo covers them.
+- Custom breakpoints plus desktop/tablet/mobile previews. No horizontal overflow at 320 px in the editor shell.
+- Assets: upload, replace, alt text, and deletion that warns when the asset is still referenced.
+- No known critical data-loss bug. `typecheck`, `lint`, `test`, `test:platform`, `build`, `build:platform` pass.
+
+### M2 — Advanced website building
+Scope: reusable components with consistent sync, global style tokens (colors/typography), section templates, page settings (title, description, Open Graph, slug, noindex), custom 404, navigation menu builder, CSS-only interactions (transitions, hover, scroll-reveal through script-free CSS where possible), sandboxed custom CSS, form blocks with validation.
+Acceptance: a non-technical user can build a complete multi-page responsive site with shared header/footer, menu and contact form without hand-written code. Components stay in sync across pages.
+
+### M3 — Multi-user collaboration
+Scope: Google/email accounts (built in 0.2), project membership with owner/admin/editor/viewer roles, email invitations (Brevo, quota-bounded), shared projects in the dashboard, real-time synchronisation, conflict resolution, presence indicators.
+Acceptance: two or more accounts edit the same site at the same time without silently overwriting each other. A revoked or expired member immediately loses HTTP and real-time access. Server-side authorization and tenant-isolation tests cover every route and socket message type. Usage stays inside the free-tier budget.
+
+### M4 — Publishing
+Scope: publish to the user's own GitHub repository and the user's own Cloudflare Pages project, with no manual download. Includes preview, deployment status from the provider, clear errors, safe updates of an existing deployment (no accidental overwrite of an unrelated site), rollback to a previous deployment, and revocable credentials stored encrypted.
+Acceptance: tested end to end against real owner-controlled test accounts; failure and revoked-token cases are reported clearly.
+
+### M5 — Security and operations
+Scope: independent-style security review of all routes, rate limits, upload validation, usage monitoring against verified Cloudflare free quotas (warn 70 %, critical 75 %, pause nonessential operations before 80 %), backup/restore procedure for D1, dependency audit, error handling, performance.
+Acceptance: no known unresolved critical or high vulnerability; quota controls tested; recovery procedure rehearsed and documented.
+
+### M6 — Version 1.0
+Full regression, browser/device matrix (Firefox, Chromium, Safari/WebKit, Android, iOS), accessibility basics (keyboard, screen reader labels, contrast), performance measurements, complete documentation, release procedure. The release gate checklist in the owner contract (§16) must be satisfied and signed off by the owner.
+
+## Earlier release sequence (kept for history)
+
 The fork is established. The first two milestones are tracked on GitHub: [0.1.0 foundation](https://github.com/Asensado/Silex-Vibe/milestone/1) and [0.2.0 secure platform](https://github.com/Asensado/Silex-Vibe/milestone/2). The [designer issue](https://github.com/Asensado/Silex-Vibe/issues/1) is completed. Later milestone definitions below are still local planning records. The complete original long-term scope is in PROJECT-BRIEF.md.
 
 | Milestone | State | Acceptance gates |
 | --- | --- | --- |
 | 0.1.0 Foundation | Published alpha; automated and initial browser checks passed, broader acceptance remains | Upstream provenance/license, real canvas, local save/recovery, import/export, responsive shell, automated tests; broader human/device acceptance remains recommended |
-| 0.2.0 Platform/authentication | Not implemented | Workers/D1 adapter; email challenges/Brevo; Google OAuth; server invite enforcement; private My Sites dashboard with template previews; tenant-isolation regression tests; basic admin authorization |
+| 0.2.0 Platform/authentication | Implemented in code (local branch `antigravity/platform-foundation`), not deployed, awaiting owner hand test | Workers/D1 adapter; email challenges/Brevo; Google OAuth; server invite enforcement; private My Sites dashboard with template previews; tenant-isolation regression tests; basic admin authorization |
 | 0.3.0 Publishing | Not implemented | Scoped GitHub/Cloudflare connections; encrypted credentials; idempotent deployment jobs; actual provider status; portable output; revoked-token/failure tests |
 | 0.4.0 Operations | Not implemented | Administrator console; conservative quotas; sanitized audit events; source offer; backups/restore; mobile hardening |
 | 0.5.0 Advanced design | Not implemented | Design tokens, component properties/variants, motion/interaction controls under isolated custom-code architecture |
@@ -36,7 +82,9 @@ Requested by the owner on 2026-11-29. After sign-in, open a real **My Sites** da
 
 This belongs to the secure account/platform work: project lists and actions must be scoped to the authenticated owner, and site previews must represent saved project content. The local project chooser and public marketing homepage do not yet implement this account dashboard. A community marketplace for sharing templates remains a separate later feature.
 
-## Live collaboration — future release, explicitly deferred
+## Live collaboration — required for 1.0 (M3)
+
+> Owner update 2026-11-30: collaboration is no longer deferred. It is a mandatory 1.0 feature (milestone M3), built after M1/M2 on top of the account and cloud storage foundation. The requirements below still apply.
 
 GitHub tracking: [live collaboration #3](https://github.com/Asensado/Silex-Vibe/issues/3).
 
