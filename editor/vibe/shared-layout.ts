@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Site-wide shared header and footer symbol synchronization
+ * across every regular and CMS-generated page in a project.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { Component, Editor } from 'grapesjs'
 import { sections } from './templates'
@@ -12,7 +16,7 @@ export function syncSharedLayout(editor: Editor): boolean {
     if (!symbol) continue
     for (const page of editor.Pages.getAll()) {
       const root = page.getMainComponent()
-      const exists = root.components().find(component => editor.Components.getSymbolInfo(component).main === symbol)
+      const exists = root.components().find((component: Component) => editor.Components.getSymbolInfo(component).main === symbol)
       if (exists) {
         const at = role === 'header' ? 0 : root.components().length
         if ((role === 'header' && exists.index() !== 0) || (role === 'footer' && exists.index() !== root.components().length - 1)) { exists.move(root, { at }); changed = true }
@@ -32,7 +36,7 @@ export function ensureSharedLayout(editor: Editor): boolean {
   let changed = false
   for (const role of ['header', 'footer'] as const) {
     if (sharedSymbol(editor, role)) continue
-    const existing = root.components().find(component => role === 'header' ? ['nav', 'header'].includes(component.get('tagName')) : component.get('tagName') === 'footer')
+    const existing = root.components().find((component: Component) => role === 'header' ? ['nav', 'header'].includes(String(component.get('tagName') || '')) : component.get('tagName') === 'footer')
     const source = existing ?? root.append(sections.find(section => section.id === (role === 'header' ? 'navigation' : 'footer'))!.content, role === 'header' ? { at: 0 } : {})[0]
     const symbol = editor.Components.addSymbol(source)!
     symbol.set({ vibeSharedRole: role, name: `Site ${role}` })
@@ -43,6 +47,6 @@ export function ensureSharedLayout(editor: Editor): boolean {
 }
 export function selectShared(editor: Editor, role: SharedRole) {
   const symbol = sharedSymbol(editor, role)
-  const instance = editor.getWrapper()?.components().find(component => editor.Components.getSymbolInfo(component).main === symbol)
+  const instance = editor.getWrapper()?.components().find((component: Component) => editor.Components.getSymbolInfo(component).main === symbol)
   if (instance) editor.select(instance)
 }

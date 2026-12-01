@@ -1,4 +1,11 @@
+/**
+ * @fileoverview Pure CMS data schema, validation, and static HTML renderers.
+ *
+ * Imported by both the browser editor (`editor/vibe/cms.ts`) and the Cloudflare
+ * Worker (`server/vibe/projects.ts`) to validate `vibeCms` payloads identically.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
+import { escapeHtml } from './shared/security'
 export interface CmsEntry {
   id: string
   title: string
@@ -43,9 +50,8 @@ export function cmsPageId(collection: CmsCollection, entry: CmsEntry): string {
   // Collection prefix plus a validated human-readable slug; collisions are rejected before mutation.
   return `cms-${collection.id.slice(0, 8)}-${entry.slug}`
 }
-export function escapeText(text: string): string {
-  return text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[character]!)
-}
+/** Escapes plain text for safe HTML interpolation inside generated CMS markup. */
+export const escapeText = escapeHtml
 export function collectionHtml(collection: CmsCollection): string {
   const entries = collection.entries.filter(entry => entry.published)
   return `<section class="wrap"><p class="eyebrow">${escapeText(collection.name)}</p><h2>${escapeText(collection.name)}</h2><div class="grid">${entries.map(entry => `<article class="card">${entry.image ? `<img src="${escapeText(entry.image)}" alt="${escapeText(entry.title)}">` : ''}<h3>${escapeText(entry.title)}</h3><p>${escapeText(entry.summary)}</p><a href="${cmsPageId(collection, entry)}.html">Read ${escapeText(entry.title)}</a></article>`).join('') || '<p>No published entries yet. Add content in the CMS panel.</p>'}</div></section>`

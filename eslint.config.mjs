@@ -48,4 +48,13 @@ export default [
             'no-self-assign': 'warn',
         },
     },
+    {
+        files: ['editor/vibe/**/*.ts', 'server/vibe/**/*.ts'],
+        ignores: ['**/*.test.ts'],
+        rules: {
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+            '@typescript-eslint/no-explicit-any': 'error',
+            '@typescript-eslint/ban-ts-comment': 'error',
+        },
+    },
 ];

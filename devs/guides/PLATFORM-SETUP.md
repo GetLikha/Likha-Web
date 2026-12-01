@@ -41,7 +41,7 @@ pnpm build
 pnpm exec wrangler d1 migrations apply silex-vibe-platform --local --config wrangler.platform.jsonc
 ```
 
-Create a root `.dev.vars` file, which is git-ignored. Set a newly generated random `AUTH_SECRET` and only the providers you intend to exercise. `docs/platform.env.example` lists variable names; it is not an active secret file. Generate a secret on your own machine:
+Create a root `.dev.vars` file, which is git-ignored. Set a newly generated random `AUTH_SECRET` and only the providers you intend to exercise. [`platform.env.example`](../../platform.env.example) at the repository root lists variable names; it is not an active secret file. Generate a secret on your own machine:
 
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"

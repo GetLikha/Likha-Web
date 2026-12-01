@@ -304,10 +304,11 @@ Documentation must remain accurate and useful across AI sessions.
 Maintain these project documents where applicable:
 
 * AGENTS.md: Permanent development instructions.
-* ANTIGRAVITY.md: Antigravity-specific workflow and handoff information.
-* docs/DEVELOPMENT_STATUS.md: Current implementation status.
-* docs/ROADMAP.md: Remaining development milestones.
-* docs/ARCHITECTURE.md: System architecture and technical decisions.
+* devs/AGENT.md: AI agent handover, cleanup changelog, and strict engineering rules.
+* devs/specs/DEVELOPMENT_STATUS.md: Current implementation status.
+* devs/specs/ROADMAP.md: Remaining development milestones.
+* devs/ARCHITECTURE.md: System architecture and technical decisions.
+* devs/MAINTENANCE.md: Human sustainment and operations runbook.
 * CHANGELOG.md: User-facing changes.
 
 Before ending a substantial session:

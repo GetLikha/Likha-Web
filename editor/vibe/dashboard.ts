@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Site Dashboard entrypoint (`/dashboard`) for listing, searching,
+ * creating, duplicating, importing, exporting, restoring history, and deleting
+ * Likha Web projects in both local and cloud modes.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import './dashboard.scss'
 import './ui/command-palette.scss'
@@ -11,8 +16,8 @@ import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } fr
 import { baseCss, createTemplate, templateCatalog, TemplateId } from './templates'
 import { filterProjects, projectName, projectSummary } from './dashboard-data'
 import { Command, createCommandPalette } from './ui/command-palette'
+import { $, downloadBlob, element } from './shared/dom'
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 let store: ProjectRepository
 const dialog = $<HTMLDialogElement>('dialog')
 let records: ProjectListing[] = []
@@ -22,12 +27,6 @@ installIcons(document.body)
 applyTheme()
 applyMotionPreference()
 installPageTransitions()
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string) {
-  const node = document.createElement(tag)
-  if (text !== undefined) node.textContent = text
-  if (className) node.className = className
-  return node
-}
 function message(value: string, error = false) {
   $('status').textContent = value; $('status').classList.toggle('error', error)
   if (error && dialog.open) {
@@ -57,9 +56,7 @@ function modal(title: string) {
   return $('dialog-body')
 }
 function download(record: ProjectRecord) {
-  const url = URL.createObjectURL(new Blob([serializeProject(record.name, record.data)], { type: 'application/json' }))
-  const link = element('a'); link.href = url; link.download = `${record.name.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80)}.likha.json`; link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 30000)
+  downloadBlob(`${record.name.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80)}.likha.json`, serializeProject(record.name, record.data), 'application/json')
 }
 function nameDialog(title: string, initial: string, task: (name: string) => Promise<void>) {
   const body = modal(title)
@@ -228,7 +225,7 @@ void run(async () => {
       }
       if (account.googleLinked) body.append(element('p', 'Google sign-in is linked to this account.'))
       body.append(button('Sign out other devices', async () => {
-        const result = await api('/api/auth/logout-others', 'POST', {})
+        const result = await api<{ revoked: number }>('/api/auth/logout-others', 'POST', {})
         message(`${result.revoked} other ${result.revoked === 1 ? 'session' : 'sessions'} signed out. This device remains signed in.`)
         dialog.close()
       }))

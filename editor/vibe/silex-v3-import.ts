@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Experimental Silex V3 (`website.json`) project detector and
+ * converter, translating legacy Silex structures into validated Likha Web
+ * projects with transparent compatibility warnings.
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { ProjectData } from 'grapesjs'
 import { DEFAULT_EMBED_SANDBOX, safeEmbedSandbox, safeEmbedUrl, sanitizeCustomHtml } from './custom-html'

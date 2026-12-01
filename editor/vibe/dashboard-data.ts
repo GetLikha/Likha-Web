@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Pure dashboard helpers for project name validation, search/sort
+ * filtering, and overview card summary extraction.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { ProjectListing, ProjectRecord } from './project-store'
 

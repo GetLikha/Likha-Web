@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Reusable component (GrapesJS symbol) listing, renaming,
+ * instance detachment (unlinking), and safe definition deletion.
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { Component, Editor } from 'grapesjs'
 

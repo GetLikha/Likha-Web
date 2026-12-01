@@ -1,7 +1,21 @@
+/**
+ * @fileoverview Custom CSS Plugin engine for Likha Web.
+ *
+ * Manages curated built-in CSS packs, user-imported `.css` stylesheets, and
+ * `.likha-plugin.json` manifests (validated CSS + optional reusable HTML blocks),
+ * injecting active styles into the script-disabled GrapesJS canvas and static exports.
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { Editor } from 'grapesjs'
 import { BODY_CANVAS_CLASS, BODY_TAG_SELECTOR_RE } from '~/editor/grapesjs/body-remap'
 import { safeHtml } from './project-format'
+import {
+  MAX_CSS_PLUGINS,
+  MAX_CSS_PLUGIN_BLOCKS,
+  MAX_CSS_PLUGIN_BYTES,
+  UNSAFE_CSS_RE,
+  utf8ByteLength,
+} from './shared/security'
 
 export interface CssPluginBlock {
   id: string
@@ -21,10 +35,9 @@ export interface CssPlugin {
   blocks: CssPluginBlock[]
 }
 
-export const MAX_PLUGINS = 12
-export const MAX_PLUGIN_CSS_BYTES = 64 * 1024
-export const MAX_PLUGIN_BLOCKS = 8
-const UNSAFE_CSS_RE = /<\/style|@import|javascript:|vbscript:|expression\s*\(/i
+export const MAX_PLUGINS = MAX_CSS_PLUGINS
+export const MAX_PLUGIN_CSS_BYTES = MAX_CSS_PLUGIN_BYTES
+export const MAX_PLUGIN_BLOCKS = MAX_CSS_PLUGIN_BLOCKS
 
 export const BUILTIN_CSS_PLUGINS: CssPlugin[] = [
   {
@@ -81,10 +94,11 @@ export const BUILTIN_CSS_PLUGINS: CssPlugin[] = [
   },
 ]
 
+/** Validates plugin CSS size (<= 64 KiB) and rejects unsafe CSS directives. */
 export function validatePluginCss(raw: string): string {
   const css = raw.trim()
   if (!css) throw new Error('Plugin CSS cannot be empty.')
-  if (new Blob([css]).size > MAX_PLUGIN_CSS_BYTES) throw new Error('A CSS plugin cannot exceed 64 KiB.')
+  if (utf8ByteLength(css) > MAX_PLUGIN_CSS_BYTES) throw new Error('A CSS plugin cannot exceed 64 KiB.')
   if (UNSAFE_CSS_RE.test(css)) throw new Error('Plugin CSS cannot contain </style>, @import, javascript:, or expression().')
   return css
 }

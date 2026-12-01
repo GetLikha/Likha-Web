@@ -71,7 +71,7 @@ export class ComponentClipboard {
         at = target.index() + 1
       }
     } else {
-      const footer = wrapper.components().find(c => editor.Components.getSymbolInfo(c).main?.get('vibeSharedRole') === 'footer')
+      const footer = wrapper.components().find((c: Component) => editor.Components.getSymbolInfo(c).main?.get('vibeSharedRole') === 'footer')
       if (footer) at = footer.index()
     }
     const added = parent.append(clone, at !== undefined ? { at } : {})

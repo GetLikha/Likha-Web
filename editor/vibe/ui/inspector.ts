@@ -133,8 +133,8 @@ export function bindPropertySearch(editor: Editor, input: HTMLInputElement, root
     }
     let count = 0
     const guided = document.body.dataset.mode === 'guided' || document.body.dataset.mode === 'simple'
-    editor.StyleManager.getSectors().forEach(sector => {
-      if (!originalOpen.has(sector)) originalOpen.set(sector, sector.isOpen())
+    editor.StyleManager.getSectors().forEach((sector: { getId: () => string; getName: () => string; isOpen: () => boolean; setOpen: (o: boolean) => void; isVisible: () => boolean; getProperties: () => Array<{ getId: () => string; getName: () => string; get: (k: string) => unknown }> }) => {
+      if (!originalOpen.has(sector as never)) originalOpen.set(sector as never, sector.isOpen())
       const sectorId = sector.getId()
       const advanced = guided && ['position', 'extra'].includes(sectorId)
       const sectorMatch = `${sector.getName()} ${sectorId}`.toLowerCase().includes(query)

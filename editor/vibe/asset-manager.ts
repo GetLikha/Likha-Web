@@ -1,5 +1,11 @@
+/**
+ * @fileoverview Asset usage scanner and validated HTTPS remote image helper.
+ *
+ * Scans GrapesJS pages, CSS rules, and CMS entries before asset deletion so
+ * users are warned when an image is actively referenced.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
-import type { Component, Editor } from 'grapesjs'
+import type { Component, CssRule, Editor } from 'grapesjs'
 import { safeUrl } from './project-format'
 
 export interface AssetUsage {
@@ -17,7 +23,7 @@ function componentUsesAsset(component: Component, src: string): number {
   const style = component.getStyle()
   if (typeof style['background-image'] === 'string' && style['background-image'].includes(src)) hits++
   if (typeof style.background === 'string' && style.background.includes(src)) hits++
-  component.components().forEach(child => { hits += componentUsesAsset(child, src) })
+  component.components().forEach((child: Component) => { hits += componentUsesAsset(child, src) })
   return hits
 }
 
@@ -35,7 +41,7 @@ export function findAssetUsage(editor: Editor, src: string): AssetUsage {
   })
 
   let cssRules = 0
-  editor.Css.getAll().forEach(rule => {
+  editor.Css.getAll().forEach((rule: CssRule) => {
     const style = rule.getStyle()
     if ((typeof style['background-image'] === 'string' && style['background-image'].includes(src)) ||
         (typeof style.background === 'string' && style.background.includes(src))) {

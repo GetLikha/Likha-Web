@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Page slug validation, collision detection, SEO metadata
+ * updates, custom `404.html` designation, and page duplication.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { Editor, Page } from 'grapesjs'
 import { pageFilename } from './project-format'
@@ -68,6 +72,7 @@ export function duplicatePage(editor: Editor, source: Page): Page {
     name,
     component,
   })
+  if (!created) throw new Error('Could not duplicate page.')
   if (source.get('seoTitle')) created.set('seoTitle', String(source.get('seoTitle')).slice(0, 120))
   if (source.get('seoDescription')) created.set('seoDescription', String(source.get('seoDescription')).slice(0, 320))
   return created

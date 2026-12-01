@@ -1,7 +1,12 @@
+/**
+ * @fileoverview Passwordless authentication handlers for the Cloudflare Worker:
+ * 8-digit single-use email OTP (via Brevo) and Google OpenID Connect (PKCE +
+ * state + nonce + JWKS verification).
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { Authenticated, Env, HttpError, UserRow, body, email, json, limit, now } from './types'
-import { base64url, cookie, hash, mac, origin, randomToken, readCookie, same, seal, unseal } from './crypto'
+import { cookie, hash, mac, origin, randomToken, readCookie, same, seal, unseal } from './crypto'
 import { rate, register, session, startSession } from './session'
 
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))

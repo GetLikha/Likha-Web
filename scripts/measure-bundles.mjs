@@ -19,4 +19,4 @@ for (const page of ['index.html', 'dashboard.html', 'editor.html']) {
   const limit = page === 'index.html' ? 20 * 1024 : page === 'dashboard.html' ? 100 * 1024 : 1450 * 1024
   if (jsBytes > limit) throw new Error(`${page} exceeds the measured initial-JavaScript development budget of ${limit} bytes.`)
 }
-writeFileSync('docs/benchmarks/vibe-bundle.json', JSON.stringify({ note: 'Compiled entry asset sizes. Different retained feature sets make upstream comparisons non-equivalent. No runtime-performance claim.', measurements }, null, 2) + '\n')
+writeFileSync('devs/benchmarks/vibe-bundle.json', JSON.stringify({ note: 'Compiled entry asset sizes. Different retained feature sets make upstream comparisons non-equivalent. No runtime-performance claim.', measurements }, null, 2) + '\n')

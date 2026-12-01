@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Editor-side Local CMS controller (`vibeCms`).
+ *
+ * Synchronizes collection lists and published static detail pages inside
+ * GrapesJS while locking generated CMS nodes from accidental canvas edits and
+ * rolling back atomically if an update fails.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { Component, Editor, ProjectData } from 'grapesjs'
 import { CmsCollection, CmsData, cmsPageId, collectionHtml, emptyCms, entryHtml, validateCms } from './cms-data'
@@ -52,10 +59,11 @@ export class LocalCms {
       }
       for (const [id, { collection, entry }] of expected) {
         const page = this.editor.Pages.get(id) ?? this.editor.Pages.getAll().find(item => item.get('vibeCmsEntryId') === entry.id && item.get('vibeCmsCollectionId') === collection.id) ?? this.editor.Pages.add({ id, name: entry.title, component: '' })
+        if (!page) throw new Error('Could not create CMS detail page.')
         page.set({ id, name: entry.title, seoTitle: entry.title, vibeCmsEntryId: entry.id, vibeCmsCollectionId: collection.id })
         // Replace only CMS-managed content, preserving hand-authored sections and shared layout.
         const root = page.getMainComponent()
-        const previousBody = root.components().find(component => component.get('vibeCmsBody') || (component.get('tagName') === 'main' && component.get('selectable') === false))
+        const previousBody = root.components().find((component: Component) => component.get('vibeCmsBody') || (component.get('tagName') === 'main' && component.get('selectable') === false))
         const body = root.append(entryHtml(collection, entry), previousBody ? { at: previousBody.index() } : {})[0]
         body.set('vibeCmsBody', true)
         lockGenerated(body)

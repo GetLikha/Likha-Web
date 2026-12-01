@@ -1,15 +1,21 @@
 # Development
 
-## Debian/Linux setup
+## Local setup (Linux / macOS / Windows)
 
-Install Git, Node.js 24 through a trusted official distribution, and pnpm 10.34.4. The container initially provided Node 20, so this execution used isolated Node/pnpm binaries under `/tmp/silex-vibe-tools`; that path is temporary and is not required by the repository.
+Install Git and **Node.js 24+** (tested on Node 24 and 26). `pnpm` `10.34.4` is the pinned package manager; if `pnpm` is not on your `PATH`, all Likha Web scripts also run via `npm run <script>`.
 
 ```sh
 node --version
-pnpm --version
 pnpm install --filter @asensado/silex-vibe --frozen-lockfile
-pnpm typecheck
-pnpm security:secrets
+npm run security:secrets
+npm run typecheck
+npm run lint
+npm test -- --runInBand
+npm run test:platform
+npm run build
+```
+
+For local Cloud Edition development (Cloudflare Worker + local D1), copy [`platform.env.example`](../../platform.env.example) to `.dev.vars` and run `npm run dev:platform`. See [`PLATFORM-SETUP.md`](PLATFORM-SETUP.md) and [`MAINTENANCE.md`](../MAINTENANCE.md) for details.
 pnpm lint
 pnpm test --runInBand
 pnpm test:platform

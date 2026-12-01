@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Browser-local IndexedDB project repository (`ProjectStore`)
+ * implementing expected-revision conflict detection and 20-version history.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { ProjectData } from 'grapesjs'
 

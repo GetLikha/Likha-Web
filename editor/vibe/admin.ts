@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Operator Administration entrypoint (`/asensado/admin/`) for
+ * monitoring D1 project storage budgets, managing beta invitations, and
+ * approving/blocking non-admin accounts.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import './dashboard.scss'
 import './admin.scss'
@@ -5,10 +10,20 @@ import './ui/motion.scss'
 import { applyTheme } from './ui/theme'
 import { applyMotionPreference, installPageTransitions, staggerCards } from './ui/motion'
 import { api, currentAccount, openRepository } from './platform-client'
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+import { $, element } from './shared/dom'
+
+interface AdminOverviewResponse {
+  users: Array<{ id: string; email: string; role: string; status: string }>
+  projectStorage: { bytes: number; versions: number }
+  storageLimit: number
+}
+
+interface AdminInvitesResponse {
+  invites: Array<{ id: string; email: string | null; uses: number; max_uses: number; expires_at: number; revoked: number }>
+}
+
 let ready = false
 let busy = false
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string) { const node = document.createElement(tag); node.textContent = text; return node }
 function message(text: string, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error) }
 async function run(action: () => Promise<void>) {
   if (busy) return
@@ -18,7 +33,10 @@ async function run(action: () => Promise<void>) {
   finally { busy = false; document.body.removeAttribute('aria-busy') }
 }
 async function refresh() {
-  const [overview, invitations] = await Promise.all([api('/api/admin/overview'), api('/api/admin/invites')])
+  const [overview, invitations] = await Promise.all([
+    api<AdminOverviewResponse>('/api/admin/overview'),
+    api<AdminInvitesResponse>('/api/admin/invites'),
+  ])
   const bytes = Number(overview.projectStorage.bytes)
   const budget = Number(overview.storageLimit)
   const percent = budget > 0 ? Math.min(100, Math.max(0, bytes / budget * 100)) : 0
@@ -54,7 +72,7 @@ $<HTMLFormElement>('invite-form').onsubmit = event => {
   event.preventDefault()
   if (!ready) return
   void run(async () => {
-    const result = await api('/api/admin/invites', 'POST', { email: $<HTMLInputElement>('invite-email').value.trim(), maxUses: Number($<HTMLInputElement>('invite-uses').value), days: Number($<HTMLInputElement>('invite-days').value) })
+    const result = await api<{ url: string }>('/api/admin/invites', 'POST', { email: $<HTMLInputElement>('invite-email').value.trim(), maxUses: Number($<HTMLInputElement>('invite-uses').value), days: Number($<HTMLInputElement>('invite-days').value) })
     $<HTMLInputElement>('invite-url').value = result.url
     $('created-invite').hidden = false
     await refresh(); message('Invitation created. Copy the private link before leaving this page.')

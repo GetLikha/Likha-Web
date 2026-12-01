@@ -8,8 +8,9 @@ Milestones run in order. A milestone counts as complete only when its acceptance
 
 | # | Milestone | Maps to earlier plan | State |
 | --- | --- | --- | --- |
-| M1 | Core platform and editor stability | 0.1 + 0.2 | **Complete (Local Edition verified; Cloud Edition code + 23 workerd/D1 tests passing, awaiting operator provisioning)** |
-| M2 | Advanced website-building capabilities | 0.5 + 0.6 + parts of 0.7 | **Implemented on `antigravity/m2-advanced-design` (tokens, component management/unlink, pure-CSS interactions, custom CSS, contact form/nav/FAQ/pricing/CTA/testimonials blocks)** |
+| M1 | Core platform and editor stability | 0.1 + 0.2 | **Complete (Local Edition verified; Cloud Edition code + 24 workerd/D1 tests passing, awaiting operator provisioning)** |
+| M2 | Advanced website-building capabilities | 0.5 + 0.6 + parts of 0.7 | **Complete (tokens, component management/unlink, interactions, custom CSS, CSS plugins, Simple mode, Silex V3 import, safe embeds, guided tour)** |
+| M2.5 | Production-readiness refactor & repo cleanup | Quality & security gate | **Complete (`devs/` reorganization, Worker `vibeCssPlugins` validation, `index.ts` decomposition, strict ESLint/TS, `MAINTENANCE.md` & `AGENT.md`)** |
 | M3 | Multi-user collaboration | 0.8 | Not started. Design proposal in ARCHITECTURE.md |
 | M4 | Publishing and integrations | 0.3 | Not started |
 | M5 | Security and operational hardening | 0.4 | Partial (security controls in the 0.2 code; no usage monitoring yet) |

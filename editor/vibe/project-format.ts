@@ -1,11 +1,27 @@
+/**
+ * @fileoverview Project serialization, `.likha.json` / `.silex.json` / Silex V3
+ * import parsing, structural XSS/prototype-pollution validation, and static HTML
+ * document assembly.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import DOMPurify from 'dompurify'
 import type { ProjectData } from 'grapesjs'
 import { validateCms } from './cms-data'
-import { safeEmbedSandbox, safeEmbedUrl } from './custom-html'
 import { validateCustomCss } from './custom-css'
 import { validateCssPlugin } from './css-plugins'
 import { convertSilexV3Project, isSilexV3Project } from './silex-v3-import'
+import {
+  FORBIDDEN_HTML_TAGS,
+  FORBIDDEN_HTML_TAG_SET,
+  UNSAFE_CSS_RE,
+  URI_ATTRIBUTES,
+  escapeHtml,
+  safeEmbedSandbox,
+  safeEmbedUrl,
+  safeUrl,
+} from './shared/security'
+
+export { safeUrl }
 
 export const MAX_PROJECT_BYTES = 8 * 1024 * 1024
 export interface ProjectFile {
@@ -16,15 +32,9 @@ export interface ProjectFile {
   importedFrom?: 'silex-v3'
   warnings?: string[]
 }
-const forbiddenTags = ['script', 'object', 'embed', 'base', 'meta', 'link', 'style', 'svg', 'math']
-const uriAttributes = new Set(['href', 'src', 'poster', 'action', 'formaction', 'xlink:href', 'background'])
-const UNSAFE_STYLE_VAL_RE = /(?:javascript|vbscript):|expression\s*\(|@import|<\/style|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i
-export function safeUrl(value: string): boolean {
-  if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z\d+/=]+$/i.test(value)) return true
-  if (/&#|&colon;/i.test(value)) return false
-  try { return ['https:', 'http:', 'mailto:', 'tel:'].includes(new URL(value, 'https://local.invalid/').protocol) }
-  catch { return false }
-}
+const forbiddenTags = [...FORBIDDEN_HTML_TAGS]
+const uriAttributes = URI_ATTRIBUTES
+const UNSAFE_STYLE_VAL_RE = UNSAFE_CSS_RE
 export function safeHtml(html: string): string {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   if (parsed.querySelector(forbiddenTags.join(','))) throw new Error('Executable or unsupported HTML is not allowed in this release.')
@@ -57,7 +67,7 @@ export function validateProject(data: unknown): asserts data is ProjectData {
       if (['__proto__', 'constructor', 'prototype'].includes(lower)) throw new Error('Unsafe project property.')
       if (['script', 'script-export', 'scripts'].includes(lower) && item && (!Array.isArray(item) || item.length)) throw new Error('Custom scripts and frame headers are not supported in this release.')
       if (lower === 'head' && item && JSON.stringify(item) !== '{"type":"head"}' && (!Array.isArray(item) || item.length)) throw new Error('Custom frame headers are not supported in this release.')
-      if (lower === 'tagname' && forbiddenTags.includes(String(item).toLowerCase())) throw new Error('Unsupported executable element.')
+      if (lower === 'tagname' && FORBIDDEN_HTML_TAG_SET.has(String(item).toLowerCase())) throw new Error('Unsupported executable element.')
       if ((lower === 'tagname' || lower === 'type') && String(item).toLowerCase() === 'iframe') {
         const attrs = (obj.attributes && typeof obj.attributes === 'object' ? obj.attributes : {}) as Record<string, unknown>
         const src = String(attrs.src ?? obj.src ?? '')
@@ -152,16 +162,13 @@ export interface PageMeta {
   description?: string
   noindex?: boolean
 }
-function escapeHtmlAttr(value: string): string {
-  return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
-}
 export function htmlDocument(title: string, html: string, css: string, meta?: PageMeta): string {
-  const escaped = escapeHtmlAttr(title)
+  const escaped = escapeHtml(title)
   const desc = meta?.description?.trim()
   const metaTags = [
-    desc ? `<meta name="description" content="${escapeHtmlAttr(desc)}">` : '',
+    desc ? `<meta name="description" content="${escapeHtml(desc)}">` : '',
     `<meta property="og:title" content="${escaped}">`,
-    desc ? `<meta property="og:description" content="${escapeHtmlAttr(desc)}">` : '',
+    desc ? `<meta property="og:description" content="${escapeHtml(desc)}">` : '',
     meta?.noindex ? '<meta name="robots" content="noindex,nofollow">' : '',
   ].filter(Boolean).join('')
   // Escaping the closing style delimiter prevents CSS from breaking out into HTML.

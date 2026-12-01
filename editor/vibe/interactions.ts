@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Pure-CSS hover/entrance animations and optional zero-dependency
+ * interactive motion runtime (`data-likha-motion` tilt/magnetic/spotlight/reveal).
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { Component, Editor } from 'grapesjs'
 

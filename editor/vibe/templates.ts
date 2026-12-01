@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Starter website templates (`studio`, `portfolio`, `blank`),
+ * base responsive stylesheet (`baseCss`), and core layout section definitions.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { ProjectData } from 'grapesjs'
 export const baseCss = '*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#18232a;background:#fff;line-height:1.6}h1,h2,h3,p{margin:0 0 1rem}h1{font-size:clamp(2.4rem,7vw,5rem);line-height:1.08;letter-spacing:-.05em}h2{font-size:clamp(1.8rem,4vw,3rem);line-height:1.2;letter-spacing:-.035em}a{color:inherit}img{max-width:100%;height:auto}.wrap{max-width:1120px;margin:auto;padding:32px 24px}.hero{padding:100px 24px;max-width:1120px;margin:auto}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.8rem;font-weight:700;color:#087c69}.lead{max-width:600px;font-size:1.2rem;color:#516168}.button{display:inline-block;padding:12px 22px;background:#087c69;color:#fff;text-decoration:none;border-radius:3px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.card{padding:28px;background:#f1f5f3;border:1px solid #dfe8e3}.nav{display:flex;justify-content:space-between;align-items:center;gap:24px;border-bottom:1px solid #e4eae7}.footer{border-top:1px solid #e4eae7;padding-top:32px;margin-top:64px;color:#516168}@media(max-width:767px){.grid{grid-template-columns:1fr}.hero{padding-top:64px;padding-bottom:64px}.nav{flex-wrap:wrap}}'

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Cloudflare Worker environment bindings (`Env`), structured
+ * `HttpError`, hardened JSON response builder, and streaming request-body
+ * parser with strict byte caps.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 export interface Env {
   DB: D1Database

@@ -271,6 +271,38 @@ try {
       assert.equal((await request('/api/admin/invites', { user: 'admin', method: 'POST', data: {} })).status, 403)
       await db.prepare('UPDATE sessions SET created_at=? WHERE token_hash=?').bind(timestamp, sha(people.admin.token)).run()
     })
+    await t.test('rejects unsafe vibeCssPlugins CSS and block markup on cloud project saves', async () => {
+      const badCss = await request('/api/projects/bad-plugin-css', {
+        user: 'alice',
+        method: 'PUT',
+        data: {
+          name: 'Bad plugin',
+          expectedRevision: 0,
+          data: {
+            pages: [{ id: 'home', name: 'Home', component: '<main>Hi</main>' }],
+            vibeCssPlugins: [{ name: 'Evil', css: 'body { behavior: url(evil.htc); }' }],
+          },
+        },
+      })
+      assert.equal(badCss.status, 400)
+      const badBlock = await request('/api/projects/bad-plugin-block', {
+        user: 'alice',
+        method: 'PUT',
+        data: {
+          name: 'Bad plugin block',
+          expectedRevision: 0,
+          data: {
+            pages: [{ id: 'home', name: 'Home', component: '<main>Hi</main>' }],
+            vibeCssPlugins: [{
+              name: 'Bad block',
+              css: '.ok { color: red; }',
+              blocks: [{ id: 'b1', label: 'X', content: '<div onclick="alert(1)">x</div>' }],
+            }],
+          },
+        },
+      })
+      assert.equal(badBlock.status, 400)
+    })
     await t.test('deletes only the confirmed account and its data, while protecting the administrator', async () => {
       assert.equal((await request('/api/account', { user: 'alice', method: 'DELETE', data: { email: 'wrong@example.com' } })).status, 400)
       assert.equal((await request('/api/account', { user: 'admin', method: 'DELETE', data: { email: 'admin@example.com' } })).status, 403)

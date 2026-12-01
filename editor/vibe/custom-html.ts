@@ -1,47 +1,22 @@
+/**
+ * @fileoverview Safe Custom HTML sanitization and HTTPS iframe embed builder.
+ *
+ * Re-exports embed URL/sandbox validators from `./shared/security` so browser
+ * and Worker validation stay identical, and provides provider presets (YouTube,
+ * Vimeo, Google Maps, Google Forms, Calendly) plus DOMPurify-backed HTML cleaning.
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import DOMPurify from 'dompurify'
+import {
+  ALLOWED_IFRAME_SANDBOX_TOKENS,
+  DEFAULT_EMBED_SANDBOX,
+  safeEmbedSandbox,
+  safeEmbedUrl,
+} from './shared/security'
+
+export { ALLOWED_IFRAME_SANDBOX_TOKENS, DEFAULT_EMBED_SANDBOX, safeEmbedSandbox, safeEmbedUrl }
 
 export const MAX_CUSTOM_HTML_BYTES = 32 * 1024
-
-export const DEFAULT_EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
-
-export const ALLOWED_IFRAME_SANDBOX_TOKENS = new Set([
-  'allow-scripts',
-  'allow-same-origin',
-  'allow-forms',
-  'allow-popups',
-  'allow-popups-to-escape-sandbox',
-  'allow-presentation',
-])
-
-const PRIVATE_HOST_RE = /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|\[?::1\]?|\[?fe80:.*|\[?fc[0-9a-f]{2}:.*|\[?fd[0-9a-f]{2}:.*)$/i
-const PUBLIC_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i
-
-/**
- * Validates that an iframe embed URL is strictly HTTPS, has no embedded
- * credentials, and targets a public domain (blocking loopback/private IPs).
- */
-export function safeEmbedUrl(raw: string): boolean {
-  const value = raw.trim()
-  if (!value || value.length > 2048 || /[\s\r\n\0]|&#|&colon;/i.test(value)) return false
-  try {
-    const parsed = new URL(value)
-    if (parsed.protocol !== 'https:') return false
-    if (parsed.username || parsed.password) return false
-    const host = parsed.hostname.toLowerCase()
-    if (!host || PRIVATE_HOST_RE.test(host) || !PUBLIC_HOSTNAME_RE.test(host)) return false
-    return true
-  } catch {
-    return false
-  }
-}
-
-export function safeEmbedSandbox(raw: string | null | undefined): boolean {
-  if (!raw || !raw.trim()) return false
-  const tokens = raw.trim().toLowerCase().split(/\s+/)
-  if (!tokens.length) return false
-  return tokens.every(token => ALLOWED_IFRAME_SANDBOX_TOKENS.has(token))
-}
 
 export interface EmbedProviderPreset {
   id: string

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Curated M2 site section blocks (navigation, pricing, FAQ,
+ * testimonials, contact form, CTA banners) registered in the Blocks panel.
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { IconName } from './ui/icons'
 

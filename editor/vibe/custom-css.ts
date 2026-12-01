@@ -1,13 +1,21 @@
+/**
+ * @fileoverview Project-level custom CSS manager (`vibeCustomCss`).
+ *
+ * Validates user-authored CSS against the shared {@link UNSAFE_CSS_RE} policy
+ * and syncs it into a dedicated `<style id="vibe-custom-css">` element inside
+ * the GrapesJS canvas iframe (with `body` selectors remapped to the canvas wrapper).
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { Editor } from 'grapesjs'
 import { BODY_CANVAS_CLASS, BODY_TAG_SELECTOR_RE } from '~/editor/grapesjs/body-remap'
+import { MAX_CUSTOM_CSS_BYTES, UNSAFE_CSS_RE, utf8ByteLength } from './shared/security'
 
-export const MAX_CUSTOM_CSS_BYTES = 32 * 1024
-const UNSAFE_CSS_RE = /<\/style|@import|javascript:|vbscript:|expression\s*\(|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i
+export { MAX_CUSTOM_CSS_BYTES }
 
+/** Validates project-level custom CSS size (<= 32 KiB) and rejects unsafe directives. */
 export function validateCustomCss(raw: string): string {
   const css = raw.trim()
-  if (new Blob([css]).size > MAX_CUSTOM_CSS_BYTES) {
+  if (utf8ByteLength(css) > MAX_CUSTOM_CSS_BYTES) {
     throw new Error('Custom CSS cannot exceed 32 KiB.')
   }
   if (UNSAFE_CSS_RE.test(css)) {

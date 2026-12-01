@@ -1,3 +1,7 @@
+/**
+ * @fileoverview D1-backed session lookup, rate limiting, Origin/CSRF
+ * enforcement, fresh-auth checks, and atomic invite/public user registration.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import { Authenticated, Env, HttpError, UserRow, limit, now } from './types'
 import { cookie, hash, mac, origin, randomToken, readCookie, same } from './crypto'

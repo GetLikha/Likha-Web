@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Global CSS custom-property design token manager (`vibeTokens`).
+ *
+ * Persists color, font, and size tokens in project data, validates names/values
+ * against CSS injection, and syncs `:root` variables into the canvas and exports.
+ */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import type { Editor } from 'grapesjs'
 

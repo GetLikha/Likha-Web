@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Responsive viewport definitions and project-scoped custom
+ * breakpoint manager (`vibeBreakpoints`).
+ *
+ * Keeps built-in Desktop/Tablet/Mobile/Reflow viewports immutable while
+ * allowing up to 8 custom breakpoints synced with GrapesJS `DeviceManager`.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { Editor } from 'grapesjs'
 
@@ -103,7 +110,7 @@ export class BreakpointManager {
   }
 
   private syncToEditor() {
-    const existing: string[] = this.editor.Devices.getAll().map(d => String(d.id))
+    const existing: string[] = this.editor.Devices.getAll().map((d: { id: string | number }) => String(d.id))
     for (const id of existing) {
       if (!BUILTIN_IDS.has(id) && !this.custom.some(b => b.id === id)) {
         this.editor.Devices.remove(id)
@@ -125,7 +132,7 @@ export class BreakpointManager {
 export function renderDeviceSelect(select: HTMLSelectElement, editor: Editor) {
   const selectedId = String(editor.Devices.getSelected()?.id || 'desktop')
   select.replaceChildren()
-  editor.Devices.getAll().forEach(device => {
+  editor.Devices.getAll().forEach((device: { id: string | number; getName: () => string; get: (k: string) => unknown }) => {
     const id = String(device.id)
     const name = device.getName()
     const width = String(device.get('width') || '').replace(/px$/, '')

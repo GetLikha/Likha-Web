@@ -2,9 +2,12 @@
 
 ## Current status
 
-Only the static, browser-local 0.1.0 editor can currently be deployed. Hosted account authentication, invitations, admin, cloud persistence and direct publishing do not exist yet. A static deployment does not make these features available, and public access to a static URL is not an invite-only account beta. Do not launch the requested hosted beta until its backend controls and tests exist.
+Likha Web supports two deployment modes from the same build (`dist/vibe/`):
 
-No provider resources have been provisioned, credentials saved, paid plans enabled or deployments reported as successful. The retained upstream Docker/Express deployment is not the Vibe multi-user production architecture.
+1. **Local Edition (static hosting, e.g. Cloudflare Pages):** Ready today with zero backend configuration. Projects and 20-version recovery history stay in browser-local IndexedDB.
+2. **Cloud Workspace Edition (Cloudflare Worker + D1 + Google OIDC / Brevo OTP):** Implemented in `server/vibe/` and verified with 24 automated `workerd` + D1 integration tests, awaiting operator provisioning. Follow [`PLATFORM-SETUP.md`](PLATFORM-SETUP.md) and [`MAINTENANCE.md`](../MAINTENANCE.md) before enabling hosted accounts.
+
+No production provider resources have been provisioned automatically, and no credentials are stored in this repository. The retained upstream Docker/Express deployment is not the Likha Web multi-user production architecture.
 
 ## GitHub fork
 

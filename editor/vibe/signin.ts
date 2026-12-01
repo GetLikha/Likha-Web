@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Sign-in entrypoint (`/signin`) supporting passwordless 8-digit
+ * email codes, Google OIDC login/linking, and graceful local-edition fallback.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import './dashboard.scss'
 import './signin.scss'
@@ -5,7 +9,7 @@ import './ui/motion.scss'
 import { applyTheme } from './ui/theme'
 import { applyMotionPreference, installPageTransitions } from './ui/motion'
 import { api, platform } from './platform-client'
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+import { $ } from './shared/dom'
 let challenge = ''
 let busy = false
 const parameters = new URL(location.href).searchParams
@@ -32,7 +36,7 @@ $('invite').addEventListener('input', googleLink)
 $<HTMLFormElement>('email-form').addEventListener('submit', event => {
   event.preventDefault()
   void run(async () => {
-    const result = await api('/api/auth/email/start', 'POST', { email: $<HTMLInputElement>('email').value.trim(), invite: $<HTMLInputElement>('invite').value.trim() })
+    const result = await api<{ challenge: string; message: string }>('/api/auth/email/start', 'POST', { email: $<HTMLInputElement>('email').value.trim(), invite: $<HTMLInputElement>('invite').value.trim() })
     challenge = result.challenge
     $('email-form').hidden = true; $('google').hidden = true; $('code-form').hidden = false
     message(result.message); $('code').focus()

@@ -1,3 +1,11 @@
+/**
+ * @fileoverview Cryptographic primitives, signed cookie helpers, and strict
+ * `APP_ORIGIN` validation for the Cloudflare Worker.
+ *
+ * Uses Web Crypto (`SHA-256`, `HMAC-SHA-256`, `AES-GCM` with AAD) and
+ * constant-time comparison ({@link same}) so secrets and session cookies are
+ * never exposed or vulnerable to timing side-channels.
+ */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import { Env, HttpError } from './types'
 const encoder = new TextEncoder()
