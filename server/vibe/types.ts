@@ -7,6 +7,7 @@
 export interface Env {
   DB: D1Database
   ASSETS?: Fetcher
+  COLLAB_ROOM?: DurableObjectNamespace
   APP_ORIGIN: string
   ENVIRONMENT?: string
   AUTH_SECRET: string

@@ -23,6 +23,8 @@ import {
 } from '~/editor/vibe/shared/security'
 import { Authenticated, Env, HttpError, body, identifier, json, limit } from './types'
 import { rate } from './session'
+import { notifyCollabRoom, resolveProjectAccess } from './collaboration'
+import type { CollabRole } from './collab-room'
 
 const MAX_BYTES = 512 * 1024
 const HISTORY = 10
@@ -186,15 +188,7 @@ export async function projectData(value: unknown): Promise<string> {
   return serialized
 }
 
-async function owned(env: Env, id: string, user: string): Promise<ProjectRow> {
-  const project = await env.DB.prepare('SELECT * FROM projects WHERE id=? AND owner_id=?')
-    .bind(id, user)
-    .first<ProjectRow>()
-  if (!project) throw new HttpError(404, 'Site not found in your workspace.')
-  return project
-}
-
-async function record(env: Env, project: VersionRow | ProjectRow) {
+async function record(env: Env, project: VersionRow | ProjectRow, role?: CollabRole) {
   const id = 'id' in project ? project.id : project.project_id
   const chunks = await env.DB.prepare(
     'SELECT content FROM project_chunks WHERE project_id=? AND revision=? ORDER BY part',
@@ -207,20 +201,25 @@ async function record(env: Env, project: VersionRow | ProjectRow) {
     name: project.name,
     revision: project.revision,
     updatedAt: project.updated_at,
+    ...(role ? { role } : {}),
     data: JSON.parse(chunks.results.map(chunk => chunk.content).join('')) as unknown,
   }
 }
 
-/** Lists up to 5 sites owned by the authenticated user, newest first. */
+/** Lists owned and shared sites accessible to the authenticated user, newest first. */
 export async function projectList(env: Env, auth: Authenticated): Promise<Response> {
   const projects = await env.DB.prepare(
-    'SELECT * FROM projects WHERE owner_id=? ORDER BY updated_at DESC LIMIT 5',
-  ).bind(auth.user.id).all<ProjectRow>()
+    `SELECT p.*, 'owner' AS access_role FROM projects p WHERE p.owner_id=?
+     UNION ALL
+     SELECT p.*, m.role AS access_role FROM projects p JOIN project_members m ON m.project_id=p.id WHERE m.user_id=?
+     ORDER BY updated_at DESC LIMIT 25`,
+  ).bind(auth.user.id, auth.user.id).all<ProjectRow & { access_role: CollabRole }>()
   const result = projects.results.map(project => ({
     id: project.id,
     name: project.name,
     revision: project.revision,
     updatedAt: project.updated_at,
+    role: project.access_role,
     summary: {
       heading: project.overview_heading || project.name,
       excerpt: project.overview_excerpt,
@@ -237,31 +236,31 @@ export async function projectList(env: Env, auth: Authenticated): Promise<Respon
   })
 }
 
-/** Fetches the latest revision (or version history metadata) of an owned site. */
+/** Fetches the latest revision (or version history metadata) of an accessible site. */
 export async function projectGet(env: Env, auth: Authenticated, id: string, history = false): Promise<Response> {
-  const project = await owned(env, identifier(id), auth.user.id)
-  if (!history) return json({ project: await record(env, project) })
+  const access = await resolveProjectAccess(env, id, auth.user.id)
+  if (!history) return json({ project: await record(env, access.project, access.role) })
   const versions = await env.DB.prepare(
     'SELECT * FROM project_versions WHERE project_id=? ORDER BY revision DESC LIMIT ?',
-  ).bind(id, HISTORY).all<VersionRow>()
+  ).bind(access.project.id, HISTORY).all<VersionRow>()
   const result = versions.results.map(version => ({
-    id,
+    id: access.project.id,
     name: version.name,
     revision: version.revision,
     updatedAt: version.updated_at,
   }))
-  return json({ versions: result })
+  return json({ versions: result, role: access.role })
 }
 
-/** Fetches a specific historical revision of an owned site. */
+/** Fetches a specific historical revision of an accessible site. */
 export async function projectVersion(env: Env, auth: Authenticated, id: string, revision: number): Promise<Response> {
-  await owned(env, identifier(id), auth.user.id)
+  const access = await resolveProjectAccess(env, id, auth.user.id)
   if (!Number.isSafeInteger(revision) || revision < 1) throw new HttpError(400, 'Invalid version number.')
   const version = await env.DB.prepare(
     'SELECT * FROM project_versions WHERE project_id=? AND revision=?',
-  ).bind(id, revision).first<VersionRow>()
+  ).bind(access.project.id, revision).first<VersionRow>()
   if (!version) throw new HttpError(404, 'This version is no longer retained.')
-  return json({ project: await record(env, version) })
+  return json({ project: await record(env, version, access.role) })
 }
 
 /**
@@ -283,6 +282,16 @@ export async function projectSave(request: Request, env: Env, auth: Authenticate
   const data = await projectData(input.data)
   const name = input.name.trim()
   const expected = Number(input.expectedRevision)
+  let ownerId = auth.user.id
+  let role: CollabRole = 'owner'
+  if (expected > 0) {
+    const access = await resolveProjectAccess(env, id, auth.user.id)
+    if (access.role === 'viewer') {
+      throw new HttpError(403, 'Viewers cannot modify this site. Ask the site owner for Editor access.')
+    }
+    ownerId = access.project.owner_id
+    role = access.role
+  }
   const overview = input.summary && typeof input.summary === 'object' ? input.summary as Record<string, unknown> : {}
   const heading = typeof overview.heading === 'string' ? overview.heading.slice(0, 160) : name
   const excerpt = typeof overview.excerpt === 'string' ? overview.excerpt.slice(0, 200) : ''
@@ -297,21 +306,21 @@ export async function projectSave(request: Request, env: Env, auth: Authenticate
     ? env.DB.prepare(
       `INSERT INTO projects(id,owner_id,name,revision,updated_at,operation_id,overview_heading,overview_excerpt,page_count) SELECT ?,?,?,1,?,?,?,?,? WHERE (SELECT COUNT(*) FROM projects WHERE owner_id=?)<? AND ${underQuota} ON CONFLICT(id) DO NOTHING`,
     ).bind(
-      id, auth.user.id, name, updated, operation, heading, excerpt, pages,
-      auth.user.id, limit(env.MAX_SITES_PER_USER, 3, 5), id, expected + 1 - HISTORY, bytes, quota,
+      id, ownerId, name, updated, operation, heading, excerpt, pages,
+      ownerId, limit(env.MAX_SITES_PER_USER, 3, 5), id, expected + 1 - HISTORY, bytes, quota,
     )
     : env.DB.prepare(
       `UPDATE projects SET name=?,revision=revision+1,updated_at=?,operation_id=?,overview_heading=?,overview_excerpt=?,page_count=? WHERE id=? AND owner_id=? AND revision=? AND ${underQuota}`,
     ).bind(
       name, updated, operation, heading, excerpt, pages,
-      id, auth.user.id, expected, id, expected + 1 - HISTORY, bytes, quota,
+      id, ownerId, expected, id, expected + 1 - HISTORY, bytes, quota,
     )
 
   const queries = [
     mutation,
     env.DB.prepare(
       'INSERT INTO project_versions(project_id,revision,name,updated_at,bytes,operation_id) SELECT id,revision,name,updated_at,?,operation_id FROM projects WHERE id=? AND owner_id=? AND operation_id=?',
-    ).bind(bytes, id, auth.user.id, operation),
+    ).bind(bytes, id, ownerId, operation),
   ]
   for (let offset = 0, part = 0; offset < data.length; part++) {
     let end = Math.min(data.length, offset + D1_CHUNK_CHARS)
@@ -320,22 +329,28 @@ export async function projectSave(request: Request, env: Env, auth: Authenticate
     queries.push(
       env.DB.prepare(
         'INSERT INTO project_chunks(project_id,revision,part,content) SELECT id,revision,?,? FROM projects WHERE id=? AND owner_id=? AND operation_id=?',
-      ).bind(part, data.slice(offset, end), id, auth.user.id, operation),
+      ).bind(part, data.slice(offset, end), id, ownerId, operation),
     )
     offset = end
   }
   queries.push(
     env.DB.prepare(
       'DELETE FROM project_versions WHERE project_id=? AND revision<=? AND EXISTS(SELECT 1 FROM projects WHERE id=? AND owner_id=? AND operation_id=?)',
-    ).bind(id, expected + 1 - HISTORY, id, auth.user.id, operation),
+    ).bind(id, expected + 1 - HISTORY, id, ownerId, operation),
   )
 
   const results = await env.DB.batch(queries)
   if (!results[0].meta.changes) {
     throw new HttpError(409, 'The site changed elsewhere or a workspace/storage limit was reached. Export your edits before reopening; nothing was overwritten.')
   }
+  await notifyCollabRoom(env, id, '/internal/revision', {
+    revision: expected + 1,
+    updatedBy: auth.user.name,
+    updatedById: auth.user.id,
+    updatedAt: updated,
+  })
   // Return the exact accepted revision rather than re-reading a later concurrent writer's data.
-  return json({ project: { id, name, revision: expected + 1, updatedAt: updated, data: input.data } })
+  return json({ project: { id, name, revision: expected + 1, updatedAt: updated, role, data: input.data } })
 }
 
 /** Deletes an owned site and its cascaded version history when `expectedRevision` matches. */

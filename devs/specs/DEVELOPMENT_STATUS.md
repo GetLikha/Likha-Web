@@ -2,21 +2,21 @@
 
 Living checkpoint for whoever continues Likha Web development (human or AI agent). Read this together with [`devs/AGENT.md`](../AGENT.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every substantial session.
 
-**Last updated:** 2026-12-01 (Milestone 2.5 — Production-Readiness Refactor & Repository Cleanup)
-**Current milestone:** Milestone 2.5 complete → Ready for Milestone 3 (Multi-User Collaboration)
-**Active branch:** `antigravity/m2-5-codebase-refactoring`
+**Last updated:** 2026-12-01 (Milestone 3 — Multi-User Workspaces & Live Collaboration)
+**Current milestone:** Milestone 3 complete in code & tested locally → Ready for Milestone 4 (Direct Publishing)
+**Active branch:** `antigravity/m3-collaboration`
 
-## Verification Baseline (Milestone 2.5)
+## Verification Baseline (Milestone 3)
 
 | Check | Result |
 | :--- | :--- |
 | `npm run security:secrets` | Pass (0 secret signatures) |
 | `npm run typecheck` (`tsconfig.vibe.json` + `tsconfig.platform.json`) | Pass (0 errors; `editor/vibe/` clean under `--strict`) |
 | `npm run lint` (i18n sync + strict ESLint on `editor/vibe/**` & `server/vibe/**`) | Pass (0 errors, 0 warnings) |
-| `npm test -- --runInBand` (Jest) | Pass — **50 suites / 249 tests** |
-| `npm run test:platform` (`workerd` + D1, mocked Google/Brevo) | Pass — **24 / 24 tests** (including new `vibeCssPlugins` server validation) |
+| `npm test -- --runInBand` (Jest) | Pass — **51 suites / 250 tests** (including `collab-client.test.ts`) |
+| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **26 / 26 tests** (roles, invites, concurrent 409 conflicts, WebSocket presence/chat, `4003` revocation kick) |
 | `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass (2 expected GrapesJS chunk-size warnings) |
-| `npm run build:platform` (Wrangler dry-run) | Pass (use `XDG_CONFIG_HOME=/tmp/wrangler-cfg WRANGLER_LOG_PATH=/tmp/wrangler-logs` in sandboxed environments) |
+| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (103.37 KiB / 27.56 KiB gzipped) |
 | `npm run benchmark:bundles` | Pass → `devs/benchmarks/vibe-bundle.json` |
 
 ## Completed in Milestone 2.5
@@ -35,7 +35,7 @@ Living checkpoint for whoever continues Likha Web development (human or AI agent
 | Global design tokens, Custom CSS, Custom CSS Plugins, safe Custom HTML & HTTPS embeds, pure-CSS + runtime interactions | Done (M2–M2.5) | Unified client + Worker validation via `shared/security.ts` |
 | Local CMS, shared header/footer, reusable components (unlink/rename), safe asset library, Silex V3 import, static ZIP export | Done (M1–M2.5) | Single-pass shared CSS export |
 | Cloud Workspace Edition (`server/vibe/` Worker + D1 auth, sessions, invites, admin, chunked versioned projects) | Done in code, not deployed | 24 integration tests pass; awaiting operator Cloudflare/Google/Brevo provisioning |
-| Multi-user collaboration (roles, invitations, Durable Object live sync & presence) | Not started | Next milestone (M3) |
+| Multi-user collaboration (roles, invitations, Durable Object live sync & presence, bounded chat) | Done in code, tested locally (M3) | `CollabRoom` Durable Object (hibernatable WebSockets), D1 `0002_collaboration.sql`, `collab-client.ts`, Share/Chat dialogs; awaiting Cloudflare staging deploy |
 | Direct publishing (GitHub & Cloudflare Pages) | Not started | Planned (M4) |
 | Cloudflare free-tier usage guardrails (70 / 75 / 80% ceiling) | Not started | Planned (M5) |
 

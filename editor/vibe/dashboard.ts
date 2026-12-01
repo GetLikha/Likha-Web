@@ -12,6 +12,7 @@ import { applyMotionPreference, installPageTransitions, staggerCards } from './u
 import { installIcons } from './ui/icons'
 import { ProjectListing, ProjectRecord, ProjectRepository } from './project-store'
 import { api, currentAccount, openRepository, platform, signOut } from './platform-client'
+import { acceptCollabInvite } from './collab-client'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
 import { baseCss, createTemplate, templateCatalog, TemplateId } from './templates'
 import { filterProjects, projectName, projectSummary } from './dashboard-data'
@@ -209,6 +210,17 @@ void run(async () => {
   store = await openRepository()
   if (store.kind === 'cloud') {
     const account = currentAccount()!
+    const collabCode = new URL(location.href).searchParams.get('collab')
+    if (collabCode) {
+      window.history.replaceState(null, '', '/dashboard')
+      try {
+        const joined = await acceptCollabInvite(collabCode)
+        location.assign(`/editor?project=${encodeURIComponent(joined.projectId)}`)
+        return
+      } catch (error) {
+        message(error instanceof Error ? error.message : 'Could not accept collaboration invitation.', true)
+      }
+    }
     $('workspace-status').textContent = account.email
     document.querySelector<HTMLElement>('.workspace-label strong')!.textContent = account.name
     document.querySelector<HTMLElement>('.edition')!.textContent = 'Private workspace'

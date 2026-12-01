@@ -14,6 +14,7 @@ import './ui/context-menu.scss'
 import './ui/simple-mode.scss'
 import './ui/motion.scss'
 import './ui/onboarding-tour.scss'
+import './ui/collab.scss'
 
 import type { Asset, Block, Component, CssRule, Editor, ProjectData } from 'grapesjs'
 import { applyTheme, setTheme } from './ui/theme'
@@ -46,7 +47,9 @@ import type { CmsCollection } from './cms-data'
 import { ensureSharedLayout, selectShared, syncSharedLayout } from './shared-layout'
 import { baseCss, createTemplate, initialProject, isTemplateId, templateCatalog } from './templates'
 import type { ProjectRecord, ProjectRepository } from './project-store'
-import { openRepository } from './platform-client'
+import { currentAccount, openRepository } from './platform-client'
+import { CollabChatMessage, CollabClient } from './collab-client'
+import { openChatDialog, openShareDialog } from './editor/collab-dialogs'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
 import { $, downloadBlob, element } from './shared/dom'
 import { createDialogUi } from './editor/dialog-helpers'
@@ -87,6 +90,8 @@ let pendingViewportRect: RectSnapshot | null = null
 let propertySearch: ReturnType<typeof bindPropertySearch> | undefined
 let simpleMode: ReturnType<typeof createSimpleModeController> | undefined
 let onboardingTour: ReturnType<typeof createOnboardingTour> | undefined
+let collab: CollabClient | undefined
+let liveChatAppend: ((msg: CollabChatMessage) => void) | undefined
 let dialogs: EditorDialogs
 let panels: EditorPanels
 
@@ -991,6 +996,62 @@ async function start(): Promise<void> {
   updateSelection()
   attachRuntimeAttributeGuard(editor, ui.notify)
   status(store.savedLabel)
+
+  // Enable real-time collaboration UI only when backed by the cloud platform.
+  if (store.kind === 'cloud') {
+    const account = currentAccount()
+    if (account) {
+      $('collab-bar').hidden = false
+      const dialogHost = { ui, getProjectId: () => current.id, getCurrentUserId: () => account.id }
+      $('collab-share').onclick = () => { void openShareDialog(dialogHost) }
+      $('collab-chat').onclick = () => { void openChatDialog(dialogHost).then(fn => { liveChatAppend = fn }) }
+      const connectCollab = () => {
+        collab?.dispose()
+        collab = new CollabClient({
+          projectId: current.id,
+          currentUserId: account.id,
+          avatarsContainer: $('collab-avatars'),
+          cursorOverlay: $('collab-cursors'),
+          onChat: msg => { liveChatAppend?.(msg) },
+          onRevoked: () => {
+            ui.notify('Your access to this site was revoked.', true)
+            setTimeout(() => location.assign('/dashboard'), 1200)
+          },
+          onRevision: event => {
+            if (event.updatedById === account.id || event.revision <= current.revision) return
+            if (generation === savedGeneration) {
+              void store.get(current.id).then(fresh => {
+                if (fresh && generation === savedGeneration) {
+                  void openProject(fresh).then(() => ui.notify(`Synced revision ${fresh.revision} from ${event.updatedBy}.`))
+                }
+              })
+            } else {
+              ui.notify(`${event.updatedBy} saved revision ${event.revision}. Export your backup or reload before saving to avoid a conflict.`, true)
+            }
+          },
+        })
+        collab.connect()
+      }
+      connectCollab()
+      const canvasArea = $('canvas')
+      canvasArea.addEventListener('pointermove', event => {
+        const rect = canvasArea.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return
+        collab?.sendPresence({
+          pageId: editor.Pages.getSelected()?.getId() || '',
+          selectedId: editor.getSelected()?.getId() || '',
+          cursor: { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height },
+        })
+      })
+      editor.on('page:select component:selected', () => {
+        collab?.sendPresence({
+          pageId: editor.Pages.getSelected()?.getId() || '',
+          selectedId: editor.getSelected()?.getId() || '',
+        })
+      })
+      editor.on('destroy', () => collab?.dispose())
+    }
+  }
 
   onboardingTour = createOnboardingTour({
     onFinish: outcome => {

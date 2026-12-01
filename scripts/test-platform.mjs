@@ -35,13 +35,15 @@ const outboundService = async request => {
   }
   throw new Error('An unexpected external request was blocked by the integration harness.')
 }
-const mf = new Miniflare({ modules: true, scriptPath: 'dist/platform/worker.mjs', compatibilityDate: '2026-07-01', outboundService, d1Databases: ['DB'], bindings: {
+const mf = new Miniflare({ modules: true, scriptPath: 'dist/platform/worker.mjs', compatibilityDate: '2026-07-01', outboundService, d1Databases: ['DB'], durableObjects: { COLLAB_ROOM: 'CollabRoom' }, bindings: {
   APP_ORIGIN: origin, AUTH_SECRET: secret, GOOGLE_CLIENT_ID: 'local-test-client', GOOGLE_CLIENT_SECRET: randomBytes(32).toString('base64url'), BREVO_API_KEY: randomBytes(32).toString('hex'), EMAIL_FROM: 'sender@example.com', REGISTRATION_MODE: 'invite', MAX_USERS: '20', MAX_SITES_PER_USER: '3', MAX_STORAGE_BYTES: String(64 * 1024 * 1024),
 } })
 const db = await mf.getD1Database('DB')
-for (const statement of (await readFile('server/vibe/migrations/0001_platform.sql', 'utf8')).split(';').map(statement => statement.trim()).filter(Boolean)) await db.prepare(statement).run()
+for (const file of ['server/vibe/migrations/0001_platform.sql', 'server/vibe/migrations/0002_collaboration.sql']) {
+  for (const statement of (await readFile(file, 'utf8')).split(';').map(statement => statement.trim()).filter(Boolean)) await db.prepare(statement).run()
+}
 const people = {}
-for (const id of ['alice', 'bob', 'admin']) {
+for (const id of ['alice', 'bob', 'carol', 'dave', 'admin']) {
   const token = randomBytes(32).toString('base64url')
   people[id] = { token, csrf: mac(`csrf:${token}`), cookie: `__Host-vibe-session=${token}` }
   await db.prepare('INSERT INTO users(id,email,name,role,created_at) VALUES(?,?,?,?,?)').bind(id, `${id}@example.com`, id, id === 'admin' ? 'admin' : 'user', timestamp).run()
@@ -103,7 +105,7 @@ try {
       assert.equal((await save('site', 0, 'Original')).status, 200)
       assert.equal((await request('/api/projects/site', { user: 'bob' })).status, 404)
       assert.equal((await request('/api/projects/site/history', { user: 'bob' })).status, 404)
-      assert.equal((await save('site', 1, 'Stolen', 'bob')).status, 409)
+      assert.equal((await save('site', 1, 'Stolen', 'bob')).status, 404)
       assert.equal((await request('/api/projects/site', { user: 'bob', method: 'DELETE', data: { expectedRevision: 1 } })).status, 409)
       assert.deepEqual((await request('/api/projects', { user: 'bob' })).value.projects, [])
       assert.equal((await request('/api/projects/site/versions/1', { user: 'bob' })).status, 404)
@@ -302,6 +304,101 @@ try {
         },
       })
       assert.equal(badBlock.status, 400)
+    })
+    await t.test('enforces owner/editor/viewer roles, invitations, concurrent save conflicts, and bounded chat', async () => {
+      // Create a fresh shared site owned by Alice
+      assert.equal((await save('collab-site', 0, 'Initial Collab', 'alice')).status, 200)
+      // Non-members cannot read site, chat, or members
+      assert.equal((await request('/api/projects/collab-site', { user: 'dave' })).status, 404)
+      assert.equal((await request('/api/projects/collab-site/chat', { user: 'dave' })).status, 404)
+
+      // Alice invites Dave (email-locked editor) and Carol (viewer)
+      const daveInv = await request('/api/projects/collab-site/invites', { user: 'alice', method: 'POST', data: { email: 'dave@example.com', role: 'editor', days: 7 } })
+      assert.equal(daveInv.status, 201)
+      const carolInv = await request('/api/projects/collab-site/invites', { user: 'alice', method: 'POST', data: { email: 'carol@example.com', role: 'viewer', days: 7 } })
+      assert.equal(carolInv.status, 201)
+
+      // Carol cannot claim Dave's email-locked invite
+      assert.equal((await request('/api/collab/invites/accept', { user: 'carol', method: 'POST', data: { code: daveInv.value.code } })).status, 403)
+
+      // Dave and Carol accept their invites
+      assert.equal((await request('/api/collab/invites/accept', { user: 'dave', method: 'POST', data: { code: daveInv.value.code } })).status, 200)
+      // Single-use invite cannot be reused
+      assert.equal((await request('/api/collab/invites/accept', { user: 'dave', method: 'POST', data: { code: daveInv.value.code } })).status, 403)
+      assert.equal((await request('/api/collab/invites/accept', { user: 'carol', method: 'POST', data: { code: carolInv.value.code } })).status, 200)
+
+      // Dave sees shared site in project list with role 'editor' and can save revision 2
+      const daveList = await request('/api/projects', { user: 'dave' })
+      assert.equal(daveList.value.projects.find(p => p.id === 'collab-site')?.role, 'editor')
+      assert.equal((await save('collab-site', 1, 'Edited by Dave', 'dave')).status, 200)
+      // Dave cannot invite others or delete Alice's site
+      assert.equal((await request('/api/projects/collab-site/invites', { user: 'dave', method: 'POST', data: { role: 'viewer' } })).status, 403)
+      assert.equal((await request('/api/projects/collab-site', { user: 'dave', method: 'DELETE', data: { expectedRevision: 2 } })).status, 409)
+
+      // Carol (viewer) can read site and post chat, but CANNOT save edits
+      assert.equal((await request('/api/projects/collab-site', { user: 'carol' })).status, 200)
+      assert.equal((await save('collab-site', 2, 'Viewer write attempt', 'carol')).status, 403)
+      assert.equal((await request('/api/projects/collab-site/chat', { user: 'carol', method: 'POST', data: { body: 'Looks great!' } })).status, 201)
+      const chatRes = await request('/api/projects/collab-site/chat', { user: 'alice' })
+      assert.equal(chatRes.status, 200)
+      assert.equal(chatRes.value.messages.at(-1)?.body, 'Looks great!')
+
+      // Concurrent edit conflict between Alice and Dave on revision 2 -> exactly one wins, one gets 409
+      const [aliceSave, daveSave] = await Promise.all([
+        save('collab-site', 2, 'Alice concurrent edit', 'alice'),
+        save('collab-site', 2, 'Dave concurrent edit', 'dave'),
+      ])
+      assert.deepEqual([aliceSave.status, daveSave.status].sort(), [200, 409])
+    })
+    await t.test('broadcasts real-time presence/chat over Durable Object WebSockets and kicks revoked collaborators', async () => {
+      // Non-member WebSocket upgrade is rejected
+      const nonMemberWs = await mf.dispatchFetch(`${origin}/api/projects/collab-site/realtime`, {
+        headers: { Upgrade: 'websocket', Cookie: people.admin.cookie },
+      })
+      assert.equal(nonMemberWs.status, 404)
+
+      const aliceRes = await mf.dispatchFetch(`${origin}/api/projects/collab-site/realtime`, {
+        headers: { Upgrade: 'websocket', Cookie: people.alice.cookie },
+      })
+      assert.equal(aliceRes.status, 101)
+      const aliceWs = aliceRes.webSocket
+      aliceWs.accept()
+
+      const daveRes = await mf.dispatchFetch(`${origin}/api/projects/collab-site/realtime`, {
+        headers: { Upgrade: 'websocket', Cookie: people.dave.cookie },
+      })
+      assert.equal(daveRes.status, 101)
+      const daveWs = daveRes.webSocket
+      daveWs.accept()
+
+      const aliceEvents = []
+      aliceWs.addEventListener('message', ev => aliceEvents.push(JSON.parse(String(ev.data))))
+      const daveEvents = []
+      let daveCloseCode = 0
+      daveWs.addEventListener('message', ev => daveEvents.push(JSON.parse(String(ev.data))))
+      daveWs.addEventListener('close', ev => { daveCloseCode = ev.code })
+
+      // Dave sends live cursor presence -> Alice receives it
+      daveWs.send(JSON.stringify({ type: 'presence', pageId: 'home', selectedId: 'hero', cursor: { x: 0.42, y: 0.75 } }))
+      await new Promise(resolve => setTimeout(resolve, 60))
+      const presenceMsg = aliceEvents.findLast(e => e.type === 'presence')
+      assert.ok(presenceMsg?.peers.some(p => p.userId === 'dave' && p.cursor?.x === 0.42))
+
+      // Alice posts chat -> Dave receives real-time chat broadcast
+      await request('/api/projects/collab-site/chat', { user: 'alice', method: 'POST', data: { body: 'Live ping!' } })
+      await new Promise(resolve => setTimeout(resolve, 60))
+      assert.ok(daveEvents.some(e => e.type === 'chat' && e.message?.body === 'Live ping!'))
+
+      // Alice revokes Dave's membership -> Dave's WebSocket closes with 4003 and HTTP access is immediately gone
+      assert.equal((await request('/api/projects/collab-site/members/dave', { user: 'alice', method: 'DELETE', headers: { Origin: origin } })).status, 200)
+      await new Promise(resolve => setTimeout(resolve, 60))
+      assert.equal(daveCloseCode, 4003)
+      assert.equal((await request('/api/projects/collab-site', { user: 'dave' })).status, 404)
+
+      aliceWs.close(1000, 'done')
+      // Clean up collab-site so Alice's site count remains clean for subsequent tests
+      const latest = await request('/api/projects/collab-site', { user: 'alice' })
+      await request('/api/projects/collab-site', { user: 'alice', method: 'DELETE', data: { expectedRevision: latest.value.project.revision } })
     })
     await t.test('deletes only the confirmed account and its data, while protecting the administrator', async () => {
       assert.equal((await request('/api/account', { user: 'alice', method: 'DELETE', data: { email: 'wrong@example.com' } })).status, 400)

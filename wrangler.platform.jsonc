@@ -28,5 +28,15 @@
     "database_id": "00000000-0000-0000-0000-000000000000",
     "migrations_dir": "server/vibe/migrations"
   }],
+  "durable_objects": {
+    "bindings": [{
+      "name": "COLLAB_ROOM",
+      "class_name": "CollabRoom"
+    }]
+  },
+  "migrations": [{
+    "tag": "v1",
+    "new_sqlite_classes": ["CollabRoom"]
+  }],
   "triggers": { "crons": ["0 3 * * *"] }
 }

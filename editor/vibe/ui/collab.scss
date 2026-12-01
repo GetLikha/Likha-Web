@@ -1,0 +1,114 @@
+/* Likha Web — Cloud Collaboration Presence, Cursors, Share & Chat Styles */
+
+.collab-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.collab-avatars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.collab-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 2px solid var(--surface, #fff);
+  box-shadow: 0 1px 4px rgba(10, 17, 19, 0.2);
+}
+
+.collab-cursor-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.collab-cursor {
+  position: absolute;
+  transform: translate3d(0, 0, 0);
+  transition: left 70ms linear, top 70ms linear;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #0a1113;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+}
+
+.collab-cursor-label {
+  display: inline-block;
+  margin-top: 2px;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(10, 17, 19, 0.2);
+}
+
+.collab-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+  }
+}
+
+.collab-chat-list {
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.collab-chat-msg {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--raised);
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

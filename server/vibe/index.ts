@@ -13,7 +13,9 @@ import { csrf, requireOrigin, session } from './session'
 import { emailStart, emailVerify, googleCallback, googleStart } from './auth'
 import { deleteAccount, logout, logoutOthers, sessionInfo } from './account'
 import { handleAdminRequest } from './admin'
+import { handleCollabRequest } from './collaboration'
 import { projectDelete, projectGet, projectList, projectSave, projectVersion } from './projects'
+export { CollabRoom } from './collab-room'
 
 function logSecurityEvent(status: number, method: string, path: string, reason: string): void {
   if (![401, 403, 429, 500].includes(status)) return
@@ -73,7 +75,7 @@ export default {
             globalSavesPerDay: 500,
           },
           driveEnabled: false,
-          collaborationEnabled: false,
+          collaborationEnabled: true,
           publishingEnabled: false,
         })
       }
@@ -104,6 +106,9 @@ export default {
         if (!project[2] && request.method === 'PUT') return await projectSave(request, env, auth, project[1])
         if (!project[2] && request.method === 'DELETE') return await projectDelete(request, env, auth, project[1])
       }
+
+      const collabResponse = await handleCollabRequest(request, env, auth, path)
+      if (collabResponse) return collabResponse
 
       const adminResponse = await handleAdminRequest(request, env, auth, path)
       if (adminResponse) return adminResponse
@@ -146,6 +151,7 @@ export default {
       env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=?').bind(timestamp),
       env.DB.prepare('DELETE FROM rate_limits WHERE expires_at<=?').bind(timestamp),
       env.DB.prepare('DELETE FROM beta_invites WHERE expires_at<?').bind(timestamp - 90 * 86400),
+      env.DB.prepare('DELETE FROM project_invites WHERE expires_at<?').bind(timestamp - 30 * 86400),
     ])
   },
 } satisfies ExportedHandler<Env>
