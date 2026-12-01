@@ -2,7 +2,7 @@
 import type { Editor } from 'grapesjs'
 import { htmlDocument, MAX_PROJECT_BYTES, pageFilename, validateProject } from './project-format'
 import { buildTokensCss, sanitizeTokens } from './design-tokens'
-import { INTERACTIONS_CSS, htmlUsesInteractions } from './interactions'
+import { INTERACTIONS_CSS, LIKHA_MOTION_RUNTIME, htmlUsesInteractions, htmlUsesInteractiveRuntime } from './interactions'
 import { validateCustomCss } from './custom-css'
 
 export function renderPage(editor: Editor, index: number, projectName: string): string {
@@ -45,12 +45,22 @@ export async function buildSiteArchive(editor: Editor, projectName: string): Pro
     }
     return path
   })
+  let usesMotionRuntime = false
   editor.Pages.getAll().forEach((page, index) => {
     const filename = pageFilename(page.getId(), index, typeof page.get('slug') === 'string' ? String(page.get('slug')) : undefined, Boolean(page.get('is404')))
     if (files[filename]) throw new Error('Two page filenames collide. Change the duplicate page slug or ID before exporting.')
-    files[filename] = strToU8(extractAssets(renderPage(editor, index, projectName)))
+    let rendered = extractAssets(renderPage(editor, index, projectName))
+    if (htmlUsesInteractiveRuntime(rendered)) {
+      usesMotionRuntime = true
+      rendered = rendered.replace('</body>', '<script defer src="assets/likha-motion.js"></script></body>')
+    }
+    files[filename] = strToU8(rendered)
   })
-  files['_headers'] = strToU8('/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src \'self\'; script-src \'none\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: https:; media-src \'self\' https:; font-src \'self\' data: https:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'self\' https:; frame-ancestors \'self\'\n')
+  if (usesMotionRuntime) {
+    files['assets/likha-motion.js'] = strToU8(LIKHA_MOTION_RUNTIME)
+  }
+  const scriptPolicy = usesMotionRuntime ? '\'self\'' : '\'none\''
+  files['_headers'] = strToU8(`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self' data: https:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self' https:; frame-ancestors 'self'\n`)
   files['README.txt'] = strToU8('Open index.html to view your site. Each page includes its CSS. Local images are included in assets/. Remote image URLs remain external dependencies. Only CMS entries included in the website generate public pages. Editable project data and drafts are deliberately excluded from this upload ZIP: use Export editable project in Likha Web to download a separate private backup. Forms need an external backend for submissions. The _headers file supplies a script-disabled Content Security Policy on hosts supporting that format; configure equivalent HTTP headers on other hosts. No Likha Web runtime is needed.\n')
   return zipSync(files, { level: 6 })
 }

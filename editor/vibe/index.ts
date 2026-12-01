@@ -14,7 +14,7 @@ import { duplicatePage, resolvePageFilename, updatePageSettings } from './page-s
 import { addRemoteImageAsset, findAssetUsage, formatAssetUsageSummary } from './asset-manager'
 import { DesignTokenManager, TokenKind } from './design-tokens'
 import { deleteUserComponent, detachComponentInstance, isDetachableInstance, listUserComponents, renameComponent } from './components-manager'
-import { getElementInteraction, setElementInteraction, syncInteractionsCanvasCss } from './interactions'
+import { getElementInteraction, htmlUsesInteractiveRuntime, setElementInteraction, syncInteractionsCanvasCss } from './interactions'
 import { CustomCssManager } from './custom-css'
 import { M2_SITE_BLOCKS } from './site-blocks'
 import grapesjs, { Component, Editor, ProjectData } from 'grapesjs'
@@ -520,8 +520,9 @@ function updateSelection() {
   const inter = getElementInteraction(selected)
   $<HTMLSelectElement>('interaction-hover').value = inter.hover
   $<HTMLSelectElement>('interaction-entrance').value = inter.entrance
+  $<HTMLSelectElement>('interaction-motion').value = inter.motion
   $<HTMLSelectElement>('interaction-speed').value = inter.speed
-  ;['interaction-hover', 'interaction-entrance', 'interaction-speed'].forEach(id => { $<HTMLSelectElement>(id).disabled = !editable })
+  ;['interaction-hover', 'interaction-entrance', 'interaction-motion', 'interaction-speed'].forEach(id => { $<HTMLSelectElement>(id).disabled = !editable })
   ;['move-up', 'move-down'].forEach(id => $<HTMLButtonElement>(id).disabled = !editable || selected?.get('draggable') === false)
   $<HTMLButtonElement>('create-component').disabled = !editable || !!(selected && editor.Components.getSymbolInfo(selected).isSymbol)
   $<HTMLButtonElement>('undo').disabled = !editor.UndoManager.hasUndo()
@@ -575,9 +576,12 @@ function pageOutput(index: number): string { return renderPage(editor, index, cu
 function renderPreview(index: number) {
   const frame = preview.querySelector('iframe')!
   const paths = editor.Pages.getAll().map((page, at) => resolvePageFilename(page, at))
-  const csp = `default-src 'none'; script-src ${location.origin}/vibe-preview.js; style-src 'unsafe-inline'; img-src data: https:; media-src https:; font-src https:; form-action 'none'; base-uri 'none'`
-  const navigation = `<script src="${location.origin}/vibe-preview.js" data-token="${previewToken}" data-pages="${encodeURIComponent(JSON.stringify(paths))}" data-page="${paths[index]}"></script>`
-  frame.srcdoc = pageOutput(index).replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`).replace('</body>', `${navigation}</body>`)
+  const html = pageOutput(index)
+  const needsMotion = htmlUsesInteractiveRuntime(html)
+  const scriptSrc = needsMotion ? `${location.origin}/vibe-preview.js ${location.origin}/likha-motion.js` : `${location.origin}/vibe-preview.js`
+  const csp = `default-src 'none'; script-src ${scriptSrc}; style-src 'unsafe-inline'; img-src data: https:; media-src https:; font-src https:; form-action 'none'; base-uri 'none'`
+  const navigation = `<script src="${location.origin}/vibe-preview.js" data-token="${previewToken}" data-pages="${encodeURIComponent(JSON.stringify(paths))}" data-page="${paths[index]}"></script>${needsMotion ? `<script defer src="${location.origin}/likha-motion.js"></script>` : ''}`
+  frame.srcdoc = html.replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`).replace('</body>', `${navigation}</body>`)
 }
 async function exportSite() {
   const zip = await buildSiteArchive(editor, current.name)
@@ -852,6 +856,10 @@ function bindControls() {
   $<HTMLSelectElement>('interaction-entrance').onchange = event => {
     const selected = editor.getSelected(); if (!selected) return
     setElementInteraction(selected, { entrance: (event.target as HTMLSelectElement).value }); changed()
+  }
+  $<HTMLSelectElement>('interaction-motion').onchange = event => {
+    const selected = editor.getSelected(); if (!selected) return
+    setElementInteraction(selected, { motion: (event.target as HTMLSelectElement).value }); changed()
   }
   $<HTMLSelectElement>('interaction-speed').onchange = event => {
     const selected = editor.getSelected(); if (!selected) return

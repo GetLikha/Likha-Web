@@ -9,6 +9,7 @@ for (const args of steps) {
   if (result.status !== 0) process.exit(result.status || 1)
 }
 copyFileSync('public/vibe-preview.js', 'dist/vibe/vibe-preview.js')
+copyFileSync('public/likha-motion.js', 'dist/vibe/likha-motion.js')
 copyFileSync('public/vibe-headers', 'dist/vibe/_headers')
 copyFileSync('public/vibe-redirects', 'dist/vibe/_redirects')
 console.log('Likha Web built in dist/vibe/.')
