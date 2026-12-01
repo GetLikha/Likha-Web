@@ -2,14 +2,14 @@
   "note": "Compiled entry asset sizes. Different retained feature sets make upstream comparisons non-equivalent. No runtime-performance claim.",
   "measurements": {
     "index.html": {
-      "htmlBytes": 8288,
-      "initialJavaScriptBytes": 3448,
-      "initialAssetBytes": 14378,
+      "htmlBytes": 18999,
+      "initialJavaScriptBytes": 10468,
+      "initialAssetBytes": 40009,
       "files": [
         {
-          "path": "css/home.27e6786d.css",
-          "bytes": 10930,
-          "gzipBytes": 3041
+          "path": "css/home.e03b1d0b.css",
+          "bytes": 29541,
+          "gzipBytes": 6927
         },
         {
           "path": "js/runtime.94116d6a.js",
@@ -17,9 +17,9 @@
           "gzipBytes": 1455
         },
         {
-          "path": "js/home.d265420f.js",
-          "bytes": 573,
-          "gzipBytes": 338
+          "path": "js/home.ee13361c.js",
+          "bytes": 7593,
+          "gzipBytes": 2745
         }
       ]
     },
@@ -56,14 +56,14 @@
       ]
     },
     "editor.html": {
-      "htmlBytes": 12130,
-      "initialJavaScriptBytes": 1323285,
-      "initialAssetBytes": 1409728,
+      "htmlBytes": 13353,
+      "initialJavaScriptBytes": 1341351,
+      "initialAssetBytes": 1429110,
       "files": [
         {
-          "path": "css/main.d648a6e7.css",
-          "bytes": 86443,
-          "gzipBytes": 17599
+          "path": "css/main.50b3cf0e.css",
+          "bytes": 87759,
+          "gzipBytes": 17775
         },
         {
           "path": "js/runtime.94116d6a.js",
@@ -91,9 +91,9 @@
           "gzipBytes": 5775
         },
         {
-          "path": "js/main.2faada73.js",
-          "bytes": 115708,
-          "gzipBytes": 34690
+          "path": "js/main.a7ac7455.js",
+          "bytes": 133774,
+          "gzipBytes": 40194
         }
       ]
     }

@@ -1,14 +1,27 @@
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import type { Editor } from 'grapesjs'
 import { htmlDocument, MAX_PROJECT_BYTES, pageFilename, validateProject } from './project-format'
+import { buildTokensCss, sanitizeTokens } from './design-tokens'
+import { INTERACTIONS_CSS, htmlUsesInteractions } from './interactions'
+import { validateCustomCss } from './custom-css'
+
 export function renderPage(editor: Editor, index: number, projectName: string): string {
   const page = editor.Pages.getAll()[index]
   if (!page) throw new Error('Page not found.')
   const component = page.getMainComponent()
+  const html = editor.getHtml({ component })
+  const project = editor.getProjectData() as { vibeTokens?: unknown; vibeCustomCss?: unknown }
+  const tokensCss = project.vibeTokens ? buildTokensCss(sanitizeTokens(project.vibeTokens)) : ''
+  const interactionsCss = htmlUsesInteractions(html) ? INTERACTIONS_CSS : ''
+  let customCss = ''
+  if (typeof project.vibeCustomCss === 'string' && project.vibeCustomCss.trim()) {
+    try { customCss = validateCustomCss(project.vibeCustomCss) } catch { customCss = '' }
+  }
+  const combinedCss = [tokensCss, editor.getCss({ component }) || '', interactionsCss, customCss].filter(Boolean).join('\n')
   return htmlDocument(
     String(page.get('seoTitle') || page.getName() || projectName),
-    editor.getHtml({ component }),
-    editor.getCss({ component }) || '',
+    html,
+    combinedCss,
     {
       description: typeof page.get('seoDescription') === 'string' ? String(page.get('seoDescription')) : undefined,
       noindex: Boolean(page.get('seoNoindex')),

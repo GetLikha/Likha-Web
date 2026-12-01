@@ -12,6 +12,11 @@ import { syncStatePreview } from './ui/state-preview'
 import { BUILTIN_DEVICES, BreakpointManager, renderDeviceSelect } from './breakpoints'
 import { duplicatePage, resolvePageFilename, updatePageSettings } from './page-settings'
 import { addRemoteImageAsset, findAssetUsage, formatAssetUsageSummary } from './asset-manager'
+import { DesignTokenManager, TokenKind } from './design-tokens'
+import { deleteUserComponent, detachComponentInstance, isDetachableInstance, listUserComponents, renameComponent } from './components-manager'
+import { getElementInteraction, setElementInteraction, syncInteractionsCanvasCss } from './interactions'
+import { CustomCssManager } from './custom-css'
+import { M2_SITE_BLOCKS } from './site-blocks'
 import grapesjs, { Component, Editor, ProjectData } from 'grapesjs'
 import basicBlocks from 'grapesjs-blocks-basic'
 import forms from 'grapesjs-plugin-forms'
@@ -33,6 +38,8 @@ let store: ProjectRepository
 let editor: Editor
 let cms: LocalCms
 let breakpoints: BreakpointManager
+let tokens: DesignTokenManager
+let customCss: CustomCssManager
 let selectedCollectionId: string | undefined
 let current: ProjectRecord
 let generation = 0
@@ -179,7 +186,7 @@ async function openProject(project: ProjectRecord) {
     editor.clearDirtyCount()
     status(store.savedLabel)
     renderDeviceSelect($<HTMLSelectElement>('device'), editor)
-    renderPages(); renderComponents(); renderAssets(); renderCms(); updateSelection()
+    renderPages(); renderComponents(); renderAssets(); renderCms(); renderTokens(); updateSelection()
     modal.close()
     document.title = `${project.name} · Likha Web`
   } catch (error) {
@@ -301,18 +308,108 @@ function renderPages() {
 function renderComponents() {
   const list = $('components-list')
   list.replaceChildren()
-  const symbols = editor.Components.getSymbols().filter(symbol => !symbol.get('vibeSharedRole'))
-  if (!symbols.length) list.append(element('p', 'Select a section, then create a component.', 'panel-heading'))
-  symbols.forEach(symbol => {
-    const row = element('div', undefined, 'item-row')
-    row.append(button(symbol.get('name') || symbol.getName(), () => {
-      const instance = editor.Components.addSymbol(symbol)
-      editor.getWrapper()!.append(instance)
-      editor.select(instance)
-      closeMobilePanels()
-    }))
+  const items = listUserComponents(editor)
+  if (!items.length) {
+    list.append(element('p', 'Select a section, then create a reusable component. Changes sync across every instance.', 'panel-heading'))
+    return
+  }
+  items.forEach(item => {
+    const card = element('div', undefined, 'component-card')
+    card.append(
+      element('strong', item.name),
+      element('small', `${item.instanceCount} ${item.instanceCount === 1 ? 'instance' : 'instances'} across site`),
+    )
+    const actions = element('div', undefined, 'component-actions')
+    actions.append(
+      button('Insert', () => {
+        const instance = editor.Components.addSymbol(item.symbol)
+        editor.getWrapper()!.append(instance)
+        editor.select(instance)
+        changed(); renderComponents(); closeMobilePanels()
+      }),
+      button('Rename', () => askName('Rename component', item.name, name => {
+        renameComponent(item.symbol, name)
+        changed(); renderComponents()
+      })),
+      button('Delete', () => confirmAction(
+        'Delete component definition?',
+        item.instanceCount > 0
+          ? `“${item.name}” has ${item.instanceCount} instance(s). Existing content stays on your pages, unlinked.`
+          : `Remove “${item.name}” from reusable components?`,
+        () => { deleteUserComponent(editor, item.symbol); changed(); renderComponents(); updateSelection() },
+      )),
+    )
+    card.append(actions)
+    list.append(card)
+  })
+}
+function renderTokens() {
+  const list = $('tokens-list')
+  if (!list || !tokens) return
+  list.replaceChildren()
+  tokens.list().forEach(token => {
+    const row = element('div', undefined, 'token-row')
+    const meta = element('div', undefined, 'token-meta')
+    meta.append(element('strong', token.label), element('code', `var(${token.name})`))
+    const del = button('×', () => { tokens.remove(token.name); changed(); renderTokens() })
+    del.setAttribute('aria-label', `Delete ${token.label}`)
+    del.style.minHeight = '28px'; del.style.padding = '2px 8px'
+    const valRow = element('div', undefined, 'token-value-row')
+    const textInput = element('input')
+    textInput.type = 'text'; textInput.value = token.value; textInput.maxLength = 160
+    textInput.setAttribute('aria-label', `${token.label} value`)
+    if (token.kind === 'color') {
+      const picker = element('input')
+      picker.type = 'color'
+      picker.value = /^#[0-9a-f]{6}$/i.test(token.value) ? token.value : '#0038a8'
+      picker.setAttribute('aria-label', `${token.label} color picker`)
+      picker.oninput = () => {
+        textInput.value = picker.value
+        tokens.upsert({ ...token, value: picker.value })
+        changed()
+      }
+      valRow.append(picker)
+    }
+    textInput.onchange = () => {
+      try {
+        tokens.upsert({ ...token, value: textInput.value })
+        changed(); renderTokens()
+      } catch (error) { report(error); textInput.value = token.value }
+    }
+    const applyBtn = button('Apply', () => {
+      const selected = editor.getSelected()
+      if (!selected) { notify('Select an element on the canvas first.'); return }
+      const prop = token.kind === 'color' ? 'background-color' : token.kind === 'font' ? 'font-family' : token.name.includes('radius') ? 'border-radius' : 'padding'
+      selected.addStyle({ [prop]: `var(${token.name})` })
+      changed()
+      notify(`Applied var(${token.name}) to ${prop}.`)
+    })
+    valRow.append(textInput, applyBtn)
+    row.append(meta, del, valRow)
     list.append(row)
   })
+}
+function editCustomCssDialog() {
+  const body = openDialog('Site custom CSS')
+  body.append(element('p', 'Add optional CSS rules applied to every page and export. Scripts, @import, and javascript: URLs are blocked.'))
+  const form = element('form')
+  const area = element('textarea')
+  area.rows = 12; area.maxLength = 32768; area.value = customCss.get()
+  area.placeholder = '/* Example */\n.hero h1 { text-wrap: balance; }'
+  area.style.fontFamily = 'ui-monospace, monospace'
+  area.style.fontSize = '12px'
+  const submit = element('button', 'Save custom CSS', 'primary'); submit.type = 'submit'
+  form.append(area, submit)
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      customCss.set(area.value)
+      changed(); modal.close()
+      notify('Custom CSS saved.')
+    } catch (error) { report(error) }
+  })
+  body.append(form)
+  area.focus()
 }
 function renderAssets() {
   const list = $('assets-list')
@@ -418,7 +515,13 @@ function updateSelection() {
   $('selection-help').textContent = editor.Pages.getSelected()?.get('vibeCmsEntryId') ? 'CMS detail page. Edit its content in CMS; the header and footer remain shared.' : selected ? 'Edit styles below. Right-click elements for quick actions. Double-click text to write.' : 'Click the canvas or choose a layer.'
   $<HTMLButtonElement>('duplicate').disabled = !editable || selected?.get('copyable') === false
   $<HTMLButtonElement>('wrap-container').disabled = !editable || selected?.get('draggable') === false || selected?.get('removable') === false
+  $<HTMLButtonElement>('detach-component').disabled = !isDetachableInstance(editor, selected)
   $<HTMLButtonElement>('delete').disabled = !editable || selected?.get('removable') === false
+  const inter = getElementInteraction(selected)
+  $<HTMLSelectElement>('interaction-hover').value = inter.hover
+  $<HTMLSelectElement>('interaction-entrance').value = inter.entrance
+  $<HTMLSelectElement>('interaction-speed').value = inter.speed
+  ;['interaction-hover', 'interaction-entrance', 'interaction-speed'].forEach(id => { $<HTMLSelectElement>(id).disabled = !editable })
   ;['move-up', 'move-down'].forEach(id => $<HTMLButtonElement>(id).disabled = !editable || selected?.get('draggable') === false)
   $<HTMLButtonElement>('create-component').disabled = !editable || !!(selected && editor.Components.getSymbolInfo(selected).isSymbol)
   $<HTMLButtonElement>('undo').disabled = !editor.UndoManager.hasUndo()
@@ -439,6 +542,7 @@ function showTab(tab: string) {
   if (tab === 'components') renderComponents()
   if (tab === 'assets') renderAssets()
   if (tab === 'cms') renderCms()
+  if (tab === 'site') renderTokens()
 }
 function renderLayerSearch() {
   if (!editor) return
@@ -665,6 +769,7 @@ function bindPalette() {
       { id: 'undo', label: 'Undo', section: 'Actions', disabled: () => !editor.UndoManager.hasUndo(), run: () => editor.UndoManager.undo() },
       { id: 'redo', label: 'Redo', section: 'Actions', disabled: () => !editor.UndoManager.hasRedo(), run: () => editor.UndoManager.redo() },
       { id: 'breakpoints', label: 'Manage custom breakpoints', section: 'Responsive', keywords: 'device screen media query width', run: manageBreakpointsDialog },
+      { id: 'custom-css', label: 'Edit site custom CSS', section: 'Style', keywords: 'stylesheet rules variables tokens', run: editCustomCssDialog },
       { id: 'add-page', label: 'Add a page', section: 'Pages', run: () => { showTab('pages'); $('add-page').click() } },
       { id: 'header', label: 'Edit shared header', section: 'Site', run: () => { showTab('site'); $('edit-header').click() } },
       { id: 'footer', label: 'Edit shared footer', section: 'Site', run: () => { showTab('site'); $('edit-footer').click() } },
@@ -708,8 +813,50 @@ function bindControls() {
   action($('export'), exportSite)
   action($('duplicate'), () => editor.runCommand('tlb-clone'))
   action($('wrap-container'), () => { if (wrapInContainer(editor)) changed() })
+  action($('detach-component'), () => { if (detachComponentInstance(editor)) { changed(); renderComponents(); updateSelection(); notify('Component instance unlinked.') } })
   action($('delete'), () => editor.runCommand('tlb-delete'))
   action($('manage-breakpoints'), manageBreakpointsDialog)
+  action($('edit-custom-css'), editCustomCssDialog)
+  action($('add-token'), () => {
+    const body = openDialog('Add design token')
+    const form = element('form')
+    const nameField = field('Token name (e.g. brand-gold)', '')
+    nameField.input.maxLength = 40; nameField.input.required = true
+    const labelField = field('Display label', '')
+    labelField.input.maxLength = 48
+    const kindLabel = element('label', 'Type')
+    const kindSelect = element('select')
+    ;[['color', 'Color'], ['font', 'Font family'], ['size', 'Size / spacing']].forEach(([val, text]) => {
+      const opt = element('option', text); opt.value = val; kindSelect.append(opt)
+    })
+    kindLabel.append(kindSelect)
+    const valueField = field('CSS value (e.g. #fbd116 or 16px)', '')
+    valueField.input.maxLength = 160; valueField.input.required = true
+    const submit = element('button', 'Save token', 'primary'); submit.type = 'submit'
+    form.append(nameField.wrapper, labelField.wrapper, kindLabel, valueField.wrapper, submit)
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      try {
+        const created = tokens.upsert({ name: nameField.input.value, label: labelField.input.value || undefined, kind: kindSelect.value as TokenKind, value: valueField.input.value })
+        changed(); renderTokens(); modal.close()
+        notify(`Saved token ${created.name}.`)
+      } catch (error) { report(error) }
+    })
+    body.append(form)
+    nameField.input.focus()
+  })
+  $<HTMLSelectElement>('interaction-hover').onchange = event => {
+    const selected = editor.getSelected(); if (!selected) return
+    setElementInteraction(selected, { hover: (event.target as HTMLSelectElement).value }); changed()
+  }
+  $<HTMLSelectElement>('interaction-entrance').onchange = event => {
+    const selected = editor.getSelected(); if (!selected) return
+    setElementInteraction(selected, { entrance: (event.target as HTMLSelectElement).value }); changed()
+  }
+  $<HTMLSelectElement>('interaction-speed').onchange = event => {
+    const selected = editor.getSelected(); if (!selected) return
+    setElementInteraction(selected, { speed: (event.target as HTMLSelectElement).value }); changed()
+  }
   action($('asset-url'), () => {
     const body = openDialog('Add HTTPS image URL')
     body.append(element('p', 'Remote images stay hosted on that third-party server. Visitors’ browsers will request them directly when your site is published.'))
@@ -957,6 +1104,7 @@ async function start() {
   })
   editor.on('destroy', () => blockObserver.disconnect())
   sections.forEach(section => editor.Blocks.add(section.id, section))
+  M2_SITE_BLOCKS.forEach(block => editor.Blocks.add(block.id, { label: block.label, category: block.category, content: block.content }))
   editor.Blocks.add('section-block', { label: 'Section', category: 'Layout', content: '<section class="wrap"><h2>Section heading</h2><p>Add your content here.</p></section>' })
   editor.Blocks.add('flex-row', { label: 'Flex row', category: 'Layout', content: '<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:220px"><p>Column one</p></div><div style="flex:1;min-width:220px"><p>Column two</p></div></div>' })
   editor.Blocks.add('grid-2', { label: '2-column grid', category: 'Layout', content: '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px"><div class="card"><h3>Column one</h3><p>Edit this card.</p></div><div class="card"><h3>Column two</h3><p>Edit this card.</p></div></div>' })
@@ -964,10 +1112,16 @@ async function start() {
   editor.Blocks.add('heading', { label: 'Heading', category: 'Elements', content: '<h2>Your heading</h2>' })
   editor.Blocks.add('divider', { label: 'Divider', category: 'Elements', content: '<hr>' })
   editor.Blocks.add('list', { label: 'List', category: 'Elements', content: '<ul><li>First item</li><li>Second item</li></ul>' })
-  const blockIcons: Record<string, IconName> = { text: 'text', heading: 'heading', image: 'image', video: 'video', link: 'link', 'cta-button': 'link', container: 'square', 'section-block': 'section', 'flex-row': 'grid', 'grid-2': 'grid', divider: 'section', list: 'list', navigation: 'list', hero: 'section', cards: 'grid', footer: 'section' }
+  const blockIcons: Record<string, IconName> = {
+    text: 'text', heading: 'heading', image: 'image', video: 'video', link: 'link', 'cta-button': 'link',
+    container: 'square', 'section-block': 'section', 'flex-row': 'grid', 'grid-2': 'grid', divider: 'section',
+    list: 'list', navigation: 'list', hero: 'section', cards: 'grid', footer: 'section',
+    ...Object.fromEntries(M2_SITE_BLOCKS.map(b => [b.id, b.icon])),
+  }
   editor.Blocks.getAll().forEach(block => block.set('media', iconMarkup(blockIcons[block.getId()] || 'form')))
   editor.on('update', changed)
   editor.on('style:property:update style:target', () => syncStatePreview(editor))
+  editor.on('canvas:frame:load:body page:select', () => syncInteractionsCanvasCss(editor))
   editor.on('component:selected component:deselected undo redo selector:state', updateSelection)
   editor.on('page:select', renderPages)
   editor.on('asset:add asset:remove', renderAssets)
@@ -978,6 +1132,8 @@ async function start() {
   editor.on('destroy', () => clearTimeout(layerRefresh))
   cms = new LocalCms(editor)
   breakpoints = new BreakpointManager(editor)
+  tokens = new DesignTokenManager(editor)
+  customCss = new CustomCssManager(editor)
   const contextMenu = attachContextMenuAndShortcuts(editor, {
     onCreateComponent: selected => askName('Create linked component', selected.getName(), name => {
       const symbol = editor.Components.addSymbol(selected)

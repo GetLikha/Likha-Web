@@ -9,7 +9,7 @@ Milestones run in order. A milestone counts as complete only when its acceptance
 | # | Milestone | Maps to earlier plan | State |
 | --- | --- | --- | --- |
 | M1 | Core platform and editor stability | 0.1 + 0.2 | **Complete (Local Edition verified; Cloud Edition code + 23 workerd/D1 tests passing, awaiting operator provisioning)** |
-| M2 | Advanced website-building capabilities | 0.5 + 0.6 + parts of 0.7 | Not started (local CMS and shared layouts already exist) |
+| M2 | Advanced website-building capabilities | 0.5 + 0.6 + parts of 0.7 | **Implemented on `antigravity/m2-advanced-design` (tokens, component management/unlink, pure-CSS interactions, custom CSS, contact form/nav/FAQ/pricing/CTA/testimonials blocks)** |
 | M3 | Multi-user collaboration | 0.8 | Not started. Design proposal in ARCHITECTURE.md |
 | M4 | Publishing and integrations | 0.3 | Not started |
 | M5 | Security and operational hardening | 0.4 | Partial (security controls in the 0.2 code; no usage monitoring yet) |
