@@ -12,6 +12,7 @@ import bodyRemap from '~/editor/grapesjs/body-remap'
 import cssProps from '~/editor/grapesjs/css-props'
 import { semanticPlugin } from '~/editor/grapesjs/semantic'
 import { BUILTIN_DEVICES } from '../breakpoints'
+import { addRemoteImageAsset, extractUploadFiles, uploadImageAssets } from '../asset-manager'
 import { DEFAULT_EMBED_SANDBOX, safeEmbedSandbox, safeEmbedUrl } from '../custom-html'
 import { safeUrl } from '../project-format'
 import { M2_SITE_BLOCKS } from '../site-blocks'
@@ -27,6 +28,8 @@ export interface EditorInitCallbacks {
   onInsertBlock: (content: string) => void
   onCloseMobilePanels: () => void
   onNotify: (message: string) => void
+  onAssetChanged?: () => void
+  onReportError?: (error: unknown) => void
 }
 
 /**
@@ -245,7 +248,40 @@ export function createGrapesEditor(callbacks: EditorInitCallbacks): Editor {
         },
       ],
     },
-    assetManager: { upload: false, embedAsBase64: false, assets: [] },
+    assetManager: {
+      upload: false,
+      // Keep uploader enabled in GrapesJS UI while routing all click/drop uploads through our validated `uploadFile`.
+      embedAsBase64: true,
+      dropzone: true,
+      openAssetsOnDrop: true,
+      multiUpload: true,
+      assets: [],
+      uploadFile: async (ev: Event | DragEvent) => {
+        const files = extractUploadFiles(ev)
+        if (!files.length) return
+        const target = ev.target as HTMLInputElement | null
+        try {
+          await uploadImageAssets(editor, files, {
+            onChanged: callbacks.onAssetChanged,
+            onError: callbacks.onReportError,
+            onAdded: added => {
+              callbacks.onNotify(added.length === 1 ? `Uploaded "${added[0].name}".` : `Uploaded ${added.length} images.`)
+            },
+          })
+        } finally {
+          if (target && 'value' in target) target.value = ''
+        }
+      },
+      handleAdd: (rawUrl: string) => {
+        try {
+          addRemoteImageAsset(editor, rawUrl)
+          callbacks.onAssetChanged?.()
+          callbacks.onNotify('Added HTTPS image to your library.')
+        } catch (error) {
+          callbacks.onReportError?.(error)
+        }
+      },
+    },
     plugins: [
       (ed: Editor) => {
         // Runs before GrapesJS mounts any frame or imported component so scripts can never execute in the canvas.

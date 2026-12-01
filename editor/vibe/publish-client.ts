@@ -94,7 +94,7 @@ export async function listOrganizationMembers(orgId: string): Promise<{
 export async function createOrganizationInvite(
   orgId: string,
   payload: { email?: string; role: 'admin' | 'editor' | 'viewer'; canPublish?: boolean; canInvite?: boolean; canDeleteSites?: boolean; days?: number },
-): Promise<{ id: string; code: string; url: string; role: string; expiresAt: number }> {
+): Promise<{ id: string; code: string; url: string; role: string; expiresAt: number; emailed: boolean }> {
   return await api(`/api/orgs/${encodeURIComponent(orgId)}/invites`, 'POST', payload)
 }
 

@@ -9,7 +9,7 @@
  * Cloudflare D1 Free Tier with tight per-user and per-org caps.
  */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
-import { Authenticated, Env, HttpError, body, email, identifier, json, now } from './types'
+import { Authenticated, Env, HttpError, body, email, identifier, json, limit, now } from './types'
 import { hash, origin, randomToken } from './crypto'
 import { rate, requireFresh } from './session'
 
@@ -292,6 +292,35 @@ export async function handleOrgRequest(request: Request, env: Env, auth: Authent
       'INSERT INTO organization_invites(token_hash,id,org_id,email,role,can_publish,can_invite,can_delete_sites,expires_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)',
     ).bind(await hash(token), id, membership.orgId, targetEmail, role, canPublish, canInvite, canDeleteSites, expiresAt, auth.user.id).run()
 
+    const inviteUrl = `${origin(env)}/dashboard?org_invite=${token}`
+    let emailed = false
+    if (targetEmail && env.BREVO_API_KEY && env.EMAIL_FROM) {
+      try {
+        await rate(env, 'email-start:global', limit(env.EMAIL_DAILY_LIMIT, 50, 50), 86400)
+        const safeOrgName = membership.orgName.replace(/[\r\n]+/g, ' ').slice(0, 80)
+        const safeInviter = auth.user.name.replace(/[\r\n]+/g, ' ').slice(0, 80)
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'api-key': env.BREVO_API_KEY,
+            'Content-Type': 'application/json',
+            accept: 'application/json',
+          },
+          body: JSON.stringify({
+            sender: { email: email(env.EMAIL_FROM), name: 'Likha Web' },
+            to: [{ email: targetEmail }],
+            subject: `You’re invited to join ${safeOrgName} on Likha Web`,
+            textContent: `${safeInviter} invited you to join the "${safeOrgName}" organization on Likha Web as a ${role}.\n\nOpen this private link within ${days} day${days === 1 ? '' : 's'} to accept:\n${inviteUrl}\n\nIf you weren’t expecting this invitation, you can safely ignore this email.`,
+          }),
+          signal: AbortSignal.timeout(8000),
+        })
+        emailed = res.ok
+      } catch {
+        // Fall back cleanly to copy-link if the daily email cap is reached or Brevo fails.
+        emailed = false
+      }
+    }
+
     return json({
       id,
       code: token,
@@ -301,7 +330,8 @@ export async function handleOrgRequest(request: Request, env: Env, auth: Authent
       canInvite: canInvite === 1,
       canDeleteSites: canDeleteSites === 1,
       expiresAt,
-      url: `${origin(env)}/dashboard?org_invite=${token}`,
+      url: inviteUrl,
+      emailed,
     }, 201)
   }
 

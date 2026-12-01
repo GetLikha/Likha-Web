@@ -51,6 +51,7 @@ import { currentAccount, openRepository } from './platform-client'
 import { CollabChatMessage, CollabClient } from './collab-client'
 import { openChatDialog, openShareDialog } from './editor/collab-dialogs'
 import { openPublishDialog } from './editor/publish-dialog'
+import { uploadImageAssets } from './asset-manager'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
 import { $, downloadBlob, element } from './shared/dom'
 import { createDialogUi } from './editor/dialog-helpers'
@@ -61,8 +62,6 @@ import { bindEditorPalette } from './editor/palette-commands'
 
 const LOCAL_AUTOSAVE_MS = 1_000
 const CLOUD_AUTOSAVE_MS = 30_000
-const MAX_UPLOAD_IMAGE_BYTES = 1024 * 1024
-const MAX_UPLOAD_MEGAPIXELS = 24_000_000
 const MAX_PLUGIN_FILE_BYTES = 128 * 1024
 const PANEL_MIN_WIDTH = { left: 220, right: 240 } as const
 const PANEL_MAX_WIDTH = 420
@@ -735,34 +734,41 @@ function bindControls(): void {
     }
   }
 
-  $<HTMLInputElement>('asset-upload').onchange = async event => {
+  const assetInput = $<HTMLInputElement>('asset-upload')
+  const handleAssetUpload = async (files: FileList | File[]) => {
+    if (!files.length) return
+    await uploadImageAssets(editor, files, {
+      onChanged: () => { changed(); panels.renderAssets() },
+      onError: ui.report,
+      onAdded: added => {
+        ui.notify(added.length === 1 ? `Uploaded "${added[0].name}".` : `Uploaded ${added.length} images.`)
+      },
+    })
+  }
+  assetInput.onchange = async event => {
     const input = event.target as HTMLInputElement
     const files = Array.from(input.files || [])
     input.value = ''
-    try {
-      for (const file of files) {
-        if (file.size > MAX_UPLOAD_IMAGE_BYTES || !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
-          throw new Error('Use a PNG, JPEG, WebP or GIF smaller than 1 MiB.')
-        }
-        const src = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(String(reader.result))
-          reader.onerror = () => reject(new Error('Could not read this image.'))
-          reader.readAsDataURL(file)
-        })
-        const img = new Image()
-        img.src = src
-        await img.decode().catch(() => { throw new Error('The selected file is not a valid image.') })
-        if (img.naturalWidth * img.naturalHeight > MAX_UPLOAD_MEGAPIXELS) {
-          throw new Error('Image exceeds the 24 megapixel limit. Resize it before uploading.')
-        }
-        editor.Assets.add({ src, name: file.name })
-        changed()
-      }
-      panels.renderAssets()
-    } catch (error) {
-      ui.report(error)
-    }
+    await handleAssetUpload(files)
+  }
+  const assetsPane = document.querySelector<HTMLElement>('[data-pane="assets"]')
+  const assetDropLabel = assetInput.closest<HTMLElement>('.file-label')
+  if (assetsPane) {
+    assetsPane.addEventListener('dragover', event => {
+      if (!event.dataTransfer?.types.includes('Files')) return
+      event.preventDefault()
+      assetDropLabel?.classList.add('is-dragover')
+    })
+    assetsPane.addEventListener('dragleave', event => {
+      if (event.relatedTarget && assetsPane.contains(event.relatedTarget as Node)) return
+      assetDropLabel?.classList.remove('is-dragover')
+    })
+    assetsPane.addEventListener('drop', event => {
+      if (!event.dataTransfer?.files?.length) return
+      event.preventDefault()
+      assetDropLabel?.classList.remove('is-dragover')
+      void handleAssetUpload(event.dataTransfer.files)
+    })
   }
 
   document.addEventListener('keydown', event => {
@@ -824,6 +830,8 @@ async function start(): Promise<void> {
     onInsertBlock: content => insert(content),
     onCloseMobilePanels: closeMobilePanels,
     onNotify: ui.notify,
+    onAssetChanged: () => { changed(); panels.renderAssets() },
+    onReportError: ui.report,
   })
 
   panels = createEditorPanels({

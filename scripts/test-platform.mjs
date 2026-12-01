@@ -437,10 +437,28 @@ try {
       assert.equal((await request(`/api/orgs/${orgId}/members`, { user: 'dave' })).status, 404)
 
       // Alice invites Dave as editor WITHOUT publish/delete rights, and Carol as viewer
+      const mailBefore = mail.length
       const daveInv = await request(`/api/orgs/${orgId}/invites`, { user: 'alice', method: 'POST', data: { email: 'dave@example.com', role: 'editor', canPublish: false, canDeleteSites: false } })
       assert.equal(daveInv.status, 201)
+      assert.equal(daveInv.value.emailed, true)
+      assert.ok(daveInv.value.url.includes(`/dashboard?org_invite=${daveInv.value.code}`))
+      assert.equal(mail.length, mailBefore + 1)
+      assert.equal(mail.at(-1).to[0].email, 'dave@example.com')
+      assert.ok(mail.at(-1).textContent.includes(daveInv.value.url))
+
+      // Link-only invite (no email) returns emailed: false without calling Brevo
+      const linkOnlyInv = await request(`/api/orgs/${orgId}/invites`, { user: 'alice', method: 'POST', data: { role: 'viewer' } })
+      assert.equal(linkOnlyInv.status, 201)
+      assert.equal(linkOnlyInv.value.emailed, false)
+      assert.equal(mail.length, mailBefore + 1)
+
+      // Provider failure falls back cleanly to copy-link (emailed: false, still 201 with valid URL)
+      mailStatus = 500
       const carolInv = await request(`/api/orgs/${orgId}/invites`, { user: 'alice', method: 'POST', data: { email: 'carol@example.com', role: 'viewer' } })
+      mailStatus = 201
       assert.equal(carolInv.status, 201)
+      assert.equal(carolInv.value.emailed, false)
+      assert.ok(carolInv.value.url.includes(`/dashboard?org_invite=${carolInv.value.code}`))
 
       assert.equal((await request('/api/orgs/invites/accept', { user: 'dave', method: 'POST', data: { code: daveInv.value.code } })).status, 200)
       assert.equal((await request('/api/orgs/invites/accept', { user: 'carol', method: 'POST', data: { code: carolInv.value.code } })).status, 200)

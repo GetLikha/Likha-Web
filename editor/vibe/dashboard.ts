@@ -326,7 +326,14 @@ void run(async () => {
             })
             out.replaceChildren()
             const linkField = element('input'); linkField.readOnly = true; linkField.value = inv.url
-            out.append(element('p', 'Share this organization invite link privately (expires in 7 days):'), linkField)
+            const note = inv.emailed
+              ? `Invitation emailed to ${emailInput.value.trim()}. You can also copy this private link (expires in 7 days):`
+              : 'Share this organization invite link privately (expires in 7 days):'
+            const copyBtn = button('Copy link', async () => {
+              try { await navigator.clipboard.writeText(inv.url); message('Organization invite link copied.') }
+              catch { linkField.focus(); linkField.select(); message('Select and copy the link manually.') }
+            })
+            out.append(element('p', note), linkField, copyBtn)
           })
         }
         body.append(form)
