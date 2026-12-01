@@ -74,3 +74,30 @@ flowchart TD
 - **M3 Multi-user collaboration:** Cloudflare Durable Objects (free-tier SQLite-backed rooms) for real-time presence and Yjs/CRDT state sync, with D1 remaining the durable checkpoint store and workspace membership/role ledger (`owner`, `editor`, `viewer`).
 - **M4 Direct publishing:** OAuth/GitHub App integration to commit static build output directly to a user's GitHub repository and trigger Cloudflare Pages deployments without manual ZIP uploads.
 - **M5 Usage guardrails:** App-side D1 counters + Cloudflare Analytics monitoring enforcing the 70% warning / 75% critical / 80% hard ceiling on all free-tier quotas.
+
+---
+
+## 6. ADR: Likha Studios Suite Identity & Multi-Product Integration Path
+
+**Context:** `getlikha.com` is the home of the **Likha Studios** SaaS suite (starting with **Likha Web** and **Likha Socials**, expanding to **Likha Ads**, **Likha Apps**, and future business tools). Likha Web must ship standalone first, then integrate into a unified suite login and organization model (similar to Zoho / Google Workspace) with minimal rework and **$0 infrastructure overhead** on Cloudflare’s free tier.
+
+### Domain Topology
+- `getlikha.com` — Likha Studios marketing portal & future app launcher
+- `web.getlikha.com` — **Likha Web** (launched standalone here from day one)
+- `socials.getlikha.com`, `ads.getlikha.com`, `apps.getlikha.com` — future suite products
+- `accounts.getlikha.com` — future **Likha ID** Worker + D1 (shared auth, organizations, beta/plan access)
+
+### Two-Phase Migration Strategy
+1. **Phase 1 (Standalone Likha Web — Current):**
+   - Keep suite-level tables (`users`, `identities`, `sessions`, `organizations`, `organization_members`, `organization_invites`, `beta_invites`, `email_challenges`, `oauth_states`) logically distinct from Likha Web product tables (`projects`, `project_versions`, `project_chunks`, `project_members`, `project_chat`, `provider_connections`, `project_publish_targets`, `project_deployments`).
+   - All `users.id` and `organizations.id` primary keys are immutable **UUIDs** so records migrate across databases without ID collisions.
+2. **Phase 2 (Unified Likha Studios SSO — When Likha Socials Launches):**
+   - Extract the suite-level tables into a dedicated `likha-accounts` D1 database behind `accounts.getlikha.com`.
+   - Connect `web.getlikha.com` and `socials.getlikha.com` to `likha-accounts` via **Cloudflare Service Bindings** (free, zero-latency internal Worker RPC) plus a standard OAuth2/OIDC redirect flow for sign-in.
+   - Keep session cookies **host-only** (`__Host-` per product subdomain) minted from short-lived signed handoff tokens so a vulnerability in one product cannot read another product’s cookie.
+   - Only `server/vibe/session.ts` and `server/vibe/organizations.ts` need to delegate to `env.LIKHA_ACCOUNTS`; editor, collaboration, and publishing modules remain unchanged.
+
+### Standing Engineering Rules for Suite Compatibility
+1. **Auth/Org boundary:** Route all session and organization membership checks through `server/vibe/session.ts` and `server/vibe/organizations.ts`; avoid scattering direct `users`/`organizations` SQL joins into new product features.
+2. **No product columns on suite tables:** Keep Likha Web–specific data (publishing tokens, targets, site preferences) in product tables keyed by `user_id` or `org_id`.
+3. **Suite-ready UI wording:** Refer to accounts and organizations as **Likha Account** and **Likha Organization** in `/signin` and `/dashboard`, and keep the top-left brand header ready for a future 9-dot **Likha Studios App Switcher**.
