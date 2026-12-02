@@ -9,6 +9,8 @@ import type { ProjectData } from 'grapesjs'
 import { validateCms } from './cms-data'
 import { validateCustomCss } from './custom-css'
 import { validateCssPlugin } from './css-plugins'
+import { validateSearchConfig } from './shared/search-index'
+import { validateStore } from './shared/store-data'
 import { convertSilexV3Project, isSilexV3Project } from './silex-v3-import'
 import {
   FORBIDDEN_HTML_TAGS,
@@ -107,6 +109,10 @@ export function validateProject(data: unknown): asserts data is ProjectData {
     }
   }
   if ((data as ProjectData).vibeCms !== undefined) validateCms((data as ProjectData).vibeCms)
+  const rawStore = (data as Record<string, unknown>).vibeStore
+  if (rawStore !== undefined) validateStore(rawStore)
+  const rawSearch = (data as Record<string, unknown>).vibeSearch
+  if (rawSearch !== undefined) validateSearchConfig(rawSearch)
   const rawCustomCss = (data as Record<string, unknown>).vibeCustomCss
   if (rawCustomCss !== undefined) {
     if (typeof rawCustomCss !== 'string') throw new Error('Invalid custom CSS in project.')

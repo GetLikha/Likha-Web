@@ -2,22 +2,30 @@
 
 Living checkpoint for whoever continues Likha Web development (human or AI agent). Read this together with [`devs/AGENT.md`](../AGENT.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every substantial session.
 
-**Last updated:** 2026-12-01 (Milestone 4.3 — Structured `LW-*` Error Codes & Tech-Support Diagnostics)
-**Current milestone:** Milestone 4.3 complete & verified → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
-**Active branch:** `antigravity/m4-3-error-codes-and-diagnostics`
+**Last updated:** 2026-12-01 (Milestone 4.4 — Client-Side Site Search, Zero-Backend Storefront & `/plugins` Marketplace)
+**Current milestone:** Milestone 4.4 complete & verified → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
+**Active branch:** `antigravity/m4-4-search-and-store`
 
-## Verification Baseline (Milestone 4.3)
+## Verification Baseline (Milestone 4.4)
 
 | Check | Result |
 | :--- | :--- |
 | `npm run security:secrets` | Pass (0 secret signatures) |
 | `npm run typecheck` (`tsconfig.vibe.json` + `tsconfig.platform.json`) | Pass (0 errors; `editor/vibe/` clean under `--strict`) |
 | `npm run lint` (i18n sync + strict ESLint on `editor/vibe/**` & `server/vibe/**`) | Pass (0 errors, 0 warnings) |
-| `npm test -- --runInBand` (Jest) | Pass — **59 suites / 272 tests** (including `shared/error-codes.test.ts` and `ui/error-banner.test.ts`) |
-| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (verifying `errorCode` and `refId` on Worker API responses & logs) |
+| `npm test` (Jest) | Pass — **62 suites / 286 tests** (including `search-index.test.ts`, `store-data.test.ts`, `plugin-registry.test.ts`, and `site-export.test.ts`) |
+| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** |
 | `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass |
-| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (159.17 KiB / 39.40 KiB gzipped) |
-| `npm run benchmark:bundles` | Pass → `devs/benchmarks/vibe-bundle.json` |
+| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (167.73 KiB / 41.33 KiB gzipped) |
+| Standalone plugin repos (`likha-plugin-search`, `likha-plugin-store`) | Pass — 2/2 tests each, published `v0.1.0` + GitHub Releases |
+
+## Completed in Milestone 4.4
+
+- **Client-Side Site Search (`GetLikha/likha-plugin-search` @ `v0.1.0` — Issue `#27`):** Shared DOM-free indexer (`editor/vibe/shared/search-index.ts`) indexing pages, `#section` anchors, `#hashtags`, CMS articles, Storefront products, and `mailto:`/`tel:` contact info into a compact `assets/search-index.json` (<= 256 KiB) + zero-dependency DOM-XSS-safe `assets/likha-search.js` runtime with `#hashtag` filtering and anchor jump highlight.
+- **Zero-Backend Storefront & Payment Links (`GetLikha/likha-plugin-store` @ `v0.1.0` — Issue `#28`):** Shared DOM-free catalog schema (`editor/vibe/shared/store-data.ts`) with automatic region-aware default currency detection (cleanly defaulting to `USD` on error), Cafe/Menu & Retail presets, strict HTTPS validation for **Stripe Payment Links**, **PayMongo Links**, **PayPal** (links + `cmd=_cart&upload=1` multi-item cart upload), **Shopify Cart Permalink**, and zero-fee **WhatsApp / Email Order Requests**, plus optional `localStorage` cart drawer (`assets/likha-store.js`).
+- **Exporter, Worker Validation & Direct Publish (Issue `#29`):** Wired `vibeStore` & `vibeSearch` validation into `project-format.ts` and `server/vibe/projects.ts`, conditional `_headers` CSP (`connect-src 'self'` only when Search is active) in `site-export.ts`, and static safety validation for `search-index.json`, `likha-search.js`, and `likha-store.js` in `server/vibe/publishing.ts`.
+- **`/plugins` Marketplace & GitHub Release Sync (Issue `#30`):** Opt-in plugin lifecycle (none installed or enabled by default), live GitHub Releases/Tags version checks (`editor/vibe/plugin-registry.ts`) with one-click **Update**, plugin search bar + category filters (community registry ready), and clean per-card **Settings** modals with setup tools & GitHub version history (replacing the bottom workbench).
+- **In-Editor Store Manager, Site Blocks & `#Hashtag` Inspector (Issue `#31`):** Added `LocalStore` (`editor/vibe/store.ts`), the in-editor **Store** panel (`editor/vibe/editor/store-panel.ts`), 4 curated blocks (`site-search-bar`, `product-grid`, `payment-link-button`, `cart-drawer-button`), and the `#Hashtags` / jump target / exclude inspector controls in `#settings-pane`.
 
 ## Completed in Milestone 4.3
 

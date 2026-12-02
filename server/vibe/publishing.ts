@@ -18,14 +18,18 @@ const MAX_PUBLISH_FILES = 60
 const MAX_PUBLISH_BYTES = 4 * 1024 * 1024
 const MAX_DEPLOYMENTS_PER_SITE = 20
 const MAX_MOTION_JS_BYTES = 12 * 1024
+const MAX_PLUGIN_RUNTIME_JS_BYTES = 16 * 1024
+const MAX_SEARCH_INDEX_BYTES = 256 * 1024
 
 const SAFE_PUBLISH_PATH_RE = /^(?:[a-zA-Z0-9._-]+\/)*[a-zA-Z0-9._-]+$/
-const ALLOWED_PUBLISH_FILE_RE = /^(?:_headers|_redirects|CNAME|robots\.txt|assets\/likha-motion\.js|.+\.(?:html|css|txt|png|jpe?g|webp|gif))$/i
+const ALLOWED_PUBLISH_FILE_RE = /^(?:_headers|_redirects|CNAME|robots\.txt|assets\/likha-(?:motion|search|store)\.js|assets\/search-index\.json|.+\.(?:html|css|txt|png|jpe?g|webp|gif))$/i
 const GH_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/
 const BRANCH_RE = /^(?![-/])(?!.*\/\/)(?!.*\.\.)(?!.*\.lock$)[a-zA-Z0-9._/-]{1,80}(?<!\/)$/
 const CF_PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,57}$/
 const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/
 const UNSAFE_MOTION_JS_RE = /\b(?:eval|Function|fetch|XMLHttpRequest|WebSocket|sendBeacon|import|document\.cookie|localStorage|sessionStorage)\b/
+const UNSAFE_SEARCH_JS_RE = /\b(?:eval|Function|innerHTML|outerHTML|document\.write|document\.cookie|XMLHttpRequest|WebSocket|sendBeacon|import)\b/
+const UNSAFE_STORE_JS_RE = /\b(?:eval|Function|innerHTML|outerHTML|document\.write|document\.cookie|fetch|XMLHttpRequest|WebSocket|sendBeacon|import)\b/
 
 export interface PublishFileEntry {
   content: string
@@ -70,10 +74,31 @@ export function validatePublishFiles(raw: unknown): Record<string, PublishFileEn
         throw new HttpError(400, `Invalid base64 payload for ${filePath}.`)
       }
     }
-    // Prevent arbitrary attacker-supplied JS from being smuggled through the allowlisted motion runtime path.
-    if (filePath.toLowerCase() === 'assets/likha-motion.js') {
+    // Prevent arbitrary attacker-supplied JS from being smuggled through allowlisted runtime paths.
+    const lowerPath = filePath.toLowerCase()
+    if (lowerPath === 'assets/likha-motion.js') {
       if (encoding !== 'utf-8' || utf8ByteLength(obj.content) > MAX_MOTION_JS_BYTES || UNSAFE_MOTION_JS_RE.test(obj.content)) {
         throw new HttpError(400, 'assets/likha-motion.js failed static safety validation.')
+      }
+    } else if (lowerPath === 'assets/likha-search.js') {
+      if (encoding !== 'utf-8' || utf8ByteLength(obj.content) > MAX_PLUGIN_RUNTIME_JS_BYTES || UNSAFE_SEARCH_JS_RE.test(obj.content)) {
+        throw new HttpError(400, 'assets/likha-search.js failed static safety validation.')
+      }
+    } else if (lowerPath === 'assets/likha-store.js') {
+      if (encoding !== 'utf-8' || utf8ByteLength(obj.content) > MAX_PLUGIN_RUNTIME_JS_BYTES || UNSAFE_STORE_JS_RE.test(obj.content)) {
+        throw new HttpError(400, 'assets/likha-store.js failed static safety validation.')
+      }
+    } else if (lowerPath === 'assets/search-index.json') {
+      if (encoding !== 'utf-8' || utf8ByteLength(obj.content) > MAX_SEARCH_INDEX_BYTES) {
+        throw new HttpError(400, 'assets/search-index.json exceeds the 256 KiB static search limit.')
+      }
+      try {
+        const parsed = JSON.parse(obj.content) as { version?: unknown; documents?: unknown }
+        if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.documents)) {
+          throw new Error('bad index')
+        }
+      } catch {
+        throw new HttpError(400, 'assets/search-index.json must be a valid Likha search index.')
       }
     }
     totalBytes += utf8ByteLength(obj.content)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added **Client-Side Site Search** (`GetLikha/likha-plugin-search` v0.1.0): generates a static `assets/search-index.json` + zero-dependency `assets/likha-search.js` indexing pages, sections, `#hashtags`, CMS articles, Storefront products, and contact details with instant anchor jump highlights ($0 backend).
+- Added **Zero-Backend Storefront & Payment Links** (`GetLikha/likha-plugin-store` v0.1.0): in-editor Store / Menu manager with region-aware currency detection (`USD` fallback), Cafe/Menu & Retail presets, Stripe Payment Links, PayMongo Links, PayPal multi-item cart upload, Shopify Cart Permalinks, WhatsApp/Email order requests, and optional `localStorage` cart drawer.
+- Redesigned `/plugins` as an opt-in Plugin Marketplace: plugins are not installed or enabled by default, check live GitHub releases for one-click updates, support search & category filtering (community-registry ready), and open per-card Settings modals with setup tools and GitHub version history.
+
 ## 0.2.0-alpha.1 — workspace and platform foundation — 2026-11-29
 
 - Added a responsive site dashboard with four original starters, search/sort, rename/duplicate, project imports and version-history restore/download actions.

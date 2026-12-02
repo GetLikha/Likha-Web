@@ -84,10 +84,12 @@ describe('Suite 4: AI Connector (Chrome Gemini Nano + BYOK) & Plugin Host (v0.1.
       getItem: (k: string) => mem.get(k) ?? null,
       setItem: (k: string, v: string) => { mem.set(k, v) },
     }
+    expect(isPluginEnabled('ai-connector', fakeStorage)).toBe(false)
+    setPluginEnabled('ai-connector', true, fakeStorage)
     expect(isPluginEnabled('ai-connector', fakeStorage)).toBe(true)
     setPluginEnabled('ai-connector', false, fakeStorage)
     expect(isPluginEnabled('ai-connector', fakeStorage)).toBe(false)
-    expect(isPluginEnabled('silex-connector', fakeStorage)).toBe(true)
+    expect(isPluginEnabled('silex-connector', fakeStorage)).toBe(false)
   })
 
   it('reports live Gemini Nano download progress and gracefully degrades with opt-in fallback only', async () => {

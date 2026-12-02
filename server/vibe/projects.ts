@@ -10,6 +10,8 @@
  */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import { validateCms } from '~/editor/vibe/cms-data'
+import { validateSearchConfig } from '~/editor/vibe/shared/search-index'
+import { validateStore } from '~/editor/vibe/shared/store-data'
 import {
   FORBIDDEN_HTML_TAG_SET,
   MAX_CUSTOM_CSS_BYTES,
@@ -144,6 +146,18 @@ export async function projectData(value: unknown): Promise<string> {
     if (data.vibeCms !== undefined) validateCms(data.vibeCms)
   } catch {
     throw new HttpError(400, 'CMS data is invalid.')
+  }
+
+  try {
+    if (data.vibeStore !== undefined) validateStore(data.vibeStore)
+  } catch {
+    throw new HttpError(400, 'Storefront catalog data is invalid.')
+  }
+
+  try {
+    if (data.vibeSearch !== undefined) validateSearchConfig(data.vibeSearch)
+  } catch {
+    throw new HttpError(400, 'Site search configuration is invalid.')
   }
 
   if (typeof data.vibeCustomCss === 'string' && (utf8ByteLength(data.vibeCustomCss) > MAX_CUSTOM_CSS_BYTES || UNSAFE_CSS_RE.test(data.vibeCustomCss))) {

@@ -43,6 +43,8 @@ import { CustomCssManager } from './custom-css'
 import { CssPluginManager, parseCssPluginFile } from './css-plugins'
 import { buildSiteArchive, renderPage } from './site-export'
 import { LocalCms } from './cms'
+import { LocalStore } from './store'
+import { renderStorePanel } from './editor/store-panel'
 import type { CmsCollection } from './cms-data'
 import { ensureSharedLayout, selectShared, syncSharedLayout } from './shared-layout'
 import { baseCss, createTemplate, initialProject, isTemplateId, templateCatalog } from './templates'
@@ -74,6 +76,7 @@ const preview = $<HTMLDialogElement>('preview-dialog')
 let store: ProjectRepository
 let editor: Editor
 let cms: LocalCms
+let localStore: LocalStore
 let breakpoints: BreakpointManager
 let tokens: DesignTokenManager
 let customCss: CustomCssManager
@@ -384,6 +387,18 @@ function updateSelection(): void {
   ;['interaction-hover', 'interaction-entrance', 'interaction-motion', 'interaction-speed'].forEach(id => {
     $<HTMLSelectElement>(id).disabled = !editable
   })
+  const selAttrs = selected?.getAttributes?.() ?? {}
+  const tagsEl = document.getElementById('search-tags-input') as HTMLInputElement | null
+  const targetEl = document.getElementById('search-target-input') as HTMLInputElement | null
+  const exclEl = document.getElementById('search-exclude-check') as HTMLInputElement | null
+  if (tagsEl && targetEl && exclEl) {
+    tagsEl.value = typeof selAttrs['data-likha-tags'] === 'string' ? selAttrs['data-likha-tags'] : ''
+    targetEl.value = typeof selAttrs['data-likha-search-target'] === 'string' ? selAttrs['data-likha-search-target'] : ''
+    exclEl.checked = selAttrs['data-likha-search'] === 'exclude'
+    tagsEl.disabled = !editable
+    targetEl.disabled = !editable
+    exclEl.disabled = !editable
+  }
   ;['move-up', 'move-down'].forEach(id => {
     $<HTMLButtonElement>(id).disabled = !editable || selected?.get('draggable') === false
   })
@@ -406,6 +421,7 @@ function showTab(tab: string): void {
     components: 'Components',
     assets: 'Assets',
     cms: 'Content collections',
+    store: 'Storefront & Menu',
     site: 'Site settings',
   }
   $('panel-title').textContent = names[tab] || 'Design tools'
@@ -415,6 +431,7 @@ function showTab(tab: string): void {
   if (tab === 'components') panels.renderComponents()
   if (tab === 'assets') panels.renderAssets()
   if (tab === 'cms') panels.renderCms()
+  if (tab === 'store') renderStorePanel({ ui, getStore: () => localStore, insert, changed })
   if (tab === 'site') {
     panels.renderTokens()
     panels.renderCssPlugins()
@@ -939,6 +956,22 @@ async function start(): Promise<void> {
   editor.on('destroy', () => clearTimeout(layerRefresh))
 
   cms = new LocalCms(editor)
+  localStore = new LocalStore(editor)
+  const syncSearchAttr = (attr: string, val: string) => {
+    const sel = editor.getSelected()
+    if (!sel || sel === editor.getWrapper()) return
+    const next = { ...(sel.getAttributes?.() ?? {}) }
+    if (val.trim()) next[attr] = val.trim()
+    else delete next[attr]
+    sel.setAttributes(next)
+    changed()
+  }
+  const tagsInput = document.getElementById('search-tags-input') as HTMLInputElement | null
+  const targetInput = document.getElementById('search-target-input') as HTMLInputElement | null
+  const exclInput = document.getElementById('search-exclude-check') as HTMLInputElement | null
+  if (tagsInput) tagsInput.onchange = () => syncSearchAttr('data-likha-tags', tagsInput.value)
+  if (targetInput) targetInput.onchange = () => syncSearchAttr('data-likha-search-target', targetInput.value)
+  if (exclInput) exclInput.onchange = () => syncSearchAttr('data-likha-search', exclInput.checked ? 'exclude' : '')
   breakpoints = new BreakpointManager(editor)
   tokens = new DesignTokenManager(editor)
   customCss = new CustomCssManager(editor)

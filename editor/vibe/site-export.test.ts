@@ -4,6 +4,8 @@ import grapesjs, { Editor } from 'grapesjs'
 import { unzipSync, strFromU8 } from 'fflate'
 import { buildSiteArchive } from './site-export'
 import { LocalCms } from './cms'
+import { LocalStore } from './store'
+import { createCafeMenuPreset } from './shared/store-data'
 import { ensureSharedLayout, sharedSymbol } from './shared-layout'
 import { initialProject, baseCss } from './templates'
 import { serializeProject } from './project-format'
@@ -43,4 +45,29 @@ it('exports a standalone CMS website with shared layout, responsive CSS, images 
   expect(backup.data.vibeCms.collections[0].entries[1].title).toBe('Private draft title')
   expect(backup.data.symbols).toHaveLength(2)
   expect(Array.from(files['assets/image-1.png'].slice(0, 4))).toEqual([137, 80, 78, 71])
+})
+
+it('exports static search-index.json, likha-search.js, likha-store.js, and conditional CSP when Search & Storefront are used', async () => {
+  editor = grapesjs.init({ headless: true, storageManager: false, telemetry: false })
+  const store = new LocalStore(editor)
+  editor.loadProjectData(initialProject(true, editor.Parser.parseCss(baseCss)))
+  store.apply(createCafeMenuPreset('PHP'))
+  editor.getWrapper()!.append('<div data-likha-search-widget><input type="search" data-likha-search-input></div>')
+  editor.getWrapper()!.append(store.renderGridHtml())
+
+  const files = unzipSync(await buildSiteArchive(editor, 'Likha Cafe'))
+  expect(files['assets/search-index.json']).toBeDefined()
+  expect(files['assets/likha-search.js']).toBeDefined()
+  expect(files['assets/likha-store.js']).toBeDefined()
+
+  const headers = strFromU8(files['_headers'])
+  expect(headers).toContain('script-src \'self\'')
+  expect(headers).toContain('connect-src \'self\'')
+
+  const index = JSON.parse(strFromU8(files['assets/search-index.json'])) as {
+    documents: Array<{ kind: string; title: string; url: string }>
+    tags: string[]
+  }
+  expect(index.documents.some(d => d.kind === 'product' && d.title === 'Iced Spanish Latte' && d.url === 'index.html#product-iced-spanish-latte')).toBe(true)
+  expect(index.tags).toEqual(expect.arrayContaining(['coffee', 'iced', 'bestseller']))
 })

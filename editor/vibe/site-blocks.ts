@@ -99,4 +99,47 @@ export const M2_SITE_BLOCKS: SiteBlockDefinition[] = [
   </div>
 </section>`,
   },
+  {
+    id: 'site-search-bar',
+    label: 'Site search bar',
+    category: 'Interactive',
+    icon: 'search',
+    content: `<section class="wrap" style="max-width:640px">
+  <div class="likha-search-widget" data-likha-search-widget data-likha-search-limit="12">
+    <label style="display:block;font-weight:600;margin-bottom:6px">Search this site</label>
+    <input type="search" class="likha-search-input" data-likha-search-input placeholder="Search pages, products, articles, or #hashtags…" aria-label="Search this site">
+    <div class="likha-search-tags" data-likha-search-tags></div>
+    <div class="likha-search-results" data-likha-search-results role="listbox" hidden></div>
+  </div>
+</section>`,
+  },
+  {
+    id: 'product-grid',
+    label: 'Product grid',
+    category: 'Interactive',
+    icon: 'grid',
+    content: `<section class="wrap likha-store-section" data-likha-store-grid>
+  <p class="eyebrow">Storefront</p>
+  <h2>Featured products</h2>
+  <p>Open the Store panel on the left to add products, load a Cafe/Menu or Retail preset, and configure checkout links.</p>
+</section>`,
+  },
+  {
+    id: 'payment-link-button',
+    label: 'Buy now button',
+    category: 'Interactive',
+    icon: 'link',
+    content: `<div class="wrap" style="padding:12px 0">
+  <a class="button likha-hover-lift" href="https://buy.stripe.com/" target="_blank" rel="noopener noreferrer" style="background:var(--color-brand,#0038a8)">Buy now</a>
+</div>`,
+  },
+  {
+    id: 'cart-drawer-button',
+    label: 'Shopping cart button',
+    category: 'Interactive',
+    icon: 'square',
+    content: `<div style="display:inline-block">
+  <button type="button" class="button likha-hover-lift" data-likha-open-cart style="border:0;cursor:pointer;background:var(--color-brand,#0038a8)">Cart (<span data-likha-cart-count>0</span>)</button>
+</div>`,
+  },
 ]
