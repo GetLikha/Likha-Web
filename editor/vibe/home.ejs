@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Create responsive websites visually. Likha Web is a free, open-source visual website builder in the Likha suite — real CSS, reusable layouts, a simple CMS, and portable static exports.">
-  <meta name="theme-color" content="#050608">
-  <title>Likha Web — Design the web. Own every line.</title>
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Likha Web is a flexible, easy-to-use website builder made for small and medium businesses. Launch fast, stay secure, collaborate with your team, and connect smoothly with the Likha Suite.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Likha Web — A flexible website builder made for growing businesses</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='4' width='17' height='17' rx='2.5' fill='%23CE1126'/%3E%3Crect x='6' y='13' width='17' height='17' rx='2.5' fill='%23FBD116'/%3E%3Crect x='1' y='1' width='17' height='17' rx='2.5' fill='%230038A8'/%3E%3C/svg%3E">
   <% for (const css of htmlWebpackPlugin.files.css) { %><link rel="stylesheet" href="<%= css %>"><% } %>
 </head>
@@ -25,14 +26,23 @@
         <span class="lw-brand-text">Likha <strong>Web</strong></span>
       </a>
       <nav class="lw-nav-links" aria-label="Primary navigation">
-        <a href="#canvas">Canvas</a>
-        <a href="#responsive">Responsive</a>
-        <a href="#features">Capabilities</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#mobile-ready">Mobile-ready</a>
+        <a href="#features">Features</a>
         <a href="#templates">Templates</a>
-        <a href="#independence">Roadmap</a>
+        <a href="#likha-suite">The Likha Suite</a>
       </nav>
       <div class="lw-nav-actions">
-        <a class="lw-pill lw-pill-primary lw-pill-sm" href="/dashboard">Open builder</a>
+        <button type="button" class="lw-theme-btn" data-theme-toggle aria-label="Switch color theme" aria-pressed="false">
+          <svg class="lw-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="lw-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <a class="lw-pill lw-pill-primary lw-pill-sm" href="/dashboard">Get started</a>
       </div>
     </div>
     <div class="lw-nav-progress" aria-hidden="true"></div>
@@ -45,21 +55,21 @@
       <div class="lw-container lw-hero-copy">
         <p class="lw-eyebrow">
           <span class="lw-dot" aria-hidden="true"></span>
-          Part of the Likha Suite · Free &amp; Open Source
+          Part of the Likha Suite · Made for growing businesses
         </p>
         <h1 id="hero-title" class="lw-hero-title">
-          Design the web.<br>
-          <span class="lw-gradient-text">Own every line.</span>
+          A website that grows<br>
+          <span class="lw-gradient-text">with your business.</span>
         </h1>
         <p class="lw-hero-sub">
-          Visual freedom with real CSS underneath. Craft responsive websites, organize content with a built-in CMS, and export pure static code — no subscriptions, no lock-in.
+          Launch a polished website in minutes and update it yourself whenever things change. Likha Web gives you the simplicity to start fast, the flexibility to scale on your own terms, and full ownership of your site.
         </p>
         <div class="lw-hero-cta">
-          <a class="lw-pill lw-pill-primary" href="/dashboard">Start building free</a>
-          <a class="lw-pill lw-pill-ghost" href="#templates">Explore templates</a>
+          <a class="lw-pill lw-pill-primary" href="/dashboard">Start building</a>
+          <a class="lw-pill lw-pill-ghost" href="#templates">Browse templates</a>
         </div>
         <p class="lw-hero-note">
-          Runs right in your browser. No account required for the local edition.
+          Try it right in your browser — no setup or credit card needed to get started.
         </p>
         <div class="lw-gyro-wrap">
           <button type="button" class="lw-gyro-btn" data-gyro-toggle aria-pressed="false" hidden>
@@ -79,7 +89,7 @@
               <span></span><span></span><span></span>
             </div>
             <div class="lw-window-url">
-              <span>likha.web / studio-project</span>
+              <span>likha.web / norte-coffee</span>
             </div>
             <div class="lw-window-devices" aria-hidden="true">
               <span class="is-on">Desktop</span>
@@ -91,24 +101,24 @@
           <!-- Editor workspace interior -->
           <div class="lw-window-body">
             <aside class="lw-mock-left" aria-hidden="true">
-              <div class="lw-mock-tab is-on">Design</div>
-              <div class="lw-mock-tab">Layers</div>
+              <div class="lw-mock-tab is-on">Simple Mode</div>
               <div class="lw-mock-tab">Pages</div>
-              <div class="lw-mock-tab">CMS</div>
-              <div class="lw-mock-tab">Assets</div>
-              <div class="lw-mock-kbd"><span>⌘K</span> Palette</div>
+              <div class="lw-mock-tab">Content</div>
+              <div class="lw-mock-tab">Photos</div>
+              <div class="lw-mock-tab">Team</div>
+              <div class="lw-mock-kbd"><span>Live</span> Publish</div>
             </aside>
 
             <div class="lw-mock-canvas">
               <div class="lw-canvas-nav">
-                <strong>Atelier Norte</strong>
-                <span>Work &nbsp; Journal &nbsp; Contact</span>
+                <strong>Norte Coffee &amp; Bakery</strong>
+                <span>Menu &nbsp; Visit Us &nbsp; Catering</span>
               </div>
               <div class="lw-canvas-hero">
-                <span class="lw-canvas-tag">INDEPENDENT BY DESIGN</span>
-                <h2>Good ideas<br>deserve a home.</h2>
-                <p>Built visually with real Flexbox, Grid, and clean semantic HTML.</p>
-                <div class="lw-canvas-pill">Explore work</div>
+                <span class="lw-canvas-tag">NEIGHBORHOOD ROASTERY · OPEN DAILY</span>
+                <h2>Freshly roasted,<br>right down the street.</h2>
+                <p>Drop by for seasonal espresso, warm sourdough, and catering for your next team morning.</p>
+                <div class="lw-canvas-pill">See today's menu</div>
                 <div class="lw-canvas-sculpture" aria-hidden="true">
                   <span class="lw-sc-a"></span>
                   <span class="lw-sc-b"></span>
@@ -116,52 +126,52 @@
                 </div>
               </div>
               <div class="lw-canvas-guides" aria-hidden="true">
-                <span>section.hero · grid · 3 cols · gap 24px</span>
+                <span>Click any headline, photo, or button to edit · Changes save automatically</span>
               </div>
             </div>
 
             <aside class="lw-mock-right" aria-hidden="true">
-              <div class="lw-insp-head">Inspector <b>:hover</b></div>
+              <div class="lw-insp-head">Quick Style <b>Simple</b></div>
               <div class="lw-insp-group">
-                <span>Layout</span>
-                <div><em>Display</em><b>Grid</b></div>
+                <span>Section</span>
                 <div><em>Columns</em><b>3</b></div>
-                <div><em>Gap</em><b>24 px</b></div>
+                <div><em>Spacing</em><b>Airy</b></div>
+                <div><em>Mobile</em><b>Auto-fit</b></div>
               </div>
               <div class="lw-insp-group">
-                <span>Typography</span>
-                <div><em>Size</em><b>64 px</b></div>
-                <div><em>Tracking</em><b>-0.05em</b></div>
+                <span>Visibility</span>
+                <div><em>Google SEO</em><b>Ready</b></div>
+                <div><em>Backups</em><b>Saved</b></div>
               </div>
-              <div class="lw-insp-badge">100% static export</div>
+              <div class="lw-insp-badge">Ready to publish</div>
             </aside>
           </div>
 
           <!-- Floating Z-depth parallax chips -->
           <div class="lw-float-chip lw-chip-tl" aria-hidden="true">
-            <span class="lw-chip-dot blue"></span> Real CSS Grid &amp; Flex
+            <span class="lw-chip-dot blue"></span> No coding required
           </div>
           <div class="lw-float-chip lw-chip-br" aria-hidden="true">
-            <span class="lw-chip-dot gold"></span> Zero proprietary runtime
+            <span class="lw-chip-dot gold"></span> Built to grow with you
           </div>
         </div>
       </div>
 
-      <div class="lw-trust-strip" aria-label="Core principles">
-        <span>Free software · AGPLv3</span>
-        <span>No subscriptions</span>
-        <span>No AI upsells</span>
-        <span>Your files. Your host.</span>
+      <div class="lw-trust-strip" aria-label="Core business benefits">
+        <span>Simple to start</span>
+        <span>Flexible as you grow</span>
+        <span>Built-in security &amp; backups</span>
+        <span>Part of the Likha Suite</span>
       </div>
     </section>
 
     <!-- 2. SCROLL-CHOREOGRAPHED STICKY NARRATIVE -->
-    <section class="lw-story" id="canvas" aria-labelledby="story-title">
+    <section class="lw-story" id="how-it-works" aria-labelledby="story-title">
       <div class="lw-container lw-story-header" data-reveal>
-        <p class="lw-eyebrow">Built for craft</p>
+        <p class="lw-eyebrow">How it works</p>
         <h2 id="story-title" class="lw-display">
-          Approachable on the surface.<br>
-          <span class="lw-muted-inline">Real web engineering beneath.</span>
+          Simple when you start.<br>
+          <span class="lw-muted-inline">Flexible as your business grows.</span>
         </h2>
       </div>
 
@@ -177,112 +187,112 @@
               <button type="button" class="lw-story-step is-active" data-story-step="0" role="tab" aria-selected="true">
                 <span class="lw-step-num">01</span>
                 <div>
-                  <h3>Visual canvas, real CSS</h3>
-                  <p>Style Flexbox, Grid, gradients, shadows, and <code>:hover</code> / <code>:focus</code> states directly on an interactive canvas with right-click context actions and keyboard shortcuts.</p>
+                  <h3>Easy from day one</h3>
+                  <p>Start in Simple Mode with a friendly guided walkthrough. Click to update hours, swap photos, or tweak colors without wading through confusing menus.</p>
                 </div>
               </button>
 
               <button type="button" class="lw-story-step" data-story-step="1" role="tab" aria-selected="false">
                 <span class="lw-step-num">02</span>
                 <div>
-                  <h3>Every screen, effortlessly</h3>
-                  <p>Design mobile-first across Desktop, Tablet, and Mobile — or add up to 8 custom breakpoints per project, persisted automatically.</p>
+                  <h3>Sharp on every phone and laptop</h3>
+                  <p>Most customers find you on their phone first. Your pages automatically adapt across mobile, tablet, and desktop — with custom sizing whenever you want extra control.</p>
                 </div>
               </button>
 
               <button type="button" class="lw-story-step" data-story-step="2" role="tab" aria-selected="false">
                 <span class="lw-step-num">03</span>
                 <div>
-                  <h3>Reusable layouts &amp; simple CMS</h3>
-                  <p>Share headers and footers across every page. Author structured collections and drafts that compile straight into fast static pages.</p>
+                  <h3>Collaborate with your whole team</h3>
+                  <p>Keep your brand header and footer synced across every page, manage menus or updates in one place, and invite staff or designers with clear permissions.</p>
                 </div>
               </button>
 
               <button type="button" class="lw-story-step" data-story-step="3" role="tab" aria-selected="false">
                 <span class="lw-step-num">04</span>
                 <div>
-                  <h3>Export and host anywhere</h3>
-                  <p>Download a clean, self-contained static ZIP with HTML, CSS, assets, SEO metadata, custom <code>404.html</code>, and security headers. Zero lock-in.</p>
+                  <h3>Fast, secure, and always yours</h3>
+                  <p>Publish directly when you're ready or take your website files anywhere. Every site ships as fast, hardened pages with built-in security headers — zero vendor lock-in.</p>
                 </div>
               </button>
             </div>
 
             <!-- Right: Morphing visual stage -->
             <div class="lw-story-stage" aria-live="polite">
-              <!-- Panel 0: Visual Canvas -->
+              <!-- Panel 0: Simple Editing -->
               <div class="lw-story-panel is-active" data-story-panel="0" aria-hidden="false">
                 <div class="lw-demo-card lw-demo-canvas">
                   <div class="lw-demo-bar">
-                    <span>Canvas · Selected: <strong>.hero-grid</strong></span>
-                    <span class="lw-demo-pill">:hover active</span>
+                    <span>Editor · <strong>Simple Mode</strong></span>
+                    <span class="lw-demo-pill">Guided tour on</span>
                   </div>
                   <div class="lw-demo-grid-vis">
-                    <div class="lw-demo-box a"><span>01</span><strong>Hero copy</strong><em>col-span 2</em></div>
-                    <div class="lw-demo-box b"><span>02</span><strong>Visual</strong><em>aspect 4/3</em></div>
-                    <div class="lw-demo-box c"><span>03</span><strong>Action</strong><em>hover lift</em></div>
+                    <div class="lw-demo-box a"><span>01</span><strong>Headline &amp; story</strong><em>Click to edit text</em></div>
+                    <div class="lw-demo-box b"><span>02</span><strong>Storefront photo</strong><em>Drag &amp; drop swap</em></div>
+                    <div class="lw-demo-box c"><span>03</span><strong>Book / Contact button</strong><em>Matches your brand</em></div>
                   </div>
                   <div class="lw-demo-code">
-                    <code>display: grid; gap: 24px; border-radius: 20px;</code>
+                    <code>Autosaved just now · 20 backup versions kept safe</code>
                   </div>
                 </div>
               </div>
 
-              <!-- Panel 1: Responsive Breakpoints -->
+              <!-- Panel 1: Mobile-Ready -->
               <div class="lw-story-panel" data-story-panel="1" aria-hidden="true">
                 <div class="lw-demo-card lw-demo-resp">
                   <div class="lw-demo-bar">
-                    <span>Breakpoints · <strong>Custom + Presets</strong></span>
-                    <span class="lw-demo-pill">Up to 8 custom</span>
+                    <span>Customer views · <strong>Phone, Tablet &amp; Desktop</strong></span>
+                    <span class="lw-demo-pill">Auto-responsive</span>
                   </div>
                   <div class="lw-resp-stack">
-                    <div class="lw-resp-device d-desktop"><span>1440 px</span><div><i></i><i></i><i></i></div></div>
-                    <div class="lw-resp-device d-tablet"><span>768 px</span><div><i></i><i></i></div></div>
-                    <div class="lw-resp-device d-mobile"><span>390 px</span><div><i></i></div></div>
+                    <div class="lw-resp-device d-desktop"><span>Desktop</span><div><i></i><i></i><i></i></div></div>
+                    <div class="lw-resp-device d-tablet"><span>Tablet</span><div><i></i><i></i></div></div>
+                    <div class="lw-resp-device d-mobile"><span>Phone</span><div><i></i></div></div>
                   </div>
                 </div>
               </div>
 
-              <!-- Panel 2: Components & CMS -->
+              <!-- Panel 2: Team & Content -->
               <div class="lw-story-panel" data-story-panel="2" aria-hidden="true">
                 <div class="lw-demo-card lw-demo-cms">
                   <div class="lw-demo-bar">
-                    <span>CMS · <strong>Journal Collection</strong></span>
-                    <span class="lw-demo-pill">Static build</span>
+                    <span>Business Content · <strong>Services &amp; Updates</strong></span>
+                    <span class="lw-demo-pill">Team synced</span>
                   </div>
                   <div class="lw-cms-list">
                     <div class="lw-cms-row">
                       <span class="lw-cms-dot live"></span>
-                      <div><strong>Launching our new studio</strong><span>/journal/launching-studio · Published</span></div>
+                      <div><strong>Holiday hours &amp; catering menu</strong><span>Live on site · Updated by Maya</span></div>
                     </div>
                     <div class="lw-cms-row">
                       <span class="lw-cms-dot live"></span>
-                      <div><strong>Design notes on typography</strong><span>/journal/typography-notes · Published</span></div>
+                      <div><strong>New downtown studio location</strong><span>Live on site · Ready for Google</span></div>
                     </div>
                     <div class="lw-cms-row">
                       <span class="lw-cms-dot draft"></span>
-                      <div><strong>Autumn release showcase</strong><span>Draft · Saved locally</span></div>
+                      <div><strong>Spring promotion banner</strong><span>Draft · Waiting for approval</span></div>
                     </div>
                   </div>
                   <div class="lw-cms-shared">
-                    <span>Shared Header &amp; Footer</span>
-                    <b>Synced across 6 pages</b>
+                    <span>Workspace roles &amp; permissions</span>
+                    <b>Owner · Editor · Viewer</b>
                   </div>
                 </div>
               </div>
 
-              <!-- Panel 3: Static Export -->
+              <!-- Panel 3: Security & Ownership -->
               <div class="lw-story-panel" data-story-panel="3" aria-hidden="true">
                 <div class="lw-demo-card lw-demo-export">
                   <div class="lw-demo-bar">
-                    <span>Export · <strong>studio-site.zip</strong></span>
-                    <span class="lw-demo-pill">0 KB runtime</span>
+                    <span>Publish · <strong>Your Business Site</strong></span>
+                    <span class="lw-demo-pill">Fast &amp; hardened</span>
                   </div>
                   <ul class="lw-export-tree">
-                    <li><code>index.html</code><span>Semantic HTML5 + Open Graph</span></li>
-                    <li><code>about-us.html</code><span>Custom slug &amp; SEO meta</span></li>
-                    <li><code>404.html</code><span>Custom error page</span></li>
-                    <li><code>_headers</code><span>Hardened CSP &amp; security headers</span></li>
-                    <li><code>assets/</code><span>Optimized media bundle</span></li>
+                    <li><code>Direct publishing</code><span>Push live in a few clicks</span></li>
+                    <li><code>Security headers</code><span>Built-in protection by default</span></li>
+                    <li><code>Google SEO &amp; previews</code><span>Clean links, descriptions &amp; 404</span></li>
+                    <li><code>Portable ownership</code><span>Export your full site anytime</span></li>
+                    <li><code>Zero lock-in</code><span>Host with us or anywhere else</span></li>
                   </ul>
                 </div>
               </div>
@@ -293,15 +303,15 @@
     </section>
 
     <!-- 3. INTERACTIVE RESPONSIVE PLAYGROUND -->
-    <section class="lw-playground" id="responsive" aria-labelledby="playground-title">
+    <section class="lw-playground" id="mobile-ready" aria-labelledby="playground-title">
       <div class="lw-container">
         <div class="lw-playground-head" data-reveal>
           <p class="lw-eyebrow">Try it right here</p>
           <h2 id="playground-title" class="lw-display">
-            Fluid at every width.
+            See how your customers will see you.
           </h2>
           <p class="lw-lead">
-            Switch devices or drag the viewport slider below to feel how a Likha Web layout adapts smoothly from widescreen desktop down to a 320 px phone — with zero horizontal overflow.
+            Tap a device or slide the width bar below to see how a Likha Web site adjusts cleanly from a wide office monitor down to a customer's phone — without awkward zooming or cut-off text.
           </p>
         </div>
 
@@ -325,25 +335,25 @@
         <div class="lw-playground-stage" data-reveal>
           <div class="lw-device-frame" data-device-frame data-mode="desktop">
             <div class="lw-device-top">
-              <strong>Your brand</strong>
-              <span>Work · About · Contact</span>
+              <strong>Your Business</strong>
+              <span>Services · Hours · Book Now</span>
             </div>
             <div class="lw-device-hero">
-              <span>RESPONSIVE BY DEFAULT</span>
-              <h3>One design.<br>Every screen.</h3>
+              <span>MOBILE-READY AUTOMATICALLY</span>
+              <h3>Great first impressions,<br>on every screen.</h3>
             </div>
             <div class="lw-device-cards">
               <article>
-                <strong>Typography</strong>
-                <p>Fluid type scales that stay crisp from 320 px to 4K.</p>
+                <strong>Clear hours &amp; info</strong>
+                <p>Customers find your phone number, location, and services right away.</p>
               </article>
               <article>
-                <strong>Grid &amp; Flex</strong>
-                <p>Reflow columns automatically per breakpoint.</p>
+                <strong>Effortless layouts</strong>
+                <p>Cards, menus, and photos rearrange cleanly for smaller screens.</p>
               </article>
               <article>
-                <strong>Clean CSS</strong>
-                <p>No bloated frameworks or runtime scripts required.</p>
+                <strong>Fast page loads</strong>
+                <p>Lightweight pages open quickly even on spotty mobile data.</p>
               </article>
             </div>
           </div>
@@ -351,56 +361,55 @@
       </div>
     </section>
 
-    <!-- 4. APPLE-STYLE BENTO GRID (LIGHT GALLERY) -->
+    <!-- 4. APPLE-STYLE BENTO GRID (BUSINESS PILLARS) -->
     <section class="lw-bento-section" id="features" aria-labelledby="bento-title">
       <div class="lw-container">
         <div class="lw-section-head" data-reveal>
-          <p class="lw-eyebrow lw-eyebrow-dark">Capabilities</p>
+          <p class="lw-eyebrow lw-eyebrow-dark">Why businesses choose Likha Web</p>
           <h2 id="bento-title" class="lw-display">
-            Everything you need.<br>
-            <span class="lw-muted-dark">Nothing in your way.</span>
+            Everything you need to look professional.<br>
+            <span class="lw-muted-dark">Room to grow when you're ready.</span>
           </h2>
         </div>
 
         <div class="lw-bento-grid">
           <article class="lw-bento-card lw-bento-wide lw-bento-dark" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Styling engine</span>
-            <h3>Real CSS precision, visually.</h3>
-            <p>Control Flexbox, Grid, gradients, filters, shadows, <code>aspect-ratio</code>, <code>object-fit</code>, and interactive <code>:hover</code>, <code>:focus</code>, and <code>:active</code> states — with live preview.</p>
+            <span class="lw-bento-tag">Simplicity &amp; flexibility</span>
+            <h3>Easy to start, powerful when you need more.</h3>
+            <p>Begin in Simple Mode to make quick updates yourself in minutes. Whenever your business wants custom layouts, interactive states, or bespoke styling, deeper design controls are waiting right underneath.</p>
             <div class="lw-bento-pills" aria-hidden="true">
-              <span>Flex &amp; Grid</span><span>:hover / :focus</span><span>Gradients</span><span>Filters</span>
+              <span>Simple Mode</span><span>Guided tour</span><span>Reusable sections</span><span>Custom layouts</span>
             </div>
           </article>
 
           <article class="lw-bento-card" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Speed</span>
-            <h3>Command Palette</h3>
-            <p>Press <code>⌘K</code> or <code>Ctrl+K</code> from anywhere — even inside the canvas — to jump to pages, properties, or exports instantly.</p>
-            <div class="lw-bento-kbd" aria-hidden="true">⌘ K</div>
+            <span class="lw-bento-tag">Fair &amp; flexible</span>
+            <h3>Pay only for what you need</h3>
+            <p>Get started without a hefty upfront commitment. Add optional paid tiers only when your business wants extra cloud capacity, team tools, or hands-on support — never trapped in a lock-in contract.</p>
           </article>
 
           <article class="lw-bento-card" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Reliability</span>
-            <h3>Autosave &amp; 20-version history</h3>
-            <p>Every edit saves locally in IndexedDB with multi-tab conflict protection and one-click version restore.</p>
+            <span class="lw-bento-tag">Peace of mind</span>
+            <h3>Automatic backups &amp; history</h3>
+            <p>Every change saves automatically with 20 restore points and tab-conflict protection, so an accidental edit never breaks your live business site.</p>
           </article>
 
           <article class="lw-bento-card" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Discoverability</span>
-            <h3>SEO, slugs &amp; custom 404</h3>
-            <p>Configure custom URL slugs, meta descriptions, Open Graph tags, <code>noindex</code> flags, and a dedicated <code>404.html</code> page.</p>
+            <span class="lw-bento-tag">Get found online</span>
+            <h3>Built-in SEO &amp; clean links</h3>
+            <p>Customize page links, Google search descriptions, social sharing previews, and friendly 404 pages without installing extra plugins.</p>
           </article>
 
           <article class="lw-bento-card" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Media safety</span>
-            <h3>Smart asset library</h3>
-            <p>See exactly which pages, CSS rules, and CMS entries reference an image before you replace or delete it.</p>
+            <span class="lw-bento-tag">Trust &amp; security</span>
+            <h3>Protected by design</h3>
+            <p>Fast static pages with built-in security headers, safe image usage checks before deletion, and clear team roles so everyone only touches what they should.</p>
           </article>
 
           <article class="lw-bento-card lw-bento-wide lw-bento-accent" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Independence</span>
-            <h3>Zero lock-in. Zero subscriptions.</h3>
-            <p>Your project stays portable as an editable <code>.silex.json</code> file and exports to standard static HTML &amp; CSS you can host on Cloudflare Pages, GitHub Pages, Netlify, or any server.</p>
+            <span class="lw-bento-tag">The Likha Suite</span>
+            <h3>Connects smoothly with everything Likha.</h3>
+            <p>Your website shouldn't live on an island. Likha Web fits right alongside the rest of the Likha online presence suite — pairing your site with SEO, professional email, social setup, and Likha Studios whenever you want a partner in your corner.</p>
           </article>
         </div>
       </div>
@@ -411,61 +420,61 @@
       <div class="lw-container">
         <div class="lw-section-head lw-section-row" data-reveal>
           <div>
-            <p class="lw-eyebrow lw-eyebrow-dark">Starting points</p>
-            <h2 id="templates-title" class="lw-display">Skip the blank canvas.</h2>
+            <p class="lw-eyebrow lw-eyebrow-dark">Ready-made starting points</p>
+            <h2 id="templates-title" class="lw-display">Launch faster with a template.</h2>
           </div>
-          <p class="lw-lead lw-lead-dark">Pick a clean, responsive foundation and make every pixel yours in seconds.</p>
+          <p class="lw-lead lw-lead-dark">Pick a clean, mobile-ready layout and swap in your own story, photos, and colors in minutes.</p>
         </div>
 
         <div class="lw-template-grid">
           <article class="lw-tpl-card" data-reveal data-tilt-card>
             <div class="lw-tpl-art lw-art-studio" aria-hidden="true">
-              <span>STUDIO</span>
-              <strong>Ideas,<br>made real.</strong>
+              <span>LOCAL BUSINESS &amp; STUDIO</span>
+              <strong>Welcome<br>your guests.</strong>
               <i></i>
             </div>
             <div class="lw-tpl-body">
               <h3>Studio</h3>
-              <p>A clear, welcoming home for your studio or small business.</p>
+              <p>A warm, trustworthy home for local businesses, clinics, shops, and service teams.</p>
               <a class="lw-tpl-link" href="/editor?new=studio">Use Studio template <span aria-hidden="true">→</span></a>
             </div>
           </article>
 
           <article class="lw-tpl-card" data-reveal data-tilt-card>
             <div class="lw-tpl-art lw-art-portfolio" aria-hidden="true">
-              <span>PORTFOLIO</span>
-              <strong>A little of<br>my world.</strong>
+              <span>SHOWCASE &amp; WORK</span>
+              <strong>Show what<br>you do best.</strong>
               <i></i>
             </div>
             <div class="lw-tpl-body">
               <h3>Portfolio</h3>
-              <p>Introduce yourself and put your selected work in the spotlight.</p>
+              <p>Put your best projects, case studies, or client results front and center.</p>
               <a class="lw-tpl-link" href="/editor?new=portfolio">Use Portfolio template <span aria-hidden="true">→</span></a>
             </div>
           </article>
 
           <article class="lw-tpl-card" data-reveal data-tilt-card>
             <div class="lw-tpl-art lw-art-launch" aria-hidden="true">
-              <span>LAUNCH</span>
-              <strong>Something<br>worth making.</strong>
+              <span>CAMPAIGN &amp; OFFER</span>
+              <strong>Introduce<br>what's next.</strong>
               <i></i>
             </div>
             <div class="lw-tpl-body">
               <h3>Launch</h3>
-              <p>A focused landing page for a product, service, or new idea.</p>
+              <p>A focused landing page for a new service, seasonal offer, or product announcement.</p>
               <a class="lw-tpl-link" href="/editor?new=launch">Use Launch template <span aria-hidden="true">→</span></a>
             </div>
           </article>
 
           <article class="lw-tpl-card" data-reveal data-tilt-card>
             <div class="lw-tpl-art lw-art-blank" aria-hidden="true">
-              <span>BLANK CANVAS</span>
-              <strong>Start<br>with you.</strong>
+              <span>CUSTOM START</span>
+              <strong>Start<br>your way.</strong>
               <i>+</i>
             </div>
             <div class="lw-tpl-body">
               <h3>Blank canvas</h3>
-              <p>A clean page, shared navigation, and room for your own direction.</p>
+              <p>A clean page with shared navigation and complete freedom to build from scratch.</p>
               <a class="lw-tpl-link" href="/editor?new=blank">Start from blank <span aria-hidden="true">→</span></a>
             </div>
           </article>
@@ -473,40 +482,40 @@
       </div>
     </section>
 
-    <!-- 6. TRANSPARENT ROADMAP & LIKHA SUITE -->
-    <section class="lw-roadmap" id="independence" aria-labelledby="roadmap-title">
+    <!-- 6. THE LIKHA SUITE & FLEXIBLE GROWTH -->
+    <section class="lw-roadmap" id="likha-suite" aria-labelledby="suite-title">
       <div class="lw-container">
         <div class="lw-section-head" data-reveal>
-          <p class="lw-eyebrow">Transparent by design</p>
-          <h2 id="roadmap-title" class="lw-display">
-            Start with the web.<br>
-            <span class="lw-muted-inline">Grow your presence.</span>
+          <p class="lw-eyebrow">Built to fit how you work</p>
+          <h2 id="suite-title" class="lw-display">
+            Start with your website.<br>
+            <span class="lw-muted-inline">Expand with the Likha Suite.</span>
           </h2>
         </div>
 
         <div class="lw-roadmap-grid">
           <article class="lw-road-card" data-reveal>
-            <span class="lw-status-pill is-live">Available now</span>
-            <h3>Likha Web · Local edition</h3>
-            <p>Full visual editor, custom breakpoints, shared layouts, local CMS, SEO &amp; 404 settings, version history, and portable static ZIP exports. Stored safely in your browser — no account needed.</p>
+            <span class="lw-status-pill is-live">Start right away</span>
+            <h3>Try it in your browser</h3>
+            <p>Jump straight into building with our local edition — full visual editor, templates, content manager, SEO settings, automatic backups, and portable site exports with zero setup.</p>
           </article>
 
           <article class="lw-road-card" data-reveal>
-            <span class="lw-status-pill is-setup">Operator setup</span>
-            <h3>Cloud workspace · Worker edition</h3>
-            <p>Deploy on Cloudflare Workers &amp; D1 for private accounts, invite-only access, cloud project storage, and server-side version history.</p>
+            <span class="lw-status-pill is-setup">Optional upgrades</span>
+            <h3>Team &amp; Cloud Workspaces</h3>
+            <p>When your business is ready for more, add shared organization workspaces, team roles and permissions, live collaboration with chat, and direct publishing — flexible tiers without lock-in.</p>
           </article>
 
           <article class="lw-road-card" data-reveal>
-            <span class="lw-status-pill is-next">In development</span>
-            <h3>Publishing &amp; collaboration</h3>
-            <p>Direct GitHub and Cloudflare Pages publishing plus real-time multi-user collaboration are actively being built in the open.</p>
+            <span class="lw-status-pill is-next">All-in-one presence</span>
+            <h3>The Complete Likha Suite</h3>
+            <p>Pair Likha Web with the rest of Likha's online presence tools and Likha Studios services — keeping your website, search visibility, email, and brand cohesive as you grow.</p>
           </article>
         </div>
 
         <div class="lw-suite-bar" data-reveal>
           <p>
-            Likha Web is the first app in the Likha online presence suite from <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">getlikha.com</a> — built in the open on top of <a href="https://github.com/silexlabs/Silex" target="_blank" rel="noopener noreferrer">Silex</a> &amp; GrapesJS.
+            Likha Web is part of the Likha online presence suite from <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">getlikha.com</a> — built transparently on open web standards so your business always owns its site.
           </p>
         </div>
       </div>
@@ -516,8 +525,8 @@
     <section class="lw-finale" aria-labelledby="finale-title">
       <div class="lw-finale-glow" aria-hidden="true"></div>
       <div class="lw-container lw-finale-inner" data-reveal>
-        <p class="lw-eyebrow">You bring the idea.</p>
-        <h2 id="finale-title" class="lw-finale-title">Let's give it a home.</h2>
+        <p class="lw-eyebrow">Your business, online in minutes.</p>
+        <h2 id="finale-title" class="lw-finale-title">Let's build your home on the web.</h2>
         <div class="lw-hero-cta">
           <a class="lw-pill lw-pill-primary" href="/dashboard">Open Likha Web</a>
           <a class="lw-pill lw-pill-ghost" href="/editor?new=studio">Try Studio template</a>
@@ -539,7 +548,7 @@
         <span class="lw-brand-text">Likha <strong>Web</strong></span>
       </a>
       <p class="lw-footer-meta">
-        By <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">Likha</a>. Based on Silex by lexoyo and Silex Labs. Free software under AGPLv3 · <%= vibeVersion %> · local edition.
+        By <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">Likha</a>. Based on <a href="https://github.com/silexlabs/Silex" target="_blank" rel="noopener noreferrer">Silex</a> by lexoyo and Silex Labs · AGPLv3 · <%= vibeVersion %>.
       </p>
       <a class="lw-back-top" href="#overview">Back to top ↑</a>
     </div>

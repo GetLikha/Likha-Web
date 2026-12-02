@@ -1,10 +1,15 @@
 // Likha Web — Copyright (c) 2026 Asensado / Likha. AGPL-3.0-only.
 import './home.scss'
 import './ui/theme'
-import { initHomeInteractions } from './home-motion'
+import { initHomeInteractions, initHomeThemeSync } from './home-motion'
+
+function bootHome(): void {
+  initHomeThemeSync()
+  initHomeInteractions()
+}
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => { initHomeInteractions() }, { once: true })
+  document.addEventListener('DOMContentLoaded', bootHome, { once: true })
 } else {
-  initHomeInteractions()
+  bootHome()
 }

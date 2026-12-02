@@ -401,3 +401,96 @@ export function initHomeInteractions(doc: Document = document): () => void {
     cleanups.forEach(fn => fn())
   }
 }
+
+export type HomeTheme = 'light' | 'dark'
+
+const THEME_STORAGE_KEY = 'silex-vibe-theme'
+const THEME_COLORS: Record<HomeTheme, string> = {
+  light: '#ffffff',
+  dark: '#050608',
+}
+
+function readSavedTheme(): HomeTheme | null {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    return saved === 'light' || saved === 'dark' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+function writeSavedTheme(theme: HomeTheme): void {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+  } catch {
+    /* appearance still works without storage */
+  }
+}
+
+export function resolveHomeTheme(saved: string | null, systemPrefersDark: boolean): HomeTheme {
+  if (saved === 'light' || saved === 'dark') return saved
+  return systemPrefersDark ? 'dark' : 'light'
+}
+
+/**
+ * Keeps the homepage synchronized with OS light/dark preference (`prefers-color-scheme`),
+ * saved theme preference (`silex-vibe-theme`), `<meta name="theme-color">`, and the navbar toggle.
+ */
+export function initHomeThemeSync(doc: Document = document): () => void {
+  const cleanups: Array<() => void> = []
+  const media = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null
+  const toggleBtn = doc.querySelector<HTMLButtonElement>('[data-theme-toggle]')
+  const themeMeta = doc.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+
+  function apply(theme: HomeTheme) {
+    doc.documentElement.dataset.theme = theme
+    if (themeMeta) themeMeta.content = THEME_COLORS[theme]
+    if (toggleBtn) {
+      const isDark = theme === 'dark'
+      toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false')
+      toggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode')
+      toggleBtn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode'
+    }
+  }
+
+  function syncFromEnvironment() {
+    apply(resolveHomeTheme(readSavedTheme(), Boolean(media?.matches)))
+  }
+
+  syncFromEnvironment()
+
+  if (media) {
+    const onMediaChange = (event: MediaQueryListEvent) => {
+      if (readSavedTheme() === null) {
+        apply(event.matches ? 'dark' : 'light')
+      }
+    }
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onMediaChange)
+      cleanups.push(() => media.removeEventListener('change', onMediaChange))
+    }
+  }
+
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === THEME_STORAGE_KEY) syncFromEnvironment()
+  }
+  window.addEventListener('storage', onStorage)
+  cleanups.push(() => window.removeEventListener('storage', onStorage))
+
+  if (toggleBtn) {
+    const onToggle = () => {
+      const current: HomeTheme = doc.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+      const next: HomeTheme = current === 'dark' ? 'light' : 'dark'
+      writeSavedTheme(next)
+      apply(next)
+    }
+    toggleBtn.addEventListener('click', onToggle)
+    cleanups.push(() => toggleBtn.removeEventListener('click', onToggle))
+  }
+
+  return () => {
+    cleanups.forEach(fn => fn())
+  }
+}

@@ -6,11 +6,16 @@ import {
   computeTiltFromOrientation,
   computeTiltFromPointer,
   initHomeInteractions,
+  initHomeThemeSync,
   lerp,
+  resolveHomeTheme,
 } from './home-motion'
 
 afterEach(() => {
   document.body.innerHTML = ''
+  document.head.innerHTML = ''
+  delete document.documentElement.dataset.theme
+  window.localStorage.clear()
 })
 
 describe('home-motion math helpers', () => {
@@ -106,5 +111,65 @@ describe('initHomeInteractions', () => {
     expect(columns.textContent).toBe('2 columns')
 
     cleanup()
+  })
+})
+
+describe('initHomeThemeSync', () => {
+  it('resolves theme from saved preference or OS preference', () => {
+    expect(resolveHomeTheme('light', true)).toBe('light')
+    expect(resolveHomeTheme('dark', false)).toBe('dark')
+    expect(resolveHomeTheme(null, true)).toBe('dark')
+    expect(resolveHomeTheme(null, false)).toBe('light')
+    expect(resolveHomeTheme('invalid', true)).toBe('dark')
+  })
+
+  it('auto-detects OS light/dark mode, reacts to live OS changes, and supports manual toggle', () => {
+    let mediaMatches = false
+    const listeners: Array<(event: MediaQueryListEvent) => void> = []
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('dark') ? mediaMatches : false,
+      media: query,
+      onchange: null,
+      addEventListener: (_type: string, cb: (event: MediaQueryListEvent) => void) => { listeners.push(cb) },
+      removeEventListener: (_type: string, cb: (event: MediaQueryListEvent) => void) => {
+        const idx = listeners.indexOf(cb)
+        if (idx >= 0) listeners.splice(idx, 1)
+      },
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => true,
+    })) as unknown as typeof window.matchMedia
+
+    try {
+      document.head.innerHTML = '<meta name="theme-color" content="#ffffff">'
+      document.body.innerHTML = '<button type="button" data-theme-toggle aria-pressed="false"></button>'
+
+      const cleanup = initHomeThemeSync(document)
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!
+      const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!
+
+      // Starts in light mode matching OS
+      expect(document.documentElement.dataset.theme).toBe('light')
+      expect(meta.content).toBe('#ffffff')
+      expect(toggle.getAttribute('aria-pressed')).toBe('false')
+
+      // Live OS change switches to dark mode automatically when no manual preference is saved
+      mediaMatches = true
+      listeners.forEach(cb => cb({ matches: true } as MediaQueryListEvent))
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(meta.content).toBe('#050608')
+      expect(toggle.getAttribute('aria-pressed')).toBe('true')
+
+      // Clicking manual toggle switches back to light and persists in localStorage
+      toggle.click()
+      expect(document.documentElement.dataset.theme).toBe('light')
+      expect(meta.content).toBe('#ffffff')
+      expect(window.localStorage.getItem('silex-vibe-theme')).toBe('light')
+
+      cleanup()
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
   })
 })
