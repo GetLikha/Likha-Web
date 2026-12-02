@@ -1028,6 +1028,7 @@ async function start(): Promise<void> {
   })
 
   const parameters = new URL(location.href).searchParams
+  const suppressTour = parameters.has('notour')
   const requestedTemplate = parameters.get('new')
   const requestedProject = parameters.get('project')
   const records = await store.list()
@@ -1129,7 +1130,7 @@ async function start(): Promise<void> {
       ui.notify(outcome === 'completed' ? 'Tour complete — happy building!' : 'Tutorial skipped. You can replay it anytime from Website options.')
     },
   })
-  if (shouldAutoStartTour() && !new URL(location.href).searchParams.has('notour')) {
+  if (shouldAutoStartTour() && !suppressTour) {
     setTimeout(() => onboardingTour?.start(0), 380)
   }
 }
