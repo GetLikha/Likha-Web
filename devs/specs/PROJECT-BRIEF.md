@@ -1,4 +1,7 @@
-# Silex Vibe | Complete Project Development Instructions
+# Silex Vibe | Complete Project Development Instructions (Historical Baseline)
+
+> [!NOTE]
+> **Historical Document (2026-11-29):** Preserved for provenance and historical context. The active project direction, core stabilization scope, and realistic 6–12+ month schedule are now governed by [`AGENTS.md`](../../AGENTS.md), [`devs/specs/ROADMAP.md`](ROADMAP.md), and [`devs/specs/DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md).
 
 ## 1. Project overview
 

@@ -4,27 +4,25 @@
 
 Likha Web supports two deployment modes from the same build (`dist/vibe/`):
 
-1. **Local Edition (static hosting, e.g. Cloudflare Pages):** Ready today with zero backend configuration. Projects and 20-version recovery history stay in browser-local IndexedDB.
-2. **Cloud Workspace Edition (Cloudflare Worker + D1 + Google OIDC / Brevo OTP):** Implemented in `server/vibe/` and verified with 24 automated `workerd` + D1 integration tests, awaiting operator provisioning. Follow [`PLATFORM-SETUP.md`](PLATFORM-SETUP.md) and [`MAINTENANCE.md`](../MAINTENANCE.md) before enabling hosted accounts.
+1. **Local Edition (static hosting — Active Stabilization Focus):** Runs in any modern browser with zero backend configuration. Projects and 20-version recovery history stay in browser-local IndexedDB.
+2. **Cloud Workspace Edition (Cloudflare Worker + D1 + `CollabRoom` Durable Object — Frozen During Core Stabilization):** Implemented in `server/vibe/` and covered by 28 automated `workerd` + D1 integration tests (`Automated-test verified`). A production Worker (`likha-web`) is configured in `wrangler.platform.jsonc` (`env.production`) at `https://web.getlikha.com` with D1 `likha-web-prod`. See [`devs/audits/OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md) for the temporary public access restriction procedure during stabilization, and [`PLATFORM-SETUP.md`](PLATFORM-SETUP.md) / [`MAINTENANCE.md`](../MAINTENANCE.md) for operations.
 
-No production provider resources have been provisioned automatically, and no credentials are stored in this repository. The retained upstream Docker/Express deployment is not the Likha Web multi-user production architecture.
+No credentials or secrets are stored in this repository. The retained upstream Docker/Express deployment is not the Likha Web multi-user production architecture.
 
-## GitHub fork
+## GitHub repositories & remotes
 
-The fork exists at **https://github.com/Asensado/Silex-Vibe** and its upstream parent was verified as `silexlabs/Silex`. The checkout's `origin` points to that fork; `upstream` remains the original Silex repository. GitHub authentication was verified with network access. A network-restricted execution can report a misleading authentication failure; check on the host before replacing credentials.
+- **`origin`:** `https://github.com/GetLikha/Likha-Web.git` (active Likha Web repository)
+- **`silex-vibe`:** `https://github.com/Asensado/Silex-Vibe.git` (historical initial fork)
+- **`upstream`:** `https://github.com/silexlabs/Silex.git` (original Silex V3 upstream)
 
-The Vibe implementation and current README/screenshots are published on the fork's `main` branch. On 2026-11-29, the fork owner explicitly authorized publication without waiting for manual review. This is source publication, not evidence of human acceptance testing or a cloud deployment. Future upstream contributions still follow the upstream contribution policy.
-
-For subsequent source updates, verify the destination and use a normal, non-forced push from your working branch:
+For source updates, verify the destination and use a normal, non-forced push from your working branch (currently `stabilization/core-reset`):
 
 ```sh
 git remote -v
-git push -u origin codex/foundation
+git push -u origin stabilization/core-reset
 ```
 
-Do not blindly replace an existing origin or push to upstream. For a fresh installation without a fork, authenticate with `gh auth login --hostname github.com --web`, then create it using `gh repo fork silexlabs/Silex --fork-name Silex-Vibe --clone=false --remote=false`. No tokens belong in chat or repository files.
-
-The fork has [foundation](https://github.com/Asensado/Silex-Vibe/milestone/1) and [secure platform](https://github.com/Asensado/Silex-Vibe/milestone/2) milestones, plus a [designer issue](https://github.com/Asensado/Silex-Vibe/issues/1). The local foundation is published; no production deployment or upstream pull request is claimed.
+Never force-push, never push directly to `upstream`, and never merge into `main` without explicit owner approval. No tokens belong in chat or repository files.
 
 ## Cloudflare editor redirect fix
 

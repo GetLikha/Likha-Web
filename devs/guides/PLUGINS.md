@@ -1,6 +1,9 @@
 # Likha Web Plugin Architecture
 
-Likha Web supports two complementary extension models modeled on open-source website builders (**GrapesJS**, **Silex V3**, **Open Props**, and **Animate.css**) while preserving our strict script-disabled canvas security boundary (`SECURITY.md`).
+> [!NOTE]
+> **Core Stabilization Freeze:** The `/plugins` marketplace (`editor/vibe/plugins.ts`, `plugin-host.ts`, `plugin-registry.ts`) and experimental connectors (`ai`, `penpot`, `store`, `search`) are **frozen** during Phases 1–7. Future community extensibility (GrapesJS adapters, sandboxed JS/TS extensions, Eleventy/11ty build-time hooks, and out-of-browser JVM/CLI pipelines) is researched in [`devs/architecture/EXTENSION-ECOSYSTEM-RESEARCH.md`](../architecture/EXTENSION-ECOSYSTEM-RESEARCH.md) and scheduled for **Phase 8**.
+
+Likha Web currently contains two extension models while preserving its strict script-disabled canvas security boundary (`SECURITY.md`).
 
 ## 1. Custom CSS Plugins (Available to all users in the editor)
 
@@ -54,4 +57,4 @@ export default function myBuilderPlugin(editor: Editor, opts: Record<string, unk
 }
 ```
 
-Register build-time plugins in `editor/vibe/index.ts` inside `grapesjs.init({ plugins: [...] })`. For visitor-facing interactive motion in exported sites, extend the audited first-party progressive enhancement runtime (`public/likha-motion.js`) so exported sites remain free of inline scripts and `eval`.
+Register build-time plugins in `editor/vibe/editor/editor-config.ts` inside `grapesjs.init({ plugins: [...] })`. For visitor-facing interactive motion in exported sites, extend the audited first-party progressive enhancement runtime (`public/likha-motion.js`) so exported sites remain free of inline scripts and `eval`.

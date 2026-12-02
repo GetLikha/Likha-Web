@@ -1,6 +1,11 @@
-# Cloud platform setup — 0.2 alpha
+# Cloud platform setup (Frozen Until Phase 9)
 
-This edition adds a Worker/D1 backend to the existing visual builder. Source and local integration checks are provided; the owner supplies provider configuration and verifies the real deployment. An independent production security review, broader device checks, live collaboration, Drive storage and direct publishing remain outstanding.
+> [!NOTE]
+> **Core Stabilization Freeze:** Cloud workspaces, multi-user collaboration (`0002_collaboration.sql`, `CollabRoom` Durable Object), organizations, GitHub OAuth, and direct publishing (`0003_orgs_and_publishing.sql`) are **Automated-test verified** in code (`28 / 28` Miniflare tests) but **frozen from new feature work** while Phases 1–7 stabilize the core browser editor. Production Worker `likha-web` (`https://web.getlikha.com`, D1 `likha-web-prod`) is configured in `wrangler.platform.jsonc` (`env.production`); see [`devs/audits/OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md) for temporary access restriction procedures.
+
+This edition adds a Worker/D1 backend to the visual builder. An independent production security review, broader device checks, real provider verification, and Cloudflare free-tier usage guardrails (70/75/80% ceiling) remain required before reopening public hosted accounts in Phase 9.
+
+**Additional secrets required beyond `platform.env.example` when M3/M4 routes are enabled:** `SEAL_KEY` (32+ byte random key for AES-GCM encryption of OAuth/publishing provider tokens in `provider_connections`). All three D1 migrations (`0001_platform.sql`, `0002_collaboration.sql`, `0003_orgs_and_publishing.sql`) apply via `wrangler d1 migrations apply`.
 
 ## Choose the edition
 

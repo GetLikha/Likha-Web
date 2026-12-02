@@ -1,6 +1,6 @@
 # Security Policy
 
-**Likha Web `0.2.0-alpha.1`** includes a browser-local edition and an optional Cloudflare Worker + D1 cloud platform (implemented in source, not yet deployed to production). Neither edition has received an independent third-party security audit.
+**Likha Web** (`stabilization/core-reset`) includes a browser-local edition (active stabilization focus) and an optional Cloudflare Worker + D1 cloud platform (deployed to `https://web.getlikha.com`, currently **frozen** for new platform features and queued for temporary public access restriction during core stabilization — see [`devs/audits/OFFLINE-ACCESS-RECORD.md`](devs/audits/OFFLINE-ACCESS-RECORD.md)). Neither edition has received an independent third-party security audit.
 
 ## Reporting a vulnerability
 
@@ -24,14 +24,14 @@ Do not post credentials, private project contents, or exploit details in public 
 - Transport & HTTP headers: Production Worker enforces HTTPS (`301` redirect from `http://`) and `Strict-Transport-Security` (`max-age=31536000; includeSubDomains`). All API responses return `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`. Same-origin enforcement blocks cross-origin API access (no `Access-Control-Allow-Origin: *`).
 - Build hygiene & logging: Production webpack builds explicitly disable public source maps (`devtool: false`). Unexpected API errors return generic `"Internal server error."` responses without stack traces or SQL details, while `401`/`403`/`429`/`500` security events are logged as structured JSON with tokens, cookies, passcodes, and payloads scrubbed.
 - Password hashing is not applicable in the current architecture because Likha Web uses passwordless single-use email passcodes and Google OAuth (never storing user passwords). Cloudflare WAF, DDoS protection, TLS 1.2/1.3 termination, and encrypted D1 backups are configured at production deployment time.
-- Production secrets (`AUTH_SECRET`, `GOOGLE_CLIENT_SECRET`, `BREVO_API_KEY`) must live exclusively in Cloudflare Worker secret storage — never in source, bundles, URLs, or logs.
+- Production secrets (`AUTH_SECRET`, `SEAL_KEY`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_SECRET`, `BREVO_API_KEY`) must live exclusively in Cloudflare Worker secret storage — never in source, bundles, URLs, or logs.
 
 ## Data protection & incident response
 
 Export independent `.likha.json` backups regularly and keep them private. Browser storage can be evicted; 20 local / 10 cloud revisions are recovery history, not an independent backup.
 
-If a hosted credential or secret is exposed: disable the affected integration, revoke provider tokens and active sessions, rotate `AUTH_SECRET` / provider keys via Cloudflare secrets, review access logs, notify affected users, and document corrective actions.
+If a hosted credential or secret is exposed: disable the affected integration, revoke provider tokens and active sessions, rotate `AUTH_SECRET` / `SEAL_KEY` / provider keys via Cloudflare secrets, review access logs, notify affected users, and document corrective actions.
 
-## Remaining gates before production launch (M5–M6)
+## Remaining gates before reopening public hosted beta (Phase 7 & Phase 9)
 
-Before opening a public hosted beta: complete Milestone 5 usage monitoring (70 / 75 / 80% Cloudflare free-tier guardrails), rehearse D1 backup and restore, run dependency audits in CI, verify real Google OAuth & Brevo delivery on the production origin, and publish the AGPL-3.0-only source offer for any network-accessible deployment.
+Before reopening a public hosted beta: complete Phases 1–7 core editor stabilization and security review, implement Cloudflare free-tier usage monitoring (70 / 75 / 80% guardrails), rehearse D1 backup and restore, run dependency audits in CI, verify real Google/GitHub OAuth & Brevo delivery on the production origin, and publish the AGPL-3.0-only source offer for any network-accessible deployment.

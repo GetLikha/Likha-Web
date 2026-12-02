@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## Unreleased — Core Stabilization & Documentation Reset (2026-12-02)
 
-- Added **Client-Side Site Search** (`GetLikha/likha-plugin-search` v0.1.0): generates a static `assets/search-index.json` + zero-dependency `assets/likha-search.js` indexing pages, sections, `#hashtags`, CMS articles, Storefront products, and contact details with instant anchor jump highlights ($0 backend).
-- Added **Zero-Backend Storefront & Payment Links** (`GetLikha/likha-plugin-store` v0.1.0): in-editor Store / Menu manager with region-aware currency detection (`USD` fallback), Cafe/Menu & Retail presets, Stripe Payment Links, PayMongo Links, PayPal multi-item cart upload, Shopify Cart Permalinks, WhatsApp/Email order requests, and optional `localStorage` cart drawer.
-- Redesigned `/plugins` as an opt-in Plugin Marketplace: plugins are not installed or enabled by default, check live GitHub releases for one-click updates, support search & category filtering (community-registry ready), and open per-card Settings modals with setup tools and GitHub version history.
+- Initiated `stabilization/core-reset` branch to pause rapid platform feature expansion and focus on core visual editor reliability, compatibility, and verification over a 6–12+ month roadmap (`devs/specs/ROADMAP.md`).
+- Completed repository & architecture audit (`devs/audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md`) and audited all 46 documentation files (`devs/audits/DOCUMENTATION-AUDIT.md`), introducing a strict 5-tier verification taxonomy (`Implemented` → `Automated-test verified` → `Manually verified` → `Browser verified` → `Production verified`).
+- Added comprehensive core testing checklist (`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`), Project Format TDR (`devs/architecture/PROJECT-FORMAT-TDR.md`), Community Extension Ecosystem Research (`devs/architecture/EXTENSION-ECOSYSTEM-RESEARCH.md`), and temporary production offline access plan (`devs/audits/OFFLINE-ACCESS-RECORD.md`).
+- Rewrote `AGENTS.md`, `devs/AGENT.md`, `README.md`, `devs/specs/DEVELOPMENT_STATUS.md`, and `devs/specs/ROADMAP.md` as single-source-of-truth stabilization documents.
+
+### Earlier Unreleased Experimental Platform Work (Frozen During Stabilization)
+
+- Multi-user collaboration (`CollabRoom` Durable Object presence/chat + roles), organizations, GitHub OAuth, direct GitHub/Cloudflare Pages publishing, structured `LW-*` error codes, security hardening pass, **Client-Side Site Search**, **Zero-Backend Storefront**, **AI Website Assistant**, **Penpot Importer**, and `/plugins` marketplace were implemented and automated-test verified on `antigravity/*` branches. All advanced platform systems are preserved in source and frozen until Phases 8–9.
 
 ## 0.2.0-alpha.1 — workspace and platform foundation — 2026-11-29
 

@@ -15,10 +15,10 @@ Likha Web is built on a fork of Silex V3 (upstream commit `b159d24303b64923157ec
 ```mermaid
 flowchart TD
   A["editor/vibe/index.ts\n(Bootstrap & Autosave Coordinator)"] --> B["editor/vibe/editor/editor-config.ts\n(GrapesJS Init + Live Attribute Guard)"]
-  A --> C["editor/vibe/editor/panels.ts\n(Pages · Components · Tokens · Plugins · Assets · CMS)"]
-  A --> D["editor/vibe/editor/dialogs.ts\n(Custom CSS · Plugins · Embeds · HTML · Breakpoints · CMS)"]
+  A --> C["editor/vibe/editor/panels.ts\n(Pages · Components · Tokens · Assets · CMS)"]
+  A --> D["editor/vibe/editor/dialogs.ts\n(Custom CSS · Embeds · HTML · Breakpoints · Tokens · CMS)"]
   A --> E["editor/vibe/editor/palette-commands.ts\n(Ctrl/Cmd+K Command Palette)"]
-  A --> F["editor/vibe/ui/simple-mode.ts\n(Canva-Style Toolbar Sync)"]
+  A --> F["editor/vibe/ui/simple-mode.ts\n(Simple-Mode Toolbar Sync)"]
 
   B --> G["GrapesJS ProjectData"]
   G --> H["editor/vibe/project-format.ts\n+ editor/vibe/shared/security.ts"]
@@ -38,7 +38,7 @@ All CSS layers — Global Design Tokens (`vibeTokens`), Custom CSS Plugins (`vib
 flowchart LR
   IN[".css / .likha-plugin.json\nor Editor Dialog"] --> VAL["shared/security.ts\nUNSAFE_CSS_RE · Byte Caps\nDOMPurify / HTMLRewriter"]
   VAL -->|"Valid"| MGR["CssPluginManager\n(editor/vibe/css-plugins.ts)"]
-  MGR --> CANVAS["Canvas iframe <style id='vibe-css-plugins'>\n(body -> .gjs-body remapped)"]
+  MGR --> CANVAS["Canvas iframe <style id='vibe-css-plugins'>\n(body -> .silex-page-body remapped)"]
   MGR --> BLOCKS["GrapesJS Blocks Panel\n(Category: Plugins)"]
   MGR --> EXPORT["site-export.ts\n(Inlined in exported <style>)"]
   VAL -->|"Cloud Save"| D1["server/vibe/projects.ts\n(Re-validated server-side)"]
@@ -46,34 +46,38 @@ flowchart LR
 
 ---
 
-## 4. Cloudflare Worker & D1 Backend Architecture
+## 4. Cloudflare Worker & D1 Backend Architecture (Frozen Until Phase 9)
+
+> **Stabilization Status:** Implemented and covered by 28 Miniflare (`workerd` + D1 + `CollabRoom`) integration tests (`Automated-test verified`), but **frozen from new feature work** while Phases 1–7 stabilize the core browser editor.
 
 ```mermaid
 flowchart TD
   REQ["HTTPS Request"] --> W["server/vibe/index.ts\nHTTPS Redirect · Origin Check · Error Handler"]
   W -->|"Non-/api/*"| ASSETS["env.ASSETS\n(Static dist/vibe/)"]
-  W -->|"/api/config"| CFG["Public Config JSON"]
-  W -->|"/api/auth/email/*\n/api/auth/google/*"| AUTH["server/vibe/auth.ts\nBrevo OTP · Google OIDC PKCE"]
+  W -->|"/api/config\n/api/region"| CFG["Public Config & Region JSON"]
+  W -->|"/api/auth/email/*\n/api/auth/google/*\n/api/auth/github/*"| AUTH["auth.ts · github-auth.ts\nBrevo OTP · Google OIDC · GitHub OAuth"]
   W -->|"Authenticated Routes"| SESS["server/vibe/session.ts\nSession Cookie · CSRF · Rate Limits"]
   SESS -->|"/api/session\n/api/account\n/api/auth/logout*"| ACCT["server/vibe/account.ts\n(requireFresh for high-risk)"]
-  SESS -->|"/api/projects/*"| PROJ["server/vibe/projects.ts\nOwner-Scoped · Optimistic Revision\nUTF-16-Safe 32k Chunks"]
+  SESS -->|"/api/projects/*"| PROJ["server/vibe/projects.ts\nOwner/Role-Scoped · Optimistic Revision\nUTF-16-Safe 32k Chunks"]
+  SESS -->|"/api/orgs/*\n/api/projects/*/collab*\n/api/projects/*/publish*"| PLAT["organizations.ts · collaboration.ts\ncollab-room.ts (DO) · publishing.ts"]
   SESS -->|"/api/admin/*"| ADM["server/vibe/admin.ts\nRole=admin + requireFresh"]
-  AUTH & ACCT & PROJ & ADM --> D1[("Cloudflare D1\n0001_platform.sql")]
+  AUTH & ACCT & PROJ & PLAT & ADM --> D1[("Cloudflare D1\n0001_platform.sql\n0002_collaboration.sql\n0003_orgs_and_publishing.sql")]
 ```
 
 ### Security Invariants
 1. **Script-disabled canvas:** The GrapesJS canvas iframe uses `sandbox="allow-same-origin"` (never `allow-scripts`) plus a strict `script-src 'none'` CSP.
 2. **Opaque preview sandbox:** Live previews run in an opaque `sandbox="allow-scripts"` iframe (without `allow-same-origin`) with a per-preview random token for internal page navigation.
-3. **Zero client trust:** Every cloud save re-validates structure, `vibeCms`, `vibeCustomCss`, `vibeCssPlugins`, and embedded HTML via Cloudflare's streaming `HTMLRewriter` in `server/vibe/projects.ts`.
-4. **Tenant isolation:** Every D1 project read/write/delete binds `owner_id = auth.user.id` in parameterized SQL statements; atomic `DB.batch()` updates prevent silent overwrites via `expectedRevision`.
+3. **Zero client trust:** Every cloud save re-validates structure, `vibeCms`, `vibeCustomCss`, `vibeCssPlugins`, `vibeStore`, `vibeSearch`, and embedded HTML via Cloudflare's streaming `HTMLRewriter` in `server/vibe/projects.ts`.
+4. **Tenant isolation:** Every D1 project read/write/delete uses parameterized `.bind(...)` queries with server-side ownership/role resolution (`resolveProjectAccess`); atomic `DB.batch()` updates prevent silent overwrites via `expectedRevision`.
 
 ---
 
-## 5. Planned Milestone 3–5 Architecture (Design Proposals)
+## 5. Architecture Decision Records & Research
 
-- **M3 Multi-user collaboration:** Cloudflare Durable Objects (free-tier SQLite-backed rooms) for real-time presence and Yjs/CRDT state sync, with D1 remaining the durable checkpoint store and workspace membership/role ledger (`owner`, `editor`, `viewer`).
-- **M4 Direct publishing:** OAuth/GitHub App integration to commit static build output directly to a user's GitHub repository and trigger Cloudflare Pages deployments without manual ZIP uploads.
-- **M5 Usage guardrails:** App-side D1 counters + Cloudflare Analytics monitoring enforcing the 70% warning / 75% critical / 80% hard ceiling on all free-tier quotas.
+- **Project File Format & Serialization:** [`devs/architecture/PROJECT-FORMAT-TDR.md`](architecture/PROJECT-FORMAT-TDR.md) — compares raw GrapesJS `ProjectData`, Silex V3, current `.likha.json`, and a minimal versioned envelope around canonical GrapesJS `ProjectData`.
+- **Community Extension Ecosystem:** [`devs/architecture/EXTENSION-ECOSYSTEM-RESEARCH.md`](architecture/EXTENSION-ECOSYSTEM-RESEARCH.md) — evaluates GrapesJS plugins, Silex extensions, sandboxed JS/TS extensions, Eleventy (11ty) SSG builds, Java/JVM out-of-browser adapters, and extension security.
+- **Collaboration Implementation Note:** `server/vibe/collab-room.ts` currently implements hibernatable WebSocket presence, selection broadcasts, and bounded chat alongside whole-project `PUT` optimistic revision locking (`409 Conflict`). True CRDT/concurrent document merging is **not** implemented and is deferred to Phase 9.
+- **Usage Guardrails Note:** Cloudflare free-tier 70% / 75% / 80% automatic circuit-breaker telemetry is **not** implemented and is required before reopening public hosted accounts in Phase 9.
 
 ---
 

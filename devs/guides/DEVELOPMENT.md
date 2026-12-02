@@ -13,16 +13,11 @@ npm run lint
 npm test -- --runInBand
 npm run test:platform
 npm run build
+npm run benchmark:bundles
+npm start
 ```
 
-For local Cloud Edition development (Cloudflare Worker + local D1), copy [`platform.env.example`](../../platform.env.example) to `.dev.vars` and run `npm run dev:platform`. See [`PLATFORM-SETUP.md`](PLATFORM-SETUP.md) and [`MAINTENANCE.md`](../MAINTENANCE.md) for details.
-pnpm lint
-pnpm test --runInBand
-pnpm test:platform
-pnpm build
-pnpm benchmark:bundles
-pnpm start
-```
+For local Cloud Edition development (Cloudflare Worker + local D1 — currently **frozen** for new features during core stabilization), copy [`platform.env.example`](../../platform.env.example) to `.dev.vars` and run `npm run dev:platform`. See [`PLATFORM-SETUP.md`](PLATFORM-SETUP.md) and [`MAINTENANCE.md`](../MAINTENANCE.md) for details.
 
 Default homepage: http://127.0.0.1:6805. Dashboard: http://127.0.0.1:6805/dashboard. Editor: http://127.0.0.1:6805/editor. `PORT=6806 pnpm start` changes the local port. Stop the process with Ctrl+C. After changing source, rebuild and reload. Node's static server sends development cache-control and production-style security headers.
 
@@ -34,23 +29,15 @@ For the optional same-origin Worker/D1 edition, use [platform setup](PLATFORM-SE
 
 ## Source map
 
-- `editor/vibe/dashboard*`, `signin*`, `admin*`: workspace, authentication and administration screens.
-- `editor/vibe/platform-client.ts`: explicit local/cloud selection and authenticated project adapter.
-- `editor/vibe/ui/command-palette.ts`: keyboard/touch command search.
-- `server/vibe/`: Worker authentication, ownership, versioned cloud persistence and migrations.
-- `editor/vibe/index.ts`: shell, engine initialization, interactions and save coordination.
-- `editor/vibe/project-store.ts`: IndexedDB transactions and revision conflicts.
-- `editor/vibe/project-format.ts`: versioning, validation and HTML output.
-- `editor/vibe/cms-data.ts`, `cms.ts`: validated local collections and static detail/list generation.
-- `editor/vibe/shared-layout.ts`: shared header/footer symbols across pages.
-- `editor/vibe/home.ejs`, `home.scss`: standalone lightweight homepage.
-- `editor/vibe/templates.ts`: original portable starter sections.
-- `editor/vibe/styles.scss`, `index.ejs`: responsive UI, theme and semantic controls.
-- `editor/grapesjs/`: retained Silex plugins and integrations.
-- `webpack.vibe.config.js`: Vibe build; upstream webpack configuration remains separate.
-- `scripts/build-vibe.mjs`, `serve-vibe.mjs`: local build/serve entry points.
+See [`devs/AGENT.md`](../AGENT.md) for the complete, up-to-date directory map of active core modules (`editor/vibe/`, `editor/vibe/editor/`, `editor/vibe/shared/`, `editor/vibe/ui/`) and frozen platform modules (`server/vibe/`, `editor/vibe/connectors/`, `plugins*`, `store*`, `search*`).
 
-Tests include serialization, unsafe imports, real GrapesJS model round-trips, linked symbols, atomic stale-write rejection, stale-delete protection and bounded recovery snapshots. Browser checks and human review remain separate evidence.
+Key build and test entrypoints:
+- `editor/grapesjs/`: retained upstream Silex plugins (`blocks`, `body-remap`, `css-props`, `semantic`).
+- `webpack.vibe.config.js`: Likha Web browser build; upstream webpack config (`webpack.config.js`) remains separate.
+- `scripts/build-vibe.mjs`, `scripts/serve-vibe.mjs`: local static build and server entry points.
+- `scripts/test-platform.mjs`: isolated local `workerd` + D1 + `CollabRoom` integration suite.
+
+Tests include serialization, unsafe imports, real GrapesJS model round-trips, linked symbols, atomic stale-write rejection, stale-delete protection and bounded recovery snapshots. Automated tests establish **Automated-test verified** status only — manual and cross-browser verification are tracked separately in [`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`](../testing/CORE-FUNCTIONALITY-CHECKLIST.md).
 
 ## Upstream synchronization
 
