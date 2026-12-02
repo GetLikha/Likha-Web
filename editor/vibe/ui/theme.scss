@@ -26,3 +26,7 @@
 .home-page .template-card { border-color:var(--line); }
 .home-page .template-card p { color:var(--muted); }
 @media(max-width:760px) { #command-search>span:not([data-icon]) { display:none; } }
+.likha-err-wrap { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.likha-err-code { font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:11px; padding:2px 7px; border-radius:999px; background:color-mix(in srgb, currentColor 12%, transparent); border:1px solid color-mix(in srgb, currentColor 24%, transparent); white-space:nowrap; }
+.likha-err-copy { font-size:11px; font-weight:600; padding:3px 9px; min-height:26px; border-radius:999px; border:1px solid color-mix(in srgb, currentColor 32%, transparent); background:transparent; color:inherit; cursor:pointer; }
+.likha-err-copy:hover { background:color-mix(in srgb, currentColor 12%, transparent); }

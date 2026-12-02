@@ -8,27 +8,27 @@ import { cookie, hash, mac, origin, randomToken, readCookie, same } from './cryp
 export async function rate(env: Env, key: string, maximum: number, seconds: number): Promise<void> {
   const bucket = `${Math.floor(now() / seconds)}:${await mac(env, `rate:${key}`)}`
   const row = await env.DB.prepare('INSERT INTO rate_limits(key,used,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET used=used+1 WHERE used<? RETURNING used').bind(bucket, now() + seconds * 2, maximum).first()
-  if (!row) throw new HttpError(429, 'This operation reached its usage limit. Please try again later.')
+  if (!row) throw new HttpError(429, 'This operation reached its usage limit. Please try again later.', 'LW-AUTH-103')
 }
 export async function session(request: Request, env: Env): Promise<Authenticated> {
-  if (env.SIGNIN_DISABLED === 'true') throw new HttpError(503, 'Sign-in is temporarily unavailable.')
+  if (env.SIGNIN_DISABLED === 'true') throw new HttpError(503, 'Sign-in is temporarily unavailable.', 'LW-SYS-901')
   const token = readCookie(request, env, 'session')
-  if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw new HttpError(401, 'Sign in to open your workspace.')
+  if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw new HttpError(401, 'Sign in to open your workspace.', 'LW-AUTH-101')
   const user = await env.DB.prepare('SELECT u.*,s.created_at authenticated_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status=\'approved\'').bind(await hash(token), now()).first<UserRow & { authenticated_at: number }>()
-  if (!user) throw new HttpError(401, 'Your session expired. Sign in again.')
+  if (!user) throw new HttpError(401, 'Your session expired. Sign in again.', 'LW-AUTH-101')
   return { user, token, csrf: await mac(env, `csrf:${token}`), authenticatedAt: user.authenticated_at }
 }
 export function requireFresh(auth: Authenticated) {
-  if (auth.authenticatedAt < now() - 900) throw new HttpError(403, 'Sign in again before changing account access or deleting an account. A fresh sign-in is valid for fifteen minutes.')
+  if (auth.authenticatedAt < now() - 900) throw new HttpError(403, 'Sign in again before changing account access or deleting an account. A fresh sign-in is valid for fifteen minutes.', 'LW-AUTH-104')
 }
 export function requireOrigin(request: Request, env: Env) {
-  if (request.headers.get('origin') !== origin(env)) throw new HttpError(403, 'This request must come from your Likha Web site.')
+  if (request.headers.get('origin') !== origin(env)) throw new HttpError(403, 'This request must come from your Likha Web site.', 'LW-AUTH-102')
   const site = request.headers.get('sec-fetch-site')
-  if (site && !['same-origin', 'none'].includes(site)) throw new HttpError(403, 'Cross-site requests are not allowed.')
+  if (site && !['same-origin', 'none'].includes(site)) throw new HttpError(403, 'Cross-site requests are not allowed.', 'LW-AUTH-102')
 }
 export function csrf(request: Request, auth: Authenticated, env: Env) {
   requireOrigin(request, env)
-  if (!same(request.headers.get('x-vibe-csrf') || '', auth.csrf)) throw new HttpError(403, 'Refresh this page before trying again.')
+  if (!same(request.headers.get('x-vibe-csrf') || '', auth.csrf)) throw new HttpError(403, 'Refresh this page before trying again.', 'LW-AUTH-102')
 }
 export async function startSession(env: Env, user: UserRow): Promise<string> {
   const token = randomToken()

@@ -11,6 +11,7 @@ import { applyTheme } from './ui/theme'
 import { applyMotionPreference, installPageTransitions, staggerCards } from './ui/motion'
 import { api, currentAccount, openRepository } from './platform-client'
 import { $, element } from './shared/dom'
+import { renderErrorWithSupport } from './ui/error-banner'
 
 interface AdminOverviewResponse {
   users: Array<{ id: string; email: string; role: string; status: string }>
@@ -29,7 +30,7 @@ async function run(action: () => Promise<void>) {
   if (busy) return
   busy = true
   document.body.setAttribute('aria-busy', 'true')
-  try { await action() } catch (error) { message(error instanceof Error ? error.message : 'The operation failed.', true) }
+  try { await action() } catch (error) { $('status').classList.add('error'); renderErrorWithSupport($('status'), error, { surface: 'admin' }) }
   finally { busy = false; document.body.removeAttribute('aria-busy') }
 }
 async function refresh() {

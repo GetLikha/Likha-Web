@@ -10,6 +10,7 @@
 import { ProjectListing, ProjectRecord, ProjectRepository, ProjectStore, ConflictError } from './project-store'
 import { validateProject } from './project-format'
 import { projectSummary } from './dashboard-data'
+import { inferErrorCode, isLikhaErrorCode, LikhaError } from './shared/error-codes'
 
 export interface PlatformConfig {
   mode: 'local' | 'cloud'
@@ -96,23 +97,43 @@ export async function api<T = Record<string, unknown>>(
       ...(value === undefined ? {} : { body: JSON.stringify(value) }),
     })
   } catch {
-    throw new Error('Could not reach the workspace service. Keep this page open and download a backup before retrying.')
+    throw new LikhaError(
+      'Could not reach the workspace service. Keep this page open and download a backup before retrying.',
+      'LW-NET-701',
+      { httpStatus: 0 },
+    )
   }
   if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('The workspace service did not return project data. Your current edits remain open.')
+    throw new LikhaError(
+      'The workspace service did not return project data. Your current edits remain open.',
+      'LW-NET-702',
+      { httpStatus: response.status },
+    )
   }
   const result = await response.json() as Record<string, unknown>
   if (!response.ok) {
     const errorMessage = typeof result.error === 'string' ? result.error : ''
+    const refId = typeof result.refId === 'string' ? result.refId : undefined
+    const errorCode = isLikhaErrorCode(result.errorCode)
+      ? result.errorCode
+      : inferErrorCode(response.status, errorMessage, path)
     if (response.status === 409) {
       const conflict = new ConflictError()
       conflict.message = errorMessage || conflict.message
       throw conflict
     }
     if (response.status === 401) {
-      throw new Error('Your session expired. Download your unsaved work, then sign in again in another tab.')
+      throw new LikhaError(
+        'Your session expired. Download your unsaved work, then sign in again in another tab.',
+        errorCode,
+        { refId, httpStatus: 401 },
+      )
     }
-    throw new Error(errorMessage || 'The operation failed. Your current edits remain open.')
+    throw new LikhaError(
+      errorMessage || 'The operation failed. Your current edits remain open.',
+      errorCode,
+      { refId, httpStatus: response.status },
+    )
   }
   return result as T
 }

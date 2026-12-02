@@ -2,22 +2,29 @@
 
 Living checkpoint for whoever continues Likha Web development (human or AI agent). Read this together with [`devs/AGENT.md`](../AGENT.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every substantial session.
 
-**Last updated:** 2026-12-01 (Milestone 4.2 — Deep Bug Hunt, Security Hardening & Error-Handling Audit)
-**Current milestone:** Milestone 4.2 complete & verified → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
-**Active branch:** `antigravity/m4-2-security-and-bug-audit`
+**Last updated:** 2026-12-01 (Milestone 4.3 — Structured `LW-*` Error Codes & Tech-Support Diagnostics)
+**Current milestone:** Milestone 4.3 complete & verified → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
+**Active branch:** `antigravity/m4-3-error-codes-and-diagnostics`
 
-## Verification Baseline (Milestone 4.2)
+## Verification Baseline (Milestone 4.3)
 
 | Check | Result |
 | :--- | :--- |
 | `npm run security:secrets` | Pass (0 secret signatures) |
 | `npm run typecheck` (`tsconfig.vibe.json` + `tsconfig.platform.json`) | Pass (0 errors; `editor/vibe/` clean under `--strict`) |
 | `npm run lint` (i18n sync + strict ESLint on `editor/vibe/**` & `server/vibe/**`) | Pass (0 errors, 0 warnings) |
-| `npm test -- --runInBand` (Jest) | Pass — **57 suites / 268 tests** (including `shared/security.test.ts` and all 4 connector suites) |
-| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (including malicious `likha-motion.js`, invalid base64, bad Git ref, private `customDomain`, and atomic invite race hardening) |
+| `npm test -- --runInBand` (Jest) | Pass — **59 suites / 272 tests** (including `shared/error-codes.test.ts` and `ui/error-banner.test.ts`) |
+| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (verifying `errorCode` and `refId` on Worker API responses & logs) |
 | `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass |
-| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (155.44 KiB / 38.34 KiB gzipped) |
+| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (159.17 KiB / 39.40 KiB gzipped) |
 | `npm run benchmark:bundles` | Pass → `devs/benchmarks/vibe-bundle.json` |
+
+## Completed in Milestone 4.3
+
+- **One-Issue-Per-Component Rule (Issue `#23`):** Codified permanent one-issue-per-component workflow and architecture map entry in `devs/AGENT.md`.
+- **Shared `LW-*` Error Registry (Issue `#24`):** Added DOM-free `editor/vibe/shared/error-codes.ts` (33 canonical codes across 8 domains, `REF-XXXXXX` support IDs, `inferErrorCode()`, secret-scrubbed `formatSupportReport()`) + `error-codes.test.ts`.
+- **Worker Integration (Issue `#25`):** Extended `HttpError` (`server/vibe/types.ts`), structured JSON logs & `{ error, code, errorCode, refId }` responses (`server/vibe/index.ts`, `session.ts`), and Miniflare assertions (`scripts/test-platform.mjs`).
+- **Browser UI & One-Click Copy Details (Issue `#26`):** Built reusable `editor/vibe/ui/error-banner.ts` (+ `error-banner.test.ts`), `LikhaError` parsing in `platform-client.ts`, and wired `[LW-* · REF-*]` badges + **Copy details** buttons across `editor`, `dashboard`, `plugins`, `signin`, and `admin`.
 
 ## Completed in Milestone 4.2
 

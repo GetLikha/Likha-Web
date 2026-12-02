@@ -30,6 +30,7 @@ import { exportToGrapesJS, importFromGrapesJS } from './connectors/grapesjs-conn
 import { importFromPenpot } from './connectors/penpot-connector'
 import { detectChromeNano, generateWebsiteEdit } from './connectors/ai-connector'
 import { $, downloadBlob, element } from './shared/dom'
+import { renderErrorWithSupport } from './ui/error-banner'
 
 let store: ProjectRepository | null = null
 let projects: ProjectListing[] = []
@@ -38,6 +39,12 @@ function setStatus(text: string, error = false): void {
   const el = $('plugins-status')
   el.textContent = text
   el.classList.toggle('error', error)
+}
+
+function reportPluginError(error: unknown, action?: string): void {
+  const el = $('plugins-status')
+  el.classList.add('error')
+  renderErrorWithSupport(el, error, { surface: 'plugins', action })
 }
 
 function renderReport(targetId: string, heading: string, items: string[]): void {
@@ -275,7 +282,7 @@ async function initAiWorkbench(): Promise<void> {
         )
         setStatus(`Provider "${res.provider}" responded cleanly: ${res.summary}`)
       } catch (error) {
-        setStatus(error instanceof Error ? error.message : 'AI provider test failed.', true)
+        reportPluginError(error, 'AI Provider Test')
       }
     })()
   }
@@ -298,13 +305,13 @@ fileInput.onchange = () => {
   fileInput.value = ''
   if (!file) return
   void handleConnectorImport(file).catch(error => {
-    setStatus(error instanceof Error ? error.message : 'Connector import failed.', true)
+    reportPluginError(error, 'Connector Import')
   })
 }
 
 $('run-connector-export').onclick = () => {
   void handleConnectorExport().catch(error => {
-    setStatus(error instanceof Error ? error.message : 'Connector export failed.', true)
+    reportPluginError(error, 'Connector Export')
   })
 }
 
@@ -315,6 +322,6 @@ void (async () => {
     await initAiWorkbench()
     setStatus('Plugin registry ready. All connectors are optional and isolated from core sites.')
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : 'Could not open workspace.', true)
+    reportPluginError(error, 'Open Workspace')
   }
 })()

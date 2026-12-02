@@ -10,6 +10,7 @@ import { applyTheme } from './ui/theme'
 import { applyMotionPreference, installPageTransitions } from './ui/motion'
 import { api, platform } from './platform-client'
 import { $ } from './shared/dom'
+import { renderErrorWithSupport } from './ui/error-banner'
 let challenge = ''
 let busy = false
 const parameters = new URL(location.href).searchParams
@@ -25,7 +26,7 @@ async function run(task: () => Promise<void>) {
   if (busy) return
   busy = true
   document.querySelectorAll<HTMLButtonElement>('form button').forEach(button => { button.disabled = true })
-  try { await task() } catch (error) { message(error instanceof Error ? error.message : 'Sign-in could not be completed. Try again.', true) }
+  try { await task() } catch (error) { $('status').classList.add('error'); renderErrorWithSupport($('status'), error, { surface: 'signin' }) }
   finally { busy = false; document.querySelectorAll<HTMLButtonElement>('form button').forEach(button => { button.disabled = false }) }
 }
 function oauthLinks() {

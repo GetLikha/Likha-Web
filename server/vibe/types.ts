@@ -4,6 +4,7 @@
  * parser with strict byte caps.
  */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
+import type { LikhaErrorCode } from '../../editor/vibe/shared/error-codes'
 export interface Env {
   DB: D1Database
   ASSETS?: Fetcher
@@ -28,7 +29,13 @@ export interface Env {
 export interface UserRow { id: string; email: string; name: string; role: 'admin' | 'user'; status: 'approved' | 'blocked'; created_at: number }
 export interface Authenticated { user: UserRow; token: string; csrf: string; authenticatedAt: number }
 export class HttpError extends Error {
-  constructor(public status: number, message: string) { super(message) }
+  constructor(
+    public status: number,
+    message: string,
+    public errorCode?: LikhaErrorCode,
+  ) {
+    super(message)
+  }
 }
 export const now = () => Math.floor(Date.now() / 1000)
 export function limit(value: string | undefined, fallback: number, maximum: number) {

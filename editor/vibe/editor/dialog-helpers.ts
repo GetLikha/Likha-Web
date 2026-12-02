@@ -5,6 +5,7 @@
  */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
 import { $, element } from '../shared/dom'
+import { renderErrorWithSupport } from '../ui/error-banner'
 
 const NOTICE_AUTO_DISMISS_MS = 7_000
 
@@ -39,8 +40,9 @@ export function createDialogUi(): DialogUi {
   }
 
   const report = (error: unknown): void => {
-    const message = error instanceof Error ? error.message : 'The operation failed. Your current edits remain open.'
-    notify(message, true)
+    clearTimeout(noticeTimer)
+    renderErrorWithSupport($('notice'), error, { surface: 'editor' })
+    $('notice').hidden = false
     if (modal.open) {
       let notice = $('modal-body').querySelector<HTMLElement>('.vibe-inline-error')
       if (!notice) {
@@ -48,7 +50,7 @@ export function createDialogUi(): DialogUi {
         notice.setAttribute('role', 'alert')
         $('modal-body').prepend(notice)
       }
-      notice.textContent = message
+      renderErrorWithSupport(notice, error, { surface: 'editor', action: $('modal-title').textContent || undefined })
     }
   }
 

@@ -8,6 +8,7 @@
  */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import { Env, HttpError, json, limit, now } from './types'
+import { createSupportRef, inferErrorCode, LikhaErrorCode } from '../../editor/vibe/shared/error-codes'
 import { authConfigured, cookie, origin } from './crypto'
 import { csrf, requireOrigin, session } from './session'
 import { emailStart, emailVerify, googleCallback, googleStart } from './auth'
@@ -20,9 +21,16 @@ import { handlePublishingRequest } from './publishing'
 import { projectDelete, projectGet, projectList, projectSave, projectVersion } from './projects'
 export { CollabRoom } from './collab-room'
 
-function logSecurityEvent(status: number, method: string, path: string, reason: string): void {
-  if (![401, 403, 429, 500].includes(status)) return
-  const payload = JSON.stringify({ event: 'security', status, method, path, reason, ts: new Date().toISOString() })
+function logSecurityEvent(
+  status: number,
+  method: string,
+  path: string,
+  reason: string,
+  errorCode: LikhaErrorCode,
+  refId: string,
+): void {
+  if (![401, 403, 429, 500, 502, 503].includes(status)) return
+  const payload = JSON.stringify({ event: 'security', status, errorCode, refId, method, path, reason, ts: new Date().toISOString() })
   if (status >= 500) console.error(payload)
   else console.warn(payload)
 }
@@ -133,7 +141,11 @@ export default {
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500
       const safeReason = error instanceof HttpError ? error.message : 'internal_error'
-      logSecurityEvent(status, request.method, url.pathname, safeReason)
+      const errorCode = error instanceof HttpError && error.errorCode
+        ? error.errorCode
+        : inferErrorCode(status, safeReason, url.pathname)
+      const refId = createSupportRef()
+      logSecurityEvent(status, request.method, url.pathname, safeReason, errorCode, refId)
       const extraHeaders: Record<string, string> = {}
       if (isHttpsOrigin(env)) {
         extraHeaders['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
@@ -152,7 +164,7 @@ export default {
         })
       }
       return json(
-        { error: error instanceof HttpError ? error.message : 'Internal server error.', code: status },
+        { error: error instanceof HttpError ? error.message : 'Internal server error.', code: status, errorCode, refId },
         status,
         extraHeaders,
       )

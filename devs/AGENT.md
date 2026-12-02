@@ -43,6 +43,7 @@ editor/vibe/
 ├── home.ts, home-motion.ts      # / public landing page entrypoint
 ├── shared/
 │   ├── dom.ts                   # Shared $, element(), downloadBlob() DOM helpers
+│   ├── error-codes.ts           # SINGLE SOURCE OF TRUTH: LW-* error codes, REF-* support IDs, secret-scrubbed support reports
 │   └── security.ts              # SINGLE SOURCE OF TRUTH: UNSAFE_CSS_RE, safeUrl, safeEmbedUrl, safeEmbedSandbox, escapeHtml, validateCssPluginsPayload
 ├── editor/
 │   ├── dialog-helpers.ts        # Toast notifications, error reporting, accessible <dialog> helpers
@@ -98,9 +99,9 @@ server/vibe/
 
 These rules apply to **every** future feature, bug fix, and milestone (not just a single release):
 
-1. **GitHub Issue Step-by-Step Tracking (Mandatory):**
-   - Create a dedicated GitHub issue before implementing any feature or bug fix.
-   - Append **at least 5 to 10 sequential step comments** as work progresses (investigation, root-cause analysis, architectural decisions, implementation checkpoints, bugs discovered & fixed, test/build outputs, and commit SHAs) so human developers can read the full engineering trail without reverse-engineering diffs.
+1. **GitHub Issue Step-by-Step Tracking — One Issue Per Component (Mandatory):**
+   - Create a **separate, dedicated GitHub Issue for every distinct component, bug group, or vulnerability category** (never bundle unrelated components, bugs, vulnerabilities, and error-handling passes into a single catch-all issue).
+   - Append **at least 5 sequential step comments** to each component issue as work progresses (investigation, root-cause analysis, architectural decisions, implementation checkpoints, bugs discovered & fixed, test/build outputs, and commit SHAs) so human developers can read the full engineering trail without reverse-engineering diffs.
 2. **Default Branch Maintenance:**
    - After pushing a new milestone branch, attempt to update the GitHub default branch (`gh repo edit GetLikha/Likha-Web --default-branch <branch>`). If the active token lacks repo-admin scope, inform the owner immediately with the exact branch name.
 3. **Official Likha Studios Branding (`GetLikha/GetLikha`):**

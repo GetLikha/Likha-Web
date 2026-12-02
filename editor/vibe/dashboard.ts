@@ -31,6 +31,7 @@ import { baseCss, createTemplate, templateCatalog, TemplateId } from './template
 import { filterProjects, projectName, projectSummary } from './dashboard-data'
 import { Command, createCommandPalette } from './ui/command-palette'
 import { $, downloadBlob, element } from './shared/dom'
+import { renderErrorWithSupport } from './ui/error-banner'
 
 let store: ProjectRepository
 const dialog = $<HTMLDialogElement>('dialog')
@@ -51,11 +52,20 @@ function message(value: string, error = false) {
     notice.textContent = value
   }
 }
+function reportError(error: unknown) {
+  $('status').classList.add('error')
+  renderErrorWithSupport($('status'), error, { surface: 'dashboard' })
+  if (dialog.open) {
+    let notice = $('dialog-body').querySelector<HTMLElement>('.dialog-error')
+    if (!notice) { notice = element('p', '', 'dialog-error'); notice.setAttribute('role', 'alert'); $('dialog-body').prepend(notice) }
+    renderErrorWithSupport(notice, error, { surface: 'dashboard', action: $('dialog-title').textContent || undefined })
+  }
+}
 async function run(task: () => Promise<void>) {
   if (busy) return
   busy = true
   document.body.setAttribute('aria-busy', 'true')
-  try { await task() } catch (error) { message(error instanceof Error ? error.message : 'The operation failed. Your existing projects remain saved.', true) }
+  try { await task() } catch (error) { reportError(error) }
   finally { busy = false; document.body.removeAttribute('aria-busy') }
 }
 function button(text: string, task: () => Promise<void> | void, className?: string) {
