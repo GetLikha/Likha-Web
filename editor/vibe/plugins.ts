@@ -47,6 +47,7 @@ import { importFromPenpot } from './connectors/penpot-connector'
 import { detectChromeNano, generateWebsiteEdit } from './connectors/ai-connector'
 import { detectDefaultCurrency } from './shared/store-data'
 import { $, downloadBlob, element } from './shared/dom'
+import { isFeatureEnabled } from './shared/feature-flags'
 import { renderErrorWithSupport } from './ui/error-banner'
 
 let store: ProjectRepository | null = null
@@ -498,6 +499,21 @@ async function init(): Promise<void> {
   installIcons(document.body)
   installPageTransitions()
   $('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+
+  if (!isFeatureEnabled('pluginMarketplace')) {
+    setStatus('The Plugin Marketplace is temporarily paused during Core Stabilization.')
+    const grid = $('plugins-grid')
+    grid.replaceChildren(
+      element(
+        'p',
+        'Experimental plugins and marketplace sync are frozen while the core visual editor is being stabilized. Return to your Sites dashboard to continue editing.',
+      ),
+    )
+    const checkBtn = document.getElementById('check-all-updates') as HTMLButtonElement | null
+    if (checkBtn) checkBtn.disabled = true
+    return
+  }
+
   $('plugin-settings-close').onclick = () => $<HTMLDialogElement>('plugin-settings-dialog').close()
   $('check-all-updates').onclick = () => void refreshReleases(true)
 

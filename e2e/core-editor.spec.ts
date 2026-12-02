@@ -209,4 +209,26 @@ test.describe('Core Editor Smoke Suite (Playwright Chromium)', () => {
 
     expect(pageErrors).toEqual([])
   })
+
+  test('G. Feature freeze isolation: frozen platform UI is hidden and /plugins makes zero GitHub fetches', async ({ page }) => {
+    const githubRequests: string[] = []
+    page.on('request', req => {
+      if (req.url().includes('api.github.com')) githubRequests.push(req.url())
+    })
+
+    await page.goto('/dashboard')
+    await expect(page.locator('#nav-plugins')).toBeHidden()
+    await expect(page.locator('#org-switcher')).toBeHidden()
+
+    await page.goto('/editor?notour=1&mode=guided')
+    await waitForEditorReady(page)
+    await expect(page.locator('[data-tab="plugins"]')).toBeHidden()
+    await expect(page.locator('#ai-assist')).toBeHidden()
+    await expect(page.locator('#collab-bar')).toBeHidden()
+    await expect(page.locator('#search-settings-section')).toBeHidden()
+
+    await page.goto('/plugins')
+    await expect(page.locator('#plugins-status')).toContainText(/paused during Core Stabilization/i)
+    expect(githubRequests).toEqual([])
+  })
 })

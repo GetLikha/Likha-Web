@@ -19,6 +19,7 @@ import { M2_SITE_BLOCKS } from '../site-blocks'
 import { sections } from '../templates'
 import { IconName, iconMarkup } from '../ui/icons'
 import { $ } from '../shared/dom'
+import { isFeatureEnabled } from '../shared/feature-flags'
 
 interface BlockManagerInternal {
   blocksView?: { sorter?: unknown }
@@ -328,9 +329,14 @@ export function createGrapesEditor(callbacks: EditorInitCallbacks): Editor {
   })
   editor.on('destroy', () => blockObserver.disconnect())
 
-  // Register starter sections, M2 site blocks, and layout primitives.
+  // Register starter sections, M2 site blocks (excluding frozen plugin blocks), and layout primitives.
+  const STOREFRONT_BLOCK_IDS = new Set(['product-grid', 'payment-link-button', 'cart-drawer-button'])
   sections.forEach(section => editor.Blocks.add(section.id, section))
-  M2_SITE_BLOCKS.forEach(block => editor.Blocks.add(block.id, { label: block.label, category: block.category, content: block.content }))
+  M2_SITE_BLOCKS.forEach(block => {
+    if (block.id === 'site-search-bar' && !isFeatureEnabled('siteSearch')) return
+    if (STOREFRONT_BLOCK_IDS.has(block.id) && !isFeatureEnabled('storefront')) return
+    editor.Blocks.add(block.id, { label: block.label, category: block.category, content: block.content })
+  })
   editor.Blocks.add('section-block', { label: 'Section', category: 'Layout', content: '<section class="wrap"><h2>Section heading</h2><p>Add your content here.</p></section>' })
   editor.Blocks.add('flex-row', { label: 'Flex row', category: 'Layout', content: '<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:220px"><p>Column one</p></div><div style="flex:1;min-width:220px"><p>Column two</p></div></div>' })
   editor.Blocks.add('grid-2', { label: '2-column grid', category: 'Layout', content: '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px"><div class="card"><h3>Column one</h3><p>Edit this card.</p></div><div class="card"><h3>Column two</h3><p>Edit this card.</p></div></div>' })

@@ -9,6 +9,7 @@
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import { Env, HttpError, json, limit, now } from './types'
 import { createSupportRef, inferErrorCode, LikhaErrorCode } from '../../editor/vibe/shared/error-codes'
+import { resolveFeatureFlags } from '../../editor/vibe/shared/feature-flags'
 import { authConfigured, cookie, origin } from './crypto'
 import { csrf, requireOrigin, session } from './session'
 import { emailStart, emailVerify, googleCallback, googleStart } from './auth'
@@ -72,6 +73,7 @@ export default {
       if (request.method !== 'GET') requireOrigin(request, env)
 
       const path = url.pathname
+      const flags = resolveFeatureFlags(env as unknown as Record<string, unknown>)
       if (path === '/api/region' && request.method === 'GET') {
         const cf = (request as Request & { cf?: { country?: unknown } }).cf
         const rawCountry = typeof cf?.country === 'string' && /^[A-Z]{2}$/i.test(cf.country) ? cf.country.toUpperCase() : 'US'
@@ -82,7 +84,7 @@ export default {
           mode: 'cloud',
           emailEnabled: authConfigured(env) && !!(env.BREVO_API_KEY && env.EMAIL_FROM),
           googleEnabled: authConfigured(env) && !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
-          githubEnabled: authConfigured(env) && !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+          githubEnabled: flags.directPublishing && authConfigured(env) && !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
           registrationMode: env.REGISTRATION_MODE || 'invite',
           limits: {
             users: limit(env.MAX_USERS, 20, 20),
@@ -92,17 +94,20 @@ export default {
             globalSavesPerDay: 500,
           },
           driveEnabled: false,
-          collaborationEnabled: true,
-          publishingEnabled: true,
-          organizationsEnabled: true,
+          collaborationEnabled: flags.collaboration,
+          publishingEnabled: flags.directPublishing,
+          organizationsEnabled: flags.organizations,
         })
       }
       if (path === '/api/auth/email/start' && request.method === 'POST') return await emailStart(request, env, ctx)
       if (path === '/api/auth/email/verify' && request.method === 'POST') return await emailVerify(request, env)
       if (path === '/api/auth/google/start' && request.method === 'GET') return await googleStart(request, env)
       if (path === '/api/auth/google/callback' && request.method === 'GET') return await googleCallback(request, env)
-      if (path === '/api/auth/github/start' && request.method === 'GET') return await githubStart(request, env)
-      if (path === '/api/auth/github/callback' && request.method === 'GET') return await githubCallback(request, env)
+      if (path === '/api/auth/github/start' || path === '/api/auth/github/callback') {
+        if (!flags.directPublishing) throw new HttpError(403, 'Direct publishing is temporarily disabled during Core Stabilization.')
+        if (path === '/api/auth/github/start' && request.method === 'GET') return await githubStart(request, env)
+        if (path === '/api/auth/github/callback' && request.method === 'GET') return await githubCallback(request, env)
+      }
 
       // All routes below require an active, approved D1 session.
       const auth = await session(request, env)
@@ -127,17 +132,25 @@ export default {
         if (!project[2] && request.method === 'DELETE') return await projectDelete(request, env, auth, project[1])
       }
 
-      const orgResponse = await handleOrgRequest(request, env, auth, path)
-      if (orgResponse) return orgResponse
+      if (path.startsWith('/api/orgs') || path.startsWith('/api/org-invites')) {
+        if (!flags.organizations) throw new HttpError(403, 'Organizations are temporarily disabled during Core Stabilization.')
+        const orgResponse = await handleOrgRequest(request, env, auth, path)
+        if (orgResponse) return orgResponse
+      }
 
-      const connResponse = await handleConnectionsRequest(request, env, auth, path)
-      if (connResponse) return connResponse
+      if (path.startsWith('/api/connections') || path.startsWith('/api/publishing') || path.startsWith('/api/github') || path.startsWith('/api/cloudflare') || /^\/api\/projects\/[^/]+\/(publish|deployments)/.test(path)) {
+        if (!flags.directPublishing) throw new HttpError(403, 'Direct publishing is temporarily disabled during Core Stabilization.')
+        const connResponse = await handleConnectionsRequest(request, env, auth, path)
+        if (connResponse) return connResponse
+        const publishResponse = await handlePublishingRequest(request, env, auth, path)
+        if (publishResponse) return publishResponse
+      }
 
-      const publishResponse = await handlePublishingRequest(request, env, auth, path)
-      if (publishResponse) return publishResponse
-
-      const collabResponse = await handleCollabRequest(request, env, auth, path)
-      if (collabResponse) return collabResponse
+      if (path.startsWith('/api/collab') || /^\/api\/projects\/[^/]+\/(collab|realtime|members|invites|chat)(\/|$)/.test(path)) {
+        if (!flags.collaboration) throw new HttpError(403, 'Collaboration is temporarily disabled during Core Stabilization.')
+        const collabResponse = await handleCollabRequest(request, env, auth, path)
+        if (collabResponse) return collabResponse
+      }
 
       const adminResponse = await handleAdminRequest(request, env, auth, path)
       if (adminResponse) return adminResponse

@@ -43,19 +43,11 @@ import { CustomCssManager } from './custom-css'
 import { CssPluginManager, parseCssPluginFile } from './css-plugins'
 import { buildSiteArchive, renderPage } from './site-export'
 import { LocalCms } from './cms'
-import { LocalSearch } from './search'
-import { LocalStore } from './store'
-import { renderEditorPluginsPanel } from './editor/plugins-panel'
 import type { CmsCollection } from './cms-data'
 import { ensureSharedLayout, selectShared, syncSharedLayout } from './shared-layout'
 import { baseCss, createTemplate, initialProject, isTemplateId, templateCatalog } from './templates'
 import type { ProjectRecord, ProjectRepository } from './project-store'
 import { currentAccount, openRepository } from './platform-client'
-import { CollabChatMessage, CollabClient } from './collab-client'
-import { openChatDialog, openShareDialog } from './editor/collab-dialogs'
-import { openPublishDialog } from './editor/publish-dialog'
-import { closeFloatingAiCard, openFloatingAiCard } from './editor/ai-assistant'
-import { isPluginEnabled } from './plugin-host'
 import { uploadImageAssets } from './asset-manager'
 import { MAX_PROJECT_BYTES, parseProject, serializeProject, validateProject } from './project-format'
 import { $, downloadBlob, element } from './shared/dom'
@@ -64,6 +56,7 @@ import { attachRuntimeAttributeGuard, createGrapesEditor } from './editor/editor
 import { createEditorDialogs, EditorDialogs } from './editor/dialogs'
 import { createEditorPanels, EditorPanels } from './editor/panels'
 import { bindEditorPalette } from './editor/palette-commands'
+import { createFrozenIntegrations, FrozenEditorIntegrations } from './editor/frozen-integrations'
 
 const LOCAL_AUTOSAVE_MS = 1_000
 const CLOUD_AUTOSAVE_MS = 30_000
@@ -77,8 +70,6 @@ const preview = $<HTMLDialogElement>('preview-dialog')
 let store: ProjectRepository
 let editor: Editor
 let cms: LocalCms
-let localSearch: LocalSearch
-let localStore: LocalStore
 let breakpoints: BreakpointManager
 let tokens: DesignTokenManager
 let customCss: CustomCssManager
@@ -97,8 +88,7 @@ let pendingViewportRect: RectSnapshot | null = null
 let propertySearch: ReturnType<typeof bindPropertySearch> | undefined
 let simpleMode: ReturnType<typeof createSimpleModeController> | undefined
 let onboardingTour: ReturnType<typeof createOnboardingTour> | undefined
-let collab: CollabClient | undefined
-let liveChatAppend: ((msg: CollabChatMessage) => void) | undefined
+let frozen: FrozenEditorIntegrations | undefined
 let dialogs: EditorDialogs
 let panels: EditorPanels
 
@@ -389,18 +379,7 @@ function updateSelection(): void {
   ;['interaction-hover', 'interaction-entrance', 'interaction-motion', 'interaction-speed'].forEach(id => {
     $<HTMLSelectElement>(id).disabled = !editable
   })
-  const selAttrs = selected?.getAttributes?.() ?? {}
-  const tagsEl = document.getElementById('search-tags-input') as HTMLInputElement | null
-  const targetEl = document.getElementById('search-target-input') as HTMLInputElement | null
-  const exclEl = document.getElementById('search-exclude-check') as HTMLInputElement | null
-  if (tagsEl && targetEl && exclEl) {
-    tagsEl.value = typeof selAttrs['data-likha-tags'] === 'string' ? selAttrs['data-likha-tags'] : ''
-    targetEl.value = typeof selAttrs['data-likha-search-target'] === 'string' ? selAttrs['data-likha-search-target'] : ''
-    exclEl.checked = selAttrs['data-likha-search'] === 'exclude'
-    tagsEl.disabled = !editable
-    targetEl.disabled = !editable
-    exclEl.disabled = !editable
-  }
+  frozen?.syncSearchSelection(editable)
   ;['move-up', 'move-down'].forEach(id => {
     $<HTMLButtonElement>(id).disabled = !editable || selected?.get('draggable') === false
   })
@@ -433,7 +412,7 @@ function showTab(tab: string): void {
   if (tab === 'components') panels.renderComponents()
   if (tab === 'assets') panels.renderAssets()
   if (tab === 'cms') panels.renderCms()
-  if (tab === 'plugins') renderEditorPluginsPanel({ ui, getStore: () => localStore, getSearch: () => localSearch, insert, changed })
+  if (tab === 'plugins') frozen?.openPluginsTab()
   if (tab === 'site') {
     panels.renderTokens()
     panels.renderCssPlugins()
@@ -545,17 +524,7 @@ function bindControls(): void {
   ui.action($('undo'), () => editor.UndoManager.undo())
   ui.action($('redo'), () => editor.UndoManager.redo())
   ui.action($('export'), exportSite)
-  const aiButton = $('ai-assist')
-  if (isPluginEnabled('ai-connector')) {
-    aiButton.hidden = false
-    ui.action(aiButton, () => {
-      const rect = aiButton.getBoundingClientRect()
-      return openFloatingAiCard(
-        { ui, editor, siteName: current?.name || 'Likha Web Site', onChanged: changed },
-        { x: rect.left, y: rect.bottom },
-      )
-    })
-  }
+  frozen?.bindAiButton()
   ui.action($('duplicate'), () => editor.runCommand('tlb-clone'))
   ui.action($('wrap-container'), () => { if (wrapInContainer(editor)) changed() })
   ui.action($('detach-component'), () => {
@@ -958,23 +927,16 @@ async function start(): Promise<void> {
   editor.on('destroy', () => clearTimeout(layerRefresh))
 
   cms = new LocalCms(editor)
-  localSearch = new LocalSearch(editor)
-  localStore = new LocalStore(editor)
-  const syncSearchAttr = (attr: string, val: string) => {
-    const sel = editor.getSelected()
-    if (!sel || sel === editor.getWrapper()) return
-    const next = { ...(sel.getAttributes?.() ?? {}) }
-    if (val.trim()) next[attr] = val.trim()
-    else delete next[attr]
-    sel.setAttributes(next)
-    changed()
-  }
-  const tagsInput = document.getElementById('search-tags-input') as HTMLInputElement | null
-  const targetInput = document.getElementById('search-target-input') as HTMLInputElement | null
-  const exclInput = document.getElementById('search-exclude-check') as HTMLInputElement | null
-  if (tagsInput) tagsInput.onchange = () => syncSearchAttr('data-likha-tags', tagsInput.value)
-  if (targetInput) targetInput.onchange = () => syncSearchAttr('data-likha-search-target', targetInput.value)
-  if (exclInput) exclInput.onchange = () => syncSearchAttr('data-likha-search', exclInput.checked ? 'exclude' : '')
+  frozen = createFrozenIntegrations({
+    editor,
+    ui,
+    store,
+    getCurrent: () => current,
+    isClean: () => generation === savedGeneration,
+    openProject,
+    insert,
+    changed,
+  })
   breakpoints = new BreakpointManager(editor)
   tokens = new DesignTokenManager(editor)
   customCss = new CustomCssManager(editor)
@@ -988,11 +950,7 @@ async function start(): Promise<void> {
       changed()
       panels.renderComponents()
     }),
-    onUseAi: isPluginEnabled('ai-connector')
-      ? anchor => {
-        void openFloatingAiCard({ ui, editor, siteName: current?.name || 'Likha Web Site', onChanged: changed }, anchor)
-      }
-      : undefined,
+    onUseAi: frozen.getContextMenuAiHandler(),
     onNotify: ui.notify,
   })
   simpleMode = createSimpleModeController({
@@ -1007,7 +965,7 @@ async function start(): Promise<void> {
     onMoveUp: () => $('move-up').click(),
     onMoveDown: () => $('move-down').click(),
   })
-  editor.on('destroy', () => { closeFloatingAiCard(); contextMenu.dispose(); simpleMode?.dispose(); onboardingTour?.stop() })
+  editor.on('destroy', () => { frozen?.dispose(); contextMenu.dispose(); simpleMode?.dispose(); onboardingTour?.stop() })
   editor.on('vibe:cms:change', () => { changed(); panels.renderPages(); panels.renderCms() })
 
   bindControls()
@@ -1066,64 +1024,8 @@ async function start(): Promise<void> {
   attachRuntimeAttributeGuard(editor, ui.notify)
   status(store.savedLabel)
 
-  // Enable real-time collaboration UI only when backed by the cloud platform.
-  if (store.kind === 'cloud') {
-    const account = currentAccount()
-    if (account) {
-      $('collab-bar').hidden = false
-      const dialogHost = { ui, getProjectId: () => current.id, getCurrentUserId: () => account.id }
-      $('collab-share').onclick = () => { void openShareDialog(dialogHost) }
-      $('collab-chat').onclick = () => { void openChatDialog(dialogHost).then(fn => { liveChatAppend = fn }) }
-      $('publish-site').onclick = () => {
-        void openPublishDialog({ ui, editor, getProjectId: () => current.id, getProjectName: () => current.name })
-      }
-      const connectCollab = () => {
-        collab?.dispose()
-        collab = new CollabClient({
-          projectId: current.id,
-          currentUserId: account.id,
-          avatarsContainer: $('collab-avatars'),
-          cursorOverlay: $('collab-cursors'),
-          onChat: msg => { liveChatAppend?.(msg) },
-          onRevoked: () => {
-            ui.notify('Your access to this site was revoked.', true)
-            setTimeout(() => location.assign('/dashboard'), 1200)
-          },
-          onRevision: event => {
-            if (event.updatedById === account.id || event.revision <= current.revision) return
-            if (generation === savedGeneration) {
-              void store.get(current.id).then(fresh => {
-                if (fresh && generation === savedGeneration) {
-                  void openProject(fresh).then(() => ui.notify(`Synced revision ${fresh.revision} from ${event.updatedBy}.`))
-                }
-              })
-            } else {
-              ui.notify(`${event.updatedBy} saved revision ${event.revision}. Export your backup or reload before saving to avoid a conflict.`, true)
-            }
-          },
-        })
-        collab.connect()
-      }
-      connectCollab()
-      const canvasArea = $('canvas')
-      canvasArea.addEventListener('pointermove', event => {
-        const rect = canvasArea.getBoundingClientRect()
-        if (rect.width <= 0 || rect.height <= 0) return
-        collab?.sendPresence({
-          pageId: editor.Pages.getSelected()?.getId() || '',
-          selectedId: editor.getSelected()?.getId() || '',
-          cursor: { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height },
-        })
-      })
-      editor.on('page:select component:selected', () => {
-        collab?.sendPresence({
-          pageId: editor.Pages.getSelected()?.getId() || '',
-          selectedId: editor.getSelected()?.getId() || '',
-        })
-      })
-      editor.on('destroy', () => collab?.dispose())
-    }
-  }
+  const account = currentAccount()
+  if (account) frozen.connectCloudFeatures(account)
 
   onboardingTour = createOnboardingTour({
     onFinish: outcome => {

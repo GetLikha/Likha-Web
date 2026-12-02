@@ -8,7 +8,6 @@
  */
 // Silex Vibe — Copyright (c) 2026 Asensado. AGPL-3.0-only.
 import { ProjectListing, ProjectRecord, ProjectRepository, ProjectStore, ConflictError } from './project-store'
-import { validateProject } from './project-format'
 import { projectSummary } from './dashboard-data'
 import { inferErrorCode, isLikhaErrorCode, LikhaError } from './shared/error-codes'
 
@@ -154,9 +153,15 @@ function listing(value: ProjectListing): ProjectListing {
   return value
 }
 
-function project(value: ProjectRecord): ProjectRecord {
+async function assertValidProject(data: unknown): Promise<void> {
+  const format = await import('./project-format')
+  const validate: (value: unknown) => void = format.validateProject
+  validate(data)
+}
+
+async function project(value: ProjectRecord): Promise<ProjectRecord> {
   listing(value)
-  validateProject(value.data)
+  await assertValidProject(value.data)
   return value
 }
 
@@ -188,7 +193,7 @@ class CloudProjectStore implements ProjectRepository {
   }
 
   async save(record: ProjectRecord, expectedRevision: number): Promise<ProjectRecord> {
-    validateProject(record.data)
+    await assertValidProject(record.data)
     try {
       const result = await api<{ project: ProjectRecord }>(
         `/api/projects/${encodeURIComponent(record.id)}`,

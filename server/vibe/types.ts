@@ -25,6 +25,10 @@ export interface Env {
   MAX_SITES_PER_USER?: string
   MAX_STORAGE_BYTES?: string
   EMAIL_DAILY_LIMIT?: string
+  ENABLE_PLUGIN_MARKETPLACE?: string
+  ENABLE_COLLABORATION?: string
+  ENABLE_ORGANIZATIONS?: string
+  ENABLE_DIRECT_PUBLISHING?: string
 }
 export interface UserRow { id: string; email: string; name: string; role: 'admin' | 'user'; status: 'approved' | 'blocked'; created_at: number }
 export interface Authenticated { user: UserRow; token: string; csrf: string; authenticatedAt: number }

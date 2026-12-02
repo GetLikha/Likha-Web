@@ -40,7 +40,7 @@
       <button data-tab="pages" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Pages"><span data-icon="page"></span><span class="rail-label">Pages</span></button>
       <button data-tab="components" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Reusable components"><span data-icon="component"></span><span class="rail-label">Reuse</span></button>
       <button data-tab="cms" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Content collections"><span data-icon="cms"></span><span class="rail-label">CMS</span></button>
-      <button data-tab="plugins" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Installed site plugins"><span data-icon="component"></span><span class="rail-label">Plugins</span></button>
+      <button data-tab="plugins" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Installed site plugins" hidden><span data-icon="component"></span><span class="rail-label">Plugins</span></button>
       <button data-tab="assets" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Images and assets"><span data-icon="image"></span><span class="rail-label">Assets</span></button>
       <button data-tab="site" aria-pressed="false" aria-expanded="false" aria-controls="left-panel" title="Shared site layout"><span data-icon="settings"></span><span class="rail-label">Site</span></button>
     </div>
@@ -90,11 +90,13 @@
           <label>Interactive motion<select id="interaction-motion"><option value="">None</option><option value="likha-motion-tilt">3D tilt (Mouse + Gyro)</option><option value="likha-motion-magnetic">Magnetic cursor pull</option><option value="likha-motion-spotlight">Cursor spotlight glow</option><option value="likha-motion-parallax">Scroll parallax depth</option></select></label>
           <label>Speed<select id="interaction-speed"><option value="">Default (250ms)</option><option value="likha-speed-fast">Fast (150ms)</option><option value="likha-speed-slow">Slow (450ms)</option></select></label>
         </div>
-        <div class="settings-section-title">Site search &amp; #hashtags</div>
-        <div class="interaction-controls">
-          <label>Search #hashtags<input id="search-tags-input" type="text" placeholder="#coffee #bestseller"></label>
-          <label>Jump target anchor<input id="search-target-input" type="text" placeholder="#menu"></label>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="search-exclude-check" type="checkbox"><span>Exclude from site search</span></label>
+        <div id="search-settings-section" hidden>
+          <div class="settings-section-title">Site search &amp; #hashtags</div>
+          <div class="interaction-controls">
+            <label>Search #hashtags<input id="search-tags-input" type="text" placeholder="#coffee #bestseller"></label>
+            <label>Jump target anchor<input id="search-target-input" type="text" placeholder="#menu"></label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="search-exclude-check" type="checkbox"><span>Exclude from site search</span></label>
+          </div>
         </div>
         <div class="settings-section-title">Arrange element</div>
         <div class="selection-actions"><button id="duplicate"><span data-icon="copy"></span>Duplicate</button><button id="wrap-container"><span data-icon="square"></span>Wrap</button><button id="detach-component"><span data-icon="component"></span>Unlink</button><button id="delete"><span data-icon="trash"></span>Delete</button><button id="move-up" aria-label="Move selected element before previous sibling"><span data-icon="up"></span>Move up</button><button id="move-down" aria-label="Move selected element after next sibling"><span data-icon="down"></span>Move down</button></div>

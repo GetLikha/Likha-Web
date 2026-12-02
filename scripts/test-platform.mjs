@@ -63,7 +63,7 @@ const outboundService = async request => {
   throw new Error('An unexpected external request was blocked by the integration harness.')
 }
 const mf = new Miniflare({ modules: true, scriptPath: 'dist/platform/worker.mjs', compatibilityDate: '2026-07-01', outboundService, d1Databases: ['DB'], durableObjects: { COLLAB_ROOM: 'CollabRoom' }, bindings: {
-  APP_ORIGIN: origin, AUTH_SECRET: secret, GOOGLE_CLIENT_ID: 'local-test-client', GOOGLE_CLIENT_SECRET: randomBytes(32).toString('base64url'), GITHUB_CLIENT_ID: 'local-gh-client', GITHUB_CLIENT_SECRET: randomBytes(32).toString('base64url'), BREVO_API_KEY: randomBytes(32).toString('hex'), EMAIL_FROM: 'sender@example.com', REGISTRATION_MODE: 'invite', MAX_USERS: '20', MAX_SITES_PER_USER: '3', MAX_STORAGE_BYTES: String(64 * 1024 * 1024),
+  APP_ORIGIN: origin, AUTH_SECRET: secret, GOOGLE_CLIENT_ID: 'local-test-client', GOOGLE_CLIENT_SECRET: randomBytes(32).toString('base64url'), GITHUB_CLIENT_ID: 'local-gh-client', GITHUB_CLIENT_SECRET: randomBytes(32).toString('base64url'), BREVO_API_KEY: randomBytes(32).toString('hex'), EMAIL_FROM: 'sender@example.com', REGISTRATION_MODE: 'invite', MAX_USERS: '20', MAX_SITES_PER_USER: '3', MAX_STORAGE_BYTES: String(64 * 1024 * 1024), ENABLE_COLLABORATION: 'true', ENABLE_ORGANIZATIONS: 'true', ENABLE_DIRECT_PUBLISHING: 'true',
 } })
 const db = await mf.getD1Database('DB')
 for (const file of ['server/vibe/migrations/0001_platform.sql', 'server/vibe/migrations/0002_collaboration.sql', 'server/vibe/migrations/0003_orgs_and_publishing.sql']) {
@@ -604,6 +604,47 @@ try {
       assert.equal((await db.prepare('SELECT COUNT(*) n FROM projects WHERE owner_id=\'alice\'').first()).n, 0)
       assert.equal(await db.prepare('SELECT subject FROM identities WHERE user_id=\'alice\'').first(), null)
       assert.equal((await request('/api/admin/overview', { user: 'admin' })).status, 200)
+    })
+    await t.test('blocks frozen platform routes by default when feature flags are not enabled', async () => {
+      const frozenMf = new Miniflare({
+        modules: true,
+        scriptPath: 'dist/platform/worker.mjs',
+        compatibilityDate: '2026-07-01',
+        outboundService,
+        d1Databases: ['DB'],
+        durableObjects: { COLLAB_ROOM: 'CollabRoom' },
+        bindings: {
+          APP_ORIGIN: origin,
+          AUTH_SECRET: secret,
+          GITHUB_CLIENT_ID: 'local-gh-client',
+          GITHUB_CLIENT_SECRET: randomBytes(32).toString('base64url'),
+          REGISTRATION_MODE: 'invite',
+        },
+      })
+      try {
+        const frozenDb = await frozenMf.getD1Database('DB')
+        for (const file of ['server/vibe/migrations/0001_platform.sql', 'server/vibe/migrations/0002_collaboration.sql', 'server/vibe/migrations/0003_orgs_and_publishing.sql']) {
+          for (const statement of (await readFile(file, 'utf8')).split(';').map(s => s.trim()).filter(Boolean)) await frozenDb.prepare(statement).run()
+        }
+        const tok = randomBytes(32).toString('base64url')
+        const csrfTok = mac(`csrf:${tok}`)
+        await frozenDb.prepare('INSERT INTO users(id,email,name,role,created_at) VALUES(?,?,?,?,?)').bind('u1', 'u1@example.com', 'User 1', 'user', timestamp).run()
+        await frozenDb.prepare('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)').bind(sha(tok), 'u1', timestamp + 3600, timestamp).run()
+        const hdrs = { Cookie: `__Host-vibe-session=${tok}`, 'X-Vibe-Csrf': csrfTok, Origin: origin, 'Content-Type': 'application/json' }
+
+        const cfg = await (await frozenMf.dispatchFetch(`${origin}/api/config`)).json()
+        assert.equal(cfg.collaborationEnabled, false)
+        assert.equal(cfg.publishingEnabled, false)
+        assert.equal(cfg.organizationsEnabled, false)
+        assert.equal(cfg.githubEnabled, false)
+
+        assert.equal((await frozenMf.dispatchFetch(`${origin}/api/auth/github/start`)).status, 403)
+        assert.equal((await frozenMf.dispatchFetch(`${origin}/api/orgs`, { headers: hdrs })).status, 403)
+        assert.equal((await frozenMf.dispatchFetch(`${origin}/api/connections`, { headers: hdrs })).status, 403)
+        assert.equal((await frozenMf.dispatchFetch(`${origin}/api/collab/invites/accept`, { method: 'POST', headers: hdrs, body: JSON.stringify({ code: 'abc' }) })).status, 403)
+      } finally {
+        await frozenMf.dispose()
+      }
     })
   })
 } finally { await mf.dispose() }
