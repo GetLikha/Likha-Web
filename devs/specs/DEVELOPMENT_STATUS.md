@@ -1,86 +1,88 @@
-# Development Status
+# Development Status (Single Source of Truth)
 
-Living checkpoint for whoever continues Likha Web development (human or AI agent). Read this together with [`devs/AGENT.md`](../AGENT.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every substantial session.
+> **Single source of truth** for Likha Web's current engineering state, verification evidence, and active phase. Read together with [`AGENTS.md`](../../AGENTS.md), [`devs/AGENT.md`](../AGENT.md), and [`ROADMAP.md`](ROADMAP.md).
 
-**Last updated:** 2026-12-01 (Milestone 4.4 — Client-Side Site Search, Zero-Backend Storefront & `/plugins` Marketplace)
-**Current milestone:** Milestone 4.4 complete & verified → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
-**Active branch:** `antigravity/m4-4-search-and-store`
+**Last updated:** 2026-12-02  
+**Active phase:** **Phase 0 — Stabilization and Audit** (Initial audit, documentation reset, and long-term planning complete; awaiting owner review before Phase 1 code isolation begins)  
+**Active branch:** `stabilization/core-reset` (based on `antigravity/m4-4-search-and-store` @ `01f3837c5`)  
+**Production deployment (`web.getlikha.com`):** Live Cloudflare Worker `likha-web` (`d148b0a2-354b-41cb-8ace-5b75a71d2521`); temporary public access restriction **pending owner approval** (see [`devs/audits/OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md)).
 
-## Verification Baseline (Milestone 4.4)
+---
 
-| Check | Result |
-| :--- | :--- |
-| `npm run security:secrets` | Pass (0 secret signatures) |
-| `npm run typecheck` (`tsconfig.vibe.json` + `tsconfig.platform.json`) | Pass (0 errors; `editor/vibe/` clean under `--strict`) |
-| `npm run lint` (i18n sync + strict ESLint on `editor/vibe/**` & `server/vibe/**`) | Pass (0 errors, 0 warnings) |
-| `npm test` (Jest) | Pass — **62 suites / 286 tests** (including `search-index.test.ts`, `store-data.test.ts`, `plugin-registry.test.ts`, and `site-export.test.ts`) |
-| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** |
-| `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass |
-| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (167.73 KiB / 41.33 KiB gzipped) |
-| Standalone plugin repos (`likha-plugin-search`, `likha-plugin-store`) | Pass — 2/2 tests each, published `v0.1.0` + GitHub Releases |
+## 1. Verification Status Categories
 
-## Completed in Milestone 4.4
+Every capability below is classified strictly by its **highest evidenced tier**:
 
-- **Client-Side Site Search (`GetLikha/likha-plugin-search` @ `v0.1.0` — Issue `#27`):** Shared DOM-free indexer (`editor/vibe/shared/search-index.ts`) indexing pages, `#section` anchors, `#hashtags`, CMS articles, Storefront products, and `mailto:`/`tel:` contact info into a compact `assets/search-index.json` (<= 256 KiB) + zero-dependency DOM-XSS-safe `assets/likha-search.js` runtime with `#hashtag` filtering and anchor jump highlight.
-- **Zero-Backend Storefront & Payment Links (`GetLikha/likha-plugin-store` @ `v0.1.0` — Issue `#28`):** Shared DOM-free catalog schema (`editor/vibe/shared/store-data.ts`) with automatic region-aware default currency detection (cleanly defaulting to `USD` on error), Cafe/Menu & Retail presets, strict HTTPS validation for **Stripe Payment Links**, **PayMongo Links**, **PayPal** (links + `cmd=_cart&upload=1` multi-item cart upload), **Shopify Cart Permalink**, and zero-fee **WhatsApp / Email Order Requests**, plus optional `localStorage` cart drawer (`assets/likha-store.js`).
-- **Exporter, Worker Validation & Direct Publish (Issue `#29`):** Wired `vibeStore` & `vibeSearch` validation into `project-format.ts` and `server/vibe/projects.ts`, conditional `_headers` CSP (`connect-src 'self'` only when Search is active) in `site-export.ts`, and static safety validation for `search-index.json`, `likha-search.js`, and `likha-store.js` in `server/vibe/publishing.ts`.
-- **`/plugins` Marketplace & GitHub Release Sync (Issue `#30`):** Opt-in plugin lifecycle (none installed or enabled by default), live GitHub Releases/Tags version checks (`editor/vibe/plugin-registry.ts`) with one-click **Update**, plugin search bar + category filters (community registry ready), and clean per-card **Settings** modals with setup tools & GitHub version history (replacing the bottom workbench).
-- **In-Editor Store Manager, Site Blocks & `#Hashtag` Inspector (Issue `#31`):** Added `LocalStore` (`editor/vibe/store.ts`), the in-editor **Store** panel (`editor/vibe/editor/store-panel.ts`), 4 curated blocks (`site-search-bar`, `product-grid`, `payment-link-button`, `cart-drawer-button`), and the `#Hashtags` / jump target / exclude inspector controls in `#settings-pane`.
+- **Implemented:** Code exists in the repository.
+- **Automated-test verified:** Relevant automated Jest (`jsdom`) or Miniflare (`workerd` + D1) tests pass.
+- **Manually verified:** A human has tested the workflow end-to-end.
+- **Browser verified:** Verified in an actual browser against a running build.
+- **Production verified:** Verified in a real deployed environment.
 
-## Completed in Milestone 4.3
+---
 
-- **One-Issue-Per-Component Rule (Issue `#23`):** Codified permanent one-issue-per-component workflow and architecture map entry in `devs/AGENT.md`.
-- **Shared `LW-*` Error Registry (Issue `#24`):** Added DOM-free `editor/vibe/shared/error-codes.ts` (33 canonical codes across 8 domains, `REF-XXXXXX` support IDs, `inferErrorCode()`, secret-scrubbed `formatSupportReport()`) + `error-codes.test.ts`.
-- **Worker Integration (Issue `#25`):** Extended `HttpError` (`server/vibe/types.ts`), structured JSON logs & `{ error, code, errorCode, refId }` responses (`server/vibe/index.ts`, `session.ts`), and Miniflare assertions (`scripts/test-platform.mjs`).
-- **Browser UI & One-Click Copy Details (Issue `#26`):** Built reusable `editor/vibe/ui/error-banner.ts` (+ `error-banner.test.ts`), `LikhaError` parsing in `platform-client.ts`, and wired `[LW-* · REF-*]` badges + **Copy details** buttons across `editor`, `dashboard`, `plugins`, `signin`, and `admin`.
+## 2. Automated Verification Baseline (2026-12-02)
 
-## Completed in Milestone 4.2
-
-- **Security Hardening (15 vulnerabilities patched, V1–V15 — Issue `#22`):** Hardened `crypto.ts` (`unseal` IV/tag checks, chunked `base64url`, `readCookie` bounds), `shared/security.ts` (`data:image/svg+xml` CSS block, `hasControlChars`/`stripControlChars`, `isPrivateHost`), `public/vibe-headers` (COOP/CORP/X-Permitted-Cross-Domain-Policies), `collab-room.ts` (`x-collab-internal` guard, 40-socket room cap, presence scrub), `collaboration.ts` & `organizations.ts` (atomic single-use invite redemption preventing TOCTOU races), `github-auth.ts` (callback rate limit, empty-cookie short-circuit, Cloudflare `success: true` check), and `publishing.ts` (static JS safety check on `assets/likha-motion.js`, prototype-key/base64 validation, strict Git ref regex, private `customDomain` block).
-- **Bugs Squashed (10 bugs, B1–B10) & Error-Handling Hardened (15 paths, E1–E15):** Fixed org-scoped site creation quota, root `owner.github.io` Pages URL, UTF-8 byte counting, Durable Object zombie socket close, duplicate `:root` token rules on Silex/GrapesJS exports, corrupt `.penpot` ZIP handling, floating AI card unmount race, and wrapped all upstream GitHub/Cloudflare/AI/cron/WebSocket I/O in explicit timeout and JSON error handlers.
-
-## Completed in Milestone 4.1
-
-- **Mode Transitions & Likha Studios Branding (Issue `#19`):** Smooth FLIP canvas recentering + GPU-composited `.topbar::before` Crimson (`#CE1126`) / Sun Gold (`#FBD116`) / Obsidian (`#0d1016`) transitions across `Simple` ↔ `Guided` ↔ `Advanced`, dark-mode contrast fix, zero third-party competitor brand mentions, and permanent GitHub issue/default-branch/maintainability rules codified in `devs/AGENT.md`.
-- **Dedicated Dashboard Plugins Page & 4 Standalone `v0.1.0` Connectors (Issue `#20`):** Built `/plugins` (`plugins.ejs`, `plugins.ts`, `plugins.scss`) + isolated `plugin-host.ts` registry, bidirectional **Silex V3** & **GrapesJS** connectors, **Penpot** `.penpot`/JSON importer, **AI Website Assistant** prioritizing Chrome's built-in **$0 Gemini Nano** + ChatGPT/Claude/Gemini/Ollama BYOK adapters, 4 dedicated test suites, and 8 real bugs identified & fixed during audit.
-
-## Completed in Milestone 4
-
-- **Penpot/Canva-style Organizations (`server/vibe/organizations.ts`, `0003_orgs_and_publishing.sql`, `dashboard.ts`):**
-  - Isolated **Personal** vs. **Organization** workspaces via dashboard workspace switcher (`#org-switcher`), with org-scoped project lists (`GET /api/projects?orgId=...`) and creation (`PUT /api/projects/:id`).
-  - Roles (`owner`, `admin`, `editor`, `viewer`) plus granular per-member permission toggles (`can_publish`, `can_invite`, `can_delete_sites`) enforced server-side in `resolveProjectAccess` and `projectDelete`.
-  - Expiring, revocable, email-bound organization invitations (`/dashboard?org_invite=<code>`) with daily cron cleanup.
-- **GitHub OAuth (`server/vibe/github-auth.ts`, `signin.ejs`, `dashboard.ts`):**
-  - Sign-in with GitHub (`read:user user:email`, gated by `/asensado/admin` beta invitation codes when `REGISTRATION_MODE=invite`) and incremental `public_repo read:org` publishing scope grant.
-  - AES-GCM encrypted `provider_connections` in D1 (`SEAL_KEY`); provider tokens never leave the Worker.
-- **Direct Publishing (`server/vibe/publishing.ts`, `editor/vibe/publish-client.ts`, `editor/vibe/editor/publish-dialog.ts`):**
-  - **GitHub / GitHub Pages:** Personal and GitHub Organization target picker, repository creation, and atomic single-commit deploys via the GitHub Git Data API.
-  - **Cloudflare Pages Direct Upload:** Asset hash manifest + base64 payload upload + deployment creation via Cloudflare API v4 using user-supplied scoped tokens.
-  - Server-side `validatePublishFiles` (blocks path traversal, `..`, unsafe extensions, oversized bundles) and D1 deployment history (`project_deployments`).
-  - Strictly **$0 / Free-Tier** architecture (Cloudflare Workers/D1/DO/Pages Free, GitHub OAuth & Pages Free, Brevo Free).
-
-## Completed in Milestone 2.5
-
-- **Repository root cleanup & `devs/` reorganization:** Moved all internal docs, `benchmarks/`, `screenshots/`, and `upstream/` from `docs/` into `devs/`; promoted `platform.env.example` to root; superseded root `ANTIGRAVITY.md` with [`devs/AGENT.md`](../AGENT.md); updated `scripts/measure-bundles.mjs`, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, and all internal cross-links.
-- **Security hardening:** Created [`editor/vibe/shared/security.ts`](../../editor/vibe/shared/security.ts) as the single source of truth for CSS/URL/embed validation; enforced server-side `vibeCssPlugins` validation in [`server/vibe/projects.ts`](../../server/vibe/projects.ts); guarded `origin(env)` inside `server/vibe/index.ts`'s `catch` block so misconfigured `APP_ORIGIN` returns clean JSON 503 instead of crashing.
-- **Modular architecture:** Extracted [`server/vibe/account.ts`](../../server/vibe/account.ts) and [`server/vibe/admin.ts`](../../server/vibe/admin.ts) from `server/vibe/index.ts`; decomposed the 1,496-line `editor/vibe/index.ts` into [`editor/vibe/shared/dom.ts`](../../editor/vibe/shared/dom.ts) and `editor/vibe/editor/{dialog-helpers,editor-config,dialogs,panels,palette-commands}.ts`.
-- **Strict typing, linting & performance:** Eliminated `any` and unused imports in `editor/vibe/` and `server/vibe/`; enabled strict ESLint rules (`no-unused-vars`, `no-explicit-any`, `ban-ts-comment`) on vibe code; fixed O(N) project re-serialization in [`editor/vibe/site-export.ts`](../../editor/vibe/site-export.ts); coalesced selection DOM refreshes via `requestAnimationFrame`.
-- **Documentation suite:** Added module headers and TSDoc across `editor/vibe/` and `server/vibe/`; reconciled `README.md` and `devs/` guides; authored [`devs/MAINTENANCE.md`](../MAINTENANCE.md) and [`devs/AGENT.md`](../AGENT.md).
-
-## Feature Status Summary
-
-| Area | Status | Notes |
+| Check | Result | Notes |
 | :--- | :--- | :--- |
-| Visual editor (Simple / Guided / Advanced modes, blocks, layers, pages, states, breakpoints, context menu, shortcuts, onboarding tour) | Done (M1–M2.5) | Modularized under `editor/vibe/editor/` and `editor/vibe/ui/` |
-| Global design tokens, Custom CSS, Custom CSS Plugins, safe Custom HTML & HTTPS embeds, pure-CSS + runtime interactions | Done (M2–M2.5) | Unified client + Worker validation via `shared/security.ts` |
-| Local CMS, shared header/footer, reusable components (unlink/rename), safe asset library, Silex V3 import, static ZIP export | Done (M1–M2.5) | Single-pass shared CSS export |
-| Cloud Workspace Edition (`server/vibe/` Worker + D1 auth, sessions, invites, admin, chunked versioned projects) | Done in code, not deployed | 24 integration tests pass; awaiting operator Cloudflare/Google/Brevo provisioning |
-| Multi-user collaboration (roles, invitations, Durable Object live sync & presence, bounded chat) | Done in code, tested locally (M3) | `CollabRoom` Durable Object (hibernatable WebSockets), D1 `0002_collaboration.sql`, `collab-client.ts`, Share/Chat dialogs; awaiting Cloudflare staging deploy |
-| Direct publishing (GitHub & Cloudflare Pages) & Penpot-style Organizations | Done in code, tested locally (M4) | `0003_orgs_and_publishing.sql`, `organizations.ts`, `github-auth.ts`, `publishing.ts`, `publish-dialog.ts`, Dashboard Org Switcher; awaiting Cloudflare staging deploy |
-| Cloudflare free-tier usage guardrails (70 / 75 / 80% ceiling) | Not started | Planned (M5) |
+| `node scripts/check-secrets.mjs` | **Pass** | 0 secret signatures |
+| `tsc --noEmit -p tsconfig.vibe.json && tsc --noEmit -p tsconfig.platform.json` | **Pass** | 0 TypeScript errors |
+| `extract-i18n.mjs --check` + `eslint "{editor,server,common}/**/*.ts"` | **Pass** | 0 errors, 0 warnings |
+| Jest (`--runInBand`, `jsdom` + node) | **Pass** | **63 suites / 290 tests** (1 upstream test `liquid.test.ts` is disabled upstream) |
+| `node scripts/test-platform.mjs` (`workerd` + D1 + `CollabRoom`) | **Pass** | **28 / 28 tests** (mocked external HTTP) |
+| Manual / Cross-Browser / Real-Device QA | **Not completed** | Tracked in [`CORE-FUNCTIONALITY-CHECKLIST.md`](../testing/CORE-FUNCTIONALITY-CHECKLIST.md) |
 
-## Next Recommended Tasks
+---
 
-1. Begin **Milestone 5** (Issue `#5`): Cloudflare free-tier usage telemetry and 70% / 75% / 80% automatic circuit-breaker guardrails.
-2. Operator provisioning of staging Cloudflare Worker + D1 + Google OAuth + GitHub OAuth App + Brevo (`devs/guides/PLATFORM-SETUP.md`).
-3. Owner manual browser verification of M3 + M4 changes and merge approval to `main`.
+## 3. Core Editor Capabilities (Active Stabilization Scope — Phases 1–7)
+
+| Area | Highest Verified Status | Known Gaps / Notes |
+| :--- | :--- | :--- |
+| Project CRUD & IndexedDB persistence (`project-store.ts`, `dashboard.ts`) | **Automated-test verified** | Needs real browser crash/refresh/quota/corruption verification (`CORE-A*`, `CORE-I*`). |
+| Visual canvas, blocks, selection, drag-drop, undo/redo (`editor-config.ts`, `index.ts`) | **Automated-test verified** | `index.ts` regrew to 1,140 lines; real browser drag/drop, nesting, and undo/redo unverified. |
+| Styling controls, Layout, Flex, Grid, Typography, Tokens, Custom CSS | **Automated-test verified** | Needs real browser CSS cascade and layout verification (`CORE-C*`). |
+| Responsive breakpoints & mobile editor shell (`breakpoints.ts`) | **Automated-test verified** | Breakpoint isolation and real phone/tablet usability unverified (`CORE-D*`). |
+| Local Asset Library (`asset-manager.ts`) | **Automated-test verified** | Export only extracts base64 raster images (`png`/`jpeg`/`gif`/`webp`); video/other media & rename/replace incomplete (`CORE-E*`). |
+| Interactive states, transitions & animations (`state-preview.ts`, `interactions.ts`) | **Automated-test verified** | Exported animation parity unverified in real browsers (`CORE-F*`). |
+| Multi-page management, SEO metadata, shared header/footer, symbols | **Automated-test verified** | Needs end-to-end multi-page export & link verification (`CORE-G*`). |
+| Basic Static CMS (`cms-data.ts`, `cms.ts`) | **Automated-test verified** | Needs real multi-page blog test project (`PROJ-03`, `CORE-H*`). |
+| Import/Export (`.likha.json`, `.zip`, Silex V3 import) | **Automated-test verified** | Project format TDR proposed ([`PROJECT-FORMAT-TDR.md`](../architecture/PROJECT-FORMAT-TDR.md)); inline SVG rejected on import (`project-format.ts:81`). |
+| Structured Error Codes (`LW-*`) & Diagnostics (`shared/error-codes.ts`) | **Automated-test verified** | Retained as diagnostic foundation. |
+
+---
+
+## 4. Frozen / Postponed Platform Systems (Phases 8–9)
+
+These systems exist in source and pass automated unit/Miniflare tests, but are **frozen from new feature development** and queued for clean UI/runtime isolation in Phase 1 so the core editor can be stabilized without interference:
+
+| System | Highest Verified Status | Freeze Rationale |
+| :--- | :--- | :--- |
+| Plugin Marketplace (`/plugins`) & GitHub release sync | **Automated-test verified** | Premature before core editor & sandboxed extension API (Phase 8–9). |
+| AI Website Assistant (`ai-connector.ts`, `ai-assistant.ts`) | **Automated-test verified** | Experimental; out of scope for core stabilization (Phase 9). |
+| Zero-Backend Storefront & Client-Side Site Search | **Automated-test verified** | Added rapidly in M4.4 without real-world checkout/search verification (Phase 9). |
+| Multi-User Collaboration (`collab-room.ts`, `collaboration.ts`) | **Automated-test verified** | Presence/chat + revision locking only (not true CRDT); unverified in real multi-user sessions (Phase 9). |
+| Organizations & Granular Roles (`organizations.ts`) | **Automated-test verified** | Unverified with real multi-user accounts (Phase 9). |
+| Cloud Workspaces & Auth (`server/vibe/*`, D1) | **Automated-test verified** | Lacks Cloudflare free-tier usage guardrails (70/75/80% ceiling); local mode is primary during stabilization (Phase 9). |
+| Direct Cloud Publishing (GitHub / Cloudflare Pages) | **Automated-test verified** | Mocked HTTP only; never verified against real GitHub/CF Pages accounts (Phase 9). |
+| Penpot Importer (`penpot-connector.ts`) | **Automated-test verified** | Experimental, lossy translation (Phase 8/9). |
+
+---
+
+## 5. Completed in Phase 0 (2026-12-02)
+
+- Created and pushed dedicated stabilization branch `stabilization/core-reset`.
+- Completed repository & architecture audit ([`devs/audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md`](../audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md)).
+- Completed repository-wide audit of all 46 documentation files ([`devs/audits/DOCUMENTATION-AUDIT.md`](../audits/DOCUMENTATION-AUDIT.md)) and corrected conflicting/outdated docs.
+- Created comprehensive testing matrix and 5 realistic test projects ([`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`](../testing/CORE-FUNCTIONALITY-CHECKLIST.md)).
+- Authored Project Format TDR ([`devs/architecture/PROJECT-FORMAT-TDR.md`](../architecture/PROJECT-FORMAT-TDR.md)).
+- Authored Community Extension Ecosystem Research ([`devs/architecture/EXTENSION-ECOSYSTEM-RESEARCH.md`](../architecture/EXTENSION-ECOSYSTEM-RESEARCH.md)).
+- Identified production Worker deployment (`likha-web` at `web.getlikha.com`) and prepared reversible offline access options ([`devs/audits/OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md)).
+- Rewrote `AGENTS.md`, `devs/AGENT.md`, `README.md`, and `devs/specs/ROADMAP.md` to align with the 6–12+ month core stabilization plan.
+
+---
+
+## 6. Next Recommended Actions (Awaiting Owner Review)
+
+1. **Owner decision on production offline access:** Choose Option A (Cloudflare Zero Trust Access), Option B (full 503 maintenance page), or Option C (app-only 503 gate) in [`OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md).
+2. **Owner review of Phase 0 deliverables & Project Format TDR:** Confirm Option 4 (canonical GrapesJS `ProjectData` + minimal versioned envelope in Phase 5).
+3. **Begin Phase 1, Milestone 1.1:** Isolate/disable frozen platform features behind clean feature flags and slim `editor/vibe/index.ts` without breaking any core tests.

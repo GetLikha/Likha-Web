@@ -4,24 +4,23 @@
 
 # Likha Web
 
-### Design without limits. Own everything you build.
+### Open-source visual website builder. Built for reliability and ownership.
 
-*A fast, open-source visual website builder — and the flagship app of the **[Likha](https://getlikha.com)** online presence suite.*
+*A lightweight, mobile-first visual website builder based on **[Silex](https://github.com/silexlabs/Silex)** and **[GrapesJS](https://grapesjs.com/)**, part of the **[Likha](https://getlikha.com)** ecosystem.*
 
 <p>
-  <a href="https://github.com/GetLikha/Likha-Web/issues"><img src="https://img.shields.io/badge/stage-0.2.0--alpha.1-0038A8?style=flat-square" alt="Stage: 0.2.0-alpha.1" height="20" /></a>
+  <a href="devs/specs/DEVELOPMENT_STATUS.md"><img src="https://img.shields.io/badge/stage-Core%20Stabilization%20(Phase%200)-0038A8?style=flat-square" alt="Stage: Core Stabilization (Phase 0)" height="20" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-6a8f76?style=flat-square" alt="License: AGPL-3.0-only" height="20" /></a>
-  <a href="https://getlikha.com"><img src="https://img.shields.io/badge/suite-Likha-0a1113?style=flat-square" alt="Part of the Likha Suite" height="20" /></a>
   <a href="https://github.com/silexlabs/Silex"><img src="https://img.shields.io/badge/based%20on-Silex%20%26%20GrapesJS-566973?style=flat-square" alt="Based on Silex & GrapesJS" height="20" /></a>
 </p>
 
 <p>
-  <a href="#the-philosophy">Philosophy</a> ·
-  <a href="#crafted-for-real-web-design">Features</a> ·
-  <a href="#try-it-in-60-seconds">Quick Start</a> ·
+  <a href="#current-status">Status</a> ·
+  <a href="#core-focus">Core Focus</a> ·
+  <a href="#quick-start">Quick Start</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#engineering-documentation">Docs</a> ·
-  <a href="#roadmap-to-10">Roadmap</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="#roadmap">Roadmap</a> ·
   <a href="#credits--license">License</a>
 </p>
 
@@ -29,96 +28,62 @@
 
 ---
 
-## A new home for your ideas.
+## Current Status
 
-*Likha* means **"to create"** in Filipino.
+> [!IMPORTANT]
+> **Core Stabilization Reset (`stabilization/core-reset`):** Likha Web is deliberately pausing rapid platform feature expansion to stabilize, verify, and harden the core visual website editor over a realistic 6–12+ month roadmap.
+>
+> **Reliability before features. Compatibility before customization. Documentation before assumptions. Testing before releases.**
 
-For years, building a serious website meant choosing between two frustrating extremes: locked-in SaaS builders with steep monthly subscriptions, or hand-coding every layout from scratch. **Likha Web** is built to end that trade-off.
-
-It brings the precision of a modern, Webflow-class visual designer — Flexbox, CSS Grid, interactive `:hover`/`:focus` states, custom breakpoints, global design tokens, reusable components, Custom CSS plugins, safe HTTPS embeds, shared layouts, SEO controls, and a built-in CMS — into a lightweight, privacy-respecting open-source app that exports clean, portable HTML and CSS you own forever.
-
-> [!NOTE]
-> **Honest status (`0.2.0-alpha.1`, Milestone 2.5):** The **Local Edition** runs today in any modern browser with zero setup. The **Cloud Workspace Edition** (Cloudflare Worker + D1 accounts, Google/email sign-in, and cloud project history) is implemented in source and covered by 24 automated `workerd` + D1 integration tests, awaiting operator provisioning ([`devs/guides/PLATFORM-SETUP.md`](devs/guides/PLATFORM-SETUP.md)). Multi-user collaboration and direct GitHub/Cloudflare Pages publishing are next on the 1.0 roadmap.
-
----
-
-## The philosophy
-
-| | |
-| :--- | :--- |
-| **Free to use. Free to operate.**<br>No paywalled breakpoints, no per-seat tax, no forced subscriptions, and no AI upsells. Both the app and its cloud architecture are engineered to run cleanly on free tiers. | **Your files. Your hosting.**<br>Export a standalone static ZIP at any time. Your published site has zero Likha runtime (except optional motion effects when enabled), zero tracking scripts, and zero vendor lock-in. |
-| **Approachable up front. Real CSS underneath.**<br>Switch smoothly between **Simple** (Canva-style), **Guided**, and **Advanced** modes over the exact same project. Every visual slider writes clean, standards-compliant CSS. | **Security by architecture.**<br>The editor canvas runs script-disabled, previews run in an opaque sandbox, imports and cloud saves are validated against XSS, CSS injection, and prototype pollution, and private project backups stay out of public site ZIPs. |
+- **What runs today (Local Edition):** A browser-local visual website editor backed by IndexedDB, exporting standalone static HTML/CSS `.zip` archives and editable `.likha.json` backups.
+- **Verification honesty:** Core editor modules and automated suites pass in CI (`Automated-test verified`), but comprehensive **manual**, **cross-browser**, **real-device**, and **production** verification is still underway. See the single source of truth in [`devs/specs/DEVELOPMENT_STATUS.md`](devs/specs/DEVELOPMENT_STATUS.md) and [`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`](devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md).
+- **Frozen / postponed platform features:** Cloud workspaces, multi-user collaboration, organizations, direct cloud publishing, plugin/template marketplaces, storefront, search, and experimental AI/importer connectors are preserved in source but **frozen** until the core editor passes Phase 7 Beta hardening.
 
 ---
 
-## Crafted for real web design
+## Core Focus
 
-### Visual Workspace, Modes & Styling
-- **Three seamless modes** — Start in **Simple** (Canva-style floating toolbar + first-time guided tour), switch to **Guided** (Webflow-style inspector), or unlock full **Advanced** CSS controls on the exact same project.
-- **Full visual canvas** with drag-and-drop, tap-to-insert, inline text editing, nested Navigator layers, and instant layer & property search.
-- **Right-click context menu & keyboard shortcuts** — Copy, Cut, Paste, Duplicate, Wrap in container, Move up/down, Select parent (`Esc`), Undo/Redo, and a `Ctrl/Cmd+K` command palette that works even while focused inside the canvas.
-- **Real interactive states & motion** — Design `:hover`, `:focus`, `:active`, and `:focus-visible` visually, plus pure-CSS hover/entrance animations and optional GPU-accelerated motion effects.
-- **Global design tokens & Custom CSS plugins** — Define `:root` color/font/size tokens, write project-wide Custom CSS, enable curated CSS packs (Glassmorphism, Gradient Mesh, Editorial Prose, Neo-Brutalist), or import `.css` / `.likha-plugin.json` packs.
+Likha Web prioritizes a dependable, portable visual website builder with zero vendor lock-in:
 
-### Responsive, Pages, Content & Assets
-- **Built-in & custom breakpoints** — Desktop (`1280px`), Tablet (`768px`), Mobile (`390px`), Reflow (`320px`), plus up to 8 custom project breakpoints with FLIP viewport transitions.
-- **Multi-page sites, SEO & safe embeds** — Duplicate pages, set custom URL slugs, SEO titles, meta descriptions, Open Graph tags, `noindex`, custom `404.html`, sanitized Custom HTML, and strictly sandboxed HTTPS embeds (Google Maps, Forms, Calendly, YouTube, Vimeo).
-- **Reusable components & shared layouts** — Sync site-wide headers/footers automatically, create linked components, rename, or unlink instances.
-- **Built-in Local CMS & Safe Asset Library** — Manage collections and drafts, generate static detail pages, and track image usage across pages, CSS rules, and CMS entries before deleting.
-
-### Built-in Data Safety
-- **Atomic autosave & version history** — IndexedDB autosaving with expected-revision conflict detection plus 20 local recovery snapshots (10 in cloud mode).
-- **Portable backups & Silex V3 import** — Export/import `.likha.json` (backward-compatible with `.silex.json`) and experimental Silex V3 (`website.json`) imports.
-- **Clean static ZIP exports** — Includes `index.html`, extracted `assets/`, and a strict least-privilege `_headers` CSP configuration while keeping private drafts and editable project JSON out of your public upload.
+- **Predictable visual editing** — Drag-and-drop, nested element hierarchy, undo/redo, clipboard operations, keyboard shortcuts, context menus, and progressive disclosure across Simple, Guided, and Advanced modes.
+- **Clean CSS & responsive design** — Layout, Flexbox, CSS Grid, typography, spacing, borders, backgrounds, transforms, CSS variables, Custom CSS, interactive `:hover`/`:focus`/`:active` states, and mobile-first responsive breakpoints.
+- **Multi-page sites, assets & basic static CMS** — Multiple pages with SEO metadata and `404.html`, reusable components and shared headers/footers, local asset management, and a simple build-time static CMS for collections and detail pages.
+- **Data safety & portability** — Autosaving, version history, conflict detection, portable project backups, and standalone static `.zip` exports that work independently of Likha Web.
+- **Security by architecture** — Script-disabled editor canvas (`sandbox="allow-same-origin"` without `allow-scripts`), opaque preview sandbox, and strict import/CSS/HTML validation.
 
 ---
 
-## Inside Likha Web
+## Quick Start
 
-<p align="center">
-  <img src="devs/screenshots/likha-editor.jpg" alt="Likha Web visual editor workspace in dark mode with blocks, live canvas, and style inspector" width="100%" />
-</p>
-
-| Homepage | Site Dashboard & Starters |
-| :---: | :---: |
-| <img src="devs/screenshots/likha-home.png" alt="Likha Web homepage" /> | <img src="devs/screenshots/likha-dashboard.png" alt="Likha Web site dashboard and starter templates" /> |
-
----
-
-## Try it in 60 seconds
-
-Requires **Node.js 24+** (tested on Node 24 & 26).
+Requires **Node.js 24+** (tested on Node 24 and 26). `pnpm` (`10.34.4`) is the pinned package manager; `npm run` also works for all scripts.
 
 ```sh
 git clone https://github.com/GetLikha/Likha-Web.git
 cd Likha-Web
-npm install
+pnpm install --filter @asensado/silex-vibe --frozen-lockfile
 npm run build && npm start
 ```
 
-Open **[http://127.0.0.1:6805](http://127.0.0.1:6805)** for the homepage, **[http://127.0.0.1:6805/dashboard](http://127.0.0.1:6805/dashboard)** for your site dashboard, or **[http://127.0.0.1:6805/editor](http://127.0.0.1:6805/editor)** to jump straight into the designer.
+Open:
+- **[http://127.0.0.1:6805](http://127.0.0.1:6805)** — Landing page
+- **[http://127.0.0.1:6805/dashboard](http://127.0.0.1:6805/dashboard)** — Local site dashboard
+- **[http://127.0.0.1:6805/editor](http://127.0.0.1:6805/editor)** — Visual website editor
 
 <details>
-<summary><strong>Developer, testing & Cloudflare platform commands</strong></summary>
+<summary><strong>Verification & developer commands</strong></summary>
 
 ```sh
-# Quality & security checks
 npm run security:secrets    # Scan source for credential patterns
-npm run typecheck           # Type-check browser editor + Cloudflare Worker
-npm run lint                # i18n sync check + ESLint (strict on vibe codebase)
-npm run test -- --runInBand # Jest unit & DOM test suite (50 suites, 249 tests)
-npm run test:platform       # Local workerd + D1 auth & isolation suite (24 tests)
-
-# Builds & bundle size tracking
-npm run build               # Production browser bundle → dist/vibe/
+npm run typecheck           # Type-check browser editor + Worker
+npm run lint                # i18n sync check + strict ESLint
+npm test -- --runInBand     # Jest unit & DOM test suite
+npm run test:platform       # Local workerd + D1 integration suite
+npm run build               # Production browser bundle -> dist/vibe/
 npm run build:platform      # Cloudflare Worker dry-run bundle (never deploys)
-npm run benchmark:bundles   # Measure initial JS/CSS bytes per route → devs/benchmarks/
-
-# Local Worker + D1 development (copy platform.env.example → .dev.vars)
-npm run dev:platform
+npm run benchmark:bundles   # Measure initial JS/CSS bytes per route
 ```
 
-> If `pnpm` (`10.34.4`) is installed, you can substitute `pnpm` for `npm run` on all commands above.
+See [`devs/specs/DEVELOPMENT_STATUS.md`](devs/specs/DEVELOPMENT_STATUS.md) for current automated pass counts and manual verification status.
 
 </details>
 
@@ -126,56 +91,60 @@ npm run dev:platform
 
 ## Architecture
 
-Likha Web ships a modular browser application (`editor/vibe/`) on top of the retained Silex & GrapesJS engine, with a pluggable storage adapter that switches automatically between **browser-local IndexedDB** and the optional **same-origin Cloudflare Worker + D1** platform (`server/vibe/`).
+Likha Web builds a modular TypeScript browser application (`editor/vibe/`) over the retained **GrapesJS (`0.23.9`)** engine and selected **Silex V3** plugins (`blocks`, `body-remap`, `css-props`, `semantic`).
 
 ```mermaid
 flowchart LR
-  U["Browser (editor/vibe/)"] -->|"Static mode"| IDB[("IndexedDB\nLocal Projects & History")]
-  U -->|"Cloud mode (/api/*)"| W["Cloudflare Worker (server/vibe/)\nAuth · CSRF · Shared Validation"]
-  W --> D1[("Cloudflare D1\nUsers · Sessions · Chunked Versions")]
+  U["Browser Editor (editor/vibe/)"] -->|"Local Edition (Active Focus)"| IDB[("IndexedDB\nProjects & Snapshots")]
   U -->|"Export"| ZIP["Standalone Static Site (.zip)\nHTML · CSS · assets/ · _headers"]
   U -->|"Backup"| BAK["Editable Project (.likha.json)"]
+  U -.->|"Cloud Platform (Frozen until Phase 9)"| W["Cloudflare Worker + D1 (server/vibe/)"]
 ```
 
 ---
 
-## Engineering Documentation
-
-All internal engineering docs, guides, specs, runbooks, and assets live in [`devs/`](devs/):
+## Documentation
 
 | Document | Purpose |
 | :--- | :--- |
-| [`devs/ARCHITECTURE.md`](devs/ARCHITECTURE.md) | System architecture, Mermaid data-flow diagrams, and security boundaries |
-| [`devs/MAINTENANCE.md`](devs/MAINTENANCE.md) | Human sustainment runbook: hotfixes, D1 migrations, deployments & troubleshooting |
-| [`devs/AGENT.md`](devs/AGENT.md) | AI agent handover: file map, M2.5 cleanup changelog, and strict engineering rules |
-| [`devs/guides/DEVELOPMENT.md`](devs/guides/DEVELOPMENT.md) | Local development setup, scripts, and testing workflow |
-| [`devs/guides/DEPLOYMENT.md`](devs/guides/DEPLOYMENT.md) | Static Pages & Cloudflare Worker deployment guide |
-| [`devs/guides/PLATFORM-SETUP.md`](devs/guides/PLATFORM-SETUP.md) | Operator provisioning for Cloudflare D1, Google OAuth, and Brevo |
-| [`devs/guides/PLUGINS.md`](devs/guides/PLUGINS.md) | Custom CSS plugin & `.likha-plugin.json` authoring guide |
-| [`devs/specs/ROADMAP.md`](devs/specs/ROADMAP.md) | Full Milestone 1–6 roadmap and Version 1.0 acceptance criteria |
-| [`devs/specs/DEVELOPMENT_STATUS.md`](devs/specs/DEVELOPMENT_STATUS.md) | Live session checkpoint, verification status, and manual test checklists |
-| [`SECURITY.md`](SECURITY.md) | Threat model, canvas isolation, and vulnerability reporting |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution workflow and manual testing requirements |
+| [`devs/specs/DEVELOPMENT_STATUS.md`](devs/specs/DEVELOPMENT_STATUS.md) | **Single source of truth** for current verification status and active phase |
+| [`devs/specs/ROADMAP.md`](devs/specs/ROADMAP.md) | Long-term 6–12+ month roadmap (Phases 0–9) and exit criteria |
+| [`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`](devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md) | Structured core testing matrix and 5 realistic test projects |
+| [`devs/audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md`](devs/audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md) | Codebase audit, feature inventory, known bugs, and technical debt |
+| [`devs/audits/DOCUMENTATION-AUDIT.md`](devs/audits/DOCUMENTATION-AUDIT.md) | Repository-wide audit of all 46 documentation files |
+| [`devs/architecture/PROJECT-FORMAT-TDR.md`](devs/architecture/PROJECT-FORMAT-TDR.md) | Technical Decision Record comparing project serialization formats |
+| [`devs/architecture/EXTENSION-ECOSYSTEM-RESEARCH.md`](devs/architecture/EXTENSION-ECOSYSTEM-RESEARCH.md) | Future community extension research (GrapesJS, Silex, JS/TS, 11ty, Java, Security) |
+| [`devs/ARCHITECTURE.md`](devs/ARCHITECTURE.md) | System architecture, data flows, and security boundaries |
+| [`devs/MAINTENANCE.md`](devs/MAINTENANCE.md) | Operations, patching, D1 migrations, and rollback runbook |
+| [`devs/guides/DEVELOPMENT.md`](devs/guides/DEVELOPMENT.md) | Local development setup, source map, and troubleshooting |
+| [`devs/guides/DEPLOYMENT.md`](devs/guides/DEPLOYMENT.md) | Static hosting and Cloudflare deployment reference |
+| [`AGENTS.md`](AGENTS.md) & [`devs/AGENT.md`](devs/AGENT.md) | AI agent governance and strict engineering invariants |
+| [`SECURITY.md`](SECURITY.md) | Security boundaries and vulnerability reporting |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution guidelines and verification standards |
 
 ---
 
-## Roadmap to 1.0
+## Roadmap
 
-Development progresses in structured milestones tracked in GitHub Issues:
+Development follows ten deliberate phases tracked in [`devs/specs/ROADMAP.md`](devs/specs/ROADMAP.md):
 
-| Milestone | Focus | Tracking | Status |
-| :--- | :--- | :---: | :---: |
-| **M1** | Core platform, Likha Web brand, Webflow-class editor stability, states, breakpoints, SEO/404, safe assets | [#1](https://github.com/GetLikha/Likha-Web/issues/1) | ![Complete](https://img.shields.io/badge/status-complete-6a8f76?style=flat-square) |
-| **M2 / M2.5** | Design tokens, component unlink/rename, interactions, CSS plugins, Simple mode, Silex V3 import, guided tour, production refactor | [#2](https://github.com/GetLikha/Likha-Web/issues/2) | ![Complete](https://img.shields.io/badge/status-complete-6a8f76?style=flat-square) |
-| **M3** | Multi-user collaboration — roles, email invites, Durable Object live sync & presence | [#3](https://github.com/GetLikha/Likha-Web/issues/3) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
-| **M4** | Direct publishing to GitHub & Cloudflare Pages (zero manual ZIP uploads) | [#4](https://github.com/GetLikha/Likha-Web/issues/4) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
-| **M5** | Security hardening & Cloudflare free-tier usage guardrails (70 / 75 / 80% ceiling) | [#5](https://github.com/GetLikha/Likha-Web/issues/5) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
-| **M6** | Version 1.0 release gate — cross-browser/device matrix, accessibility, performance & production launch | [#6](https://github.com/GetLikha/Likha-Web/issues/6) | ![Planned](https://img.shields.io/badge/status-planned-566973?style=flat-square) |
+| Phase | Focus | Estimated Duration | Status |
+| :--- | :--- | :---: | :--- |
+| **Phase 0** | Stabilization, audits, documentation reset & planning | 1–2 weeks | In progress |
+| **Phase 1** | Editor fundamentals & platform feature freeze/isolation | 4–8 weeks | Planned |
+| **Phase 2** | Styling, Flexbox/Grid & mobile-first responsive design | 4–8 weeks | Planned |
+| **Phase 3** | Asset management & CSS transitions/animations | 3–6 weeks | Planned |
+| **Phase 4** | Multi-page navigation, reusable components & static CMS | 4–8 weeks | Planned |
+| **Phase 5** | Persistence, project format compatibility & version history | 4–8 weeks | Planned |
+| **Phase 6** | Static website generation & standalone export verification | 3–6 weeks | Planned |
+| **Phase 7** | Core beta, cross-browser/device QA & hardening | 6–10 weeks | Planned |
+| **Phase 8** | Community extension ecosystem | Post-Core Beta | Research only |
+| **Phase 9** | Advanced platform capabilities (cloud, collab, publishing, marketplaces) | Long-term | Frozen |
 
 ---
 
 ## Credits & License
 
-**Likha Web** is built by **[Likha](https://getlikha.com)** (initiated under Asensado) and is based on **[Silex](https://github.com/silexlabs/Silex)** by lexoyo and the Silex Labs foundation, powered by **[GrapesJS](https://grapesjs.com/)**.
+**Likha Web** is developed by **[Likha](https://getlikha.com)** (initiated under Asensado) and is based on **[Silex](https://github.com/silexlabs/Silex)** by Alex Hoyau (lexoyo) and the Silex Labs foundation, powered by **[GrapesJS](https://grapesjs.com/)**.
 
-This project is free software licensed under the **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)** — see [`LICENSE`](LICENSE) and [`THANKS.md`](THANKS.md). Upstream copyright notices, license terms, and commit history are preserved in full.
+Licensed under the **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)** — see [`LICENSE`](LICENSE) and [`THANKS.md`](THANKS.md). Upstream copyright notices, license terms, and provenance are preserved in full.

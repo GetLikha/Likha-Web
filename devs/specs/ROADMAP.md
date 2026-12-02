@@ -1,101 +1,153 @@
-# Development milestones
+# Likha Web Long-Term Roadmap
 
-## Version 1.0 plan (owner contract, 2026-11-30)
+**Philosophy:** Reliability before features. Compatibility before customization. Documentation before assumptions. Testing before releases.  
+**Horizon:** 6 to 12+ months, organized into deliberate phases with strict exit criteria. If a phase needs more time, extend the phase rather than compromising its exit criteria.
 
-On 2026-11-30 the owner set a new requirement: Silex Vibe 1.0 must be a stable, secure, lightweight, responsive website builder with core Webflow-class editing, **multi-user collaboration**, and **direct GitHub and Cloudflare Pages publishing**, while running only on free tiers. Each Cloudflare quota has an operational ceiling of 80 %. Collaboration was "explicitly deferred" before; it is now **required for 1.0**. Live progress is in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+Live verification progress is tracked in [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) and [`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`](../testing/CORE-FUNCTIONALITY-CHECKLIST.md).
 
-Milestones run in order. A milestone counts as complete only when its acceptance criteria are verified: automated checks pass **and** the owner has tested it by hand (AGENTS.md). An interface that exists does not prove the feature works.
+---
 
-| # | Milestone | Maps to earlier plan | State |
-| --- | --- | --- | --- |
-| M1 | Core platform and editor stability | 0.1 + 0.2 | **Complete (Local Edition verified; Cloud Edition code + 24 workerd/D1 tests passing, awaiting operator provisioning)** |
-| M2 | Advanced website-building capabilities | 0.5 + 0.6 + parts of 0.7 | **Complete (tokens, component management/unlink, interactions, custom CSS, CSS plugins, Simple mode, Silex V3 import, safe embeds, guided tour)** |
-| M2.5 | Production-readiness refactor & repo cleanup | Quality & security gate | **Complete (`devs/` reorganization, Worker `vibeCssPlugins` validation, `index.ts` decomposition, strict ESLint/TS, `MAINTENANCE.md` & `AGENT.md`)** |
-| M3 | Multi-user collaboration | 0.8 | Not started. Design proposal in ARCHITECTURE.md |
-| M4 | Publishing and integrations | 0.3 | Not started |
-| M5 | Security and operational hardening | 0.4 | Partial (security controls in the 0.2 code; no usage monitoring yet) |
-| M6 | Production readiness and 1.0 | 0.9 + 1.0 | Not started |
+## Overview
 
-### M1 — Core platform and editor stability
-Scope: stabilise the existing architecture, project management (local + cloud), visual editor, drag-and-drop, hierarchy, styling, undo/redo, autosave, responsive editing, pages, assets.
-Acceptance:
-- Projects can be created, edited, saved, closed and reopened in local mode and, once the owner provisions it, in cloud mode.
-- Common layout and styling tasks work without writing CSS: flex/grid, spacing, typography, colors, borders, shadows, sizing, position. Hover/focus states work too.
-- Clipboard copy/cut/paste and a context menu are available. Undo/redo covers them.
-- Custom breakpoints plus desktop/tablet/mobile previews. No horizontal overflow at 320 px in the editor shell.
-- Assets: upload, replace, alt text, and deletion that warns when the asset is still referenced.
-- No known critical data-loss bug. `typecheck`, `lint`, `test`, `test:platform`, `build`, `build:platform` pass.
+| Phase | Focus | Estimated Duration | Status |
+| :--- | :--- | :---: | :--- |
+| **Phase 0** | Stabilization & Audit | 1–2 weeks | **In progress (audit & docs complete; awaiting review)** |
+| **Phase 1** | Editor Fundamentals | 4–8 weeks | Not started |
+| **Phase 2** | Styling & Responsive Design | 4–8 weeks | Not started |
+| **Phase 3** | Assets & Interactions | 3–6 weeks | Not started |
+| **Phase 4** | Pages & Static CMS | 4–8 weeks | Not started |
+| **Phase 5** | Persistence, Project Compatibility & Version History | 4–8 weeks | Not started |
+| **Phase 6** | Static Website Generation & Export | 3–6 weeks | Not started |
+| **Phase 7** | Core Beta & Hardening | 6–10 weeks | Not started |
+| **Phase 8** | Community Extensibility | Ongoing (post-Core Beta) | Research only ([`EXTENSION-ECOSYSTEM-RESEARCH.md`](../architecture/EXTENSION-ECOSYSTEM-RESEARCH.md)) |
+| **Phase 9** | Advanced Platform Capabilities | Long-term (post-Phase 8) | Frozen / Postponed |
 
-### M2 — Advanced website building
-Scope: reusable components with consistent sync, global style tokens (colors/typography), section templates, page settings (title, description, Open Graph, slug, noindex), custom 404, navigation menu builder, CSS-only interactions (transitions, hover, scroll-reveal through script-free CSS where possible), sandboxed custom CSS, form blocks with validation.
-Acceptance: a non-technical user can build a complete multi-page responsive site with shared header/footer, menu and contact form without hand-written code. Components stay in sync across pages.
+---
 
-### M3 — Multi-user collaboration
-Scope: Google/email accounts (built in 0.2), project membership with owner/admin/editor/viewer roles, email invitations (Brevo, quota-bounded), shared projects in the dashboard, real-time synchronisation, conflict resolution, presence indicators.
-Acceptance: two or more accounts edit the same site at the same time without silently overwriting each other. A revoked or expired member immediately loses HTTP and real-time access. Server-side authorization and tenant-isolation tests cover every route and socket message type. Usage stays inside the free-tier budget.
+## Phase 0: Stabilization and Audit (1–2 weeks)
 
-### M4 — Publishing
-Scope: publish to the user's own GitHub repository and the user's own Cloudflare Pages project, with no manual download. Includes preview, deployment status from the provider, clear errors, safe updates of an existing deployment (no accidental overwrite of an unrelated site), rollback to a previous deployment, and revocable credentials stored encrypted.
-Acceptance: tested end to end against real owner-controlled test accounts; failure and revoked-token cases are reported clearly.
+- [x] Create and push `stabilization/core-reset` branch.
+- [x] Complete repository & architecture audit ([`REPOSITORY-AND-ARCHITECTURE-AUDIT.md`](../audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md)).
+- [x] Complete repository-wide documentation audit ([`DOCUMENTATION-AUDIT.md`](../audits/DOCUMENTATION-AUDIT.md)) and reconcile all docs.
+- [x] Establish comprehensive testing checklist ([`CORE-FUNCTIONALITY-CHECKLIST.md`](../testing/CORE-FUNCTIONALITY-CHECKLIST.md)).
+- [x] Evaluate project format ([`PROJECT-FORMAT-TDR.md`](../architecture/PROJECT-FORMAT-TDR.md)) and extension ecosystem ([`EXTENSION-ECOSYSTEM-RESEARCH.md`](../architecture/EXTENSION-ECOSYSTEM-RESEARCH.md)).
+- [ ] Apply owner-approved temporary access restriction to `web.getlikha.com` ([`OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md)).
+- [ ] Owner review and sign-off on Phase 0 plan.
 
-### M5 — Security and operations
-Scope: independent-style security review of all routes, rate limits, upload validation, usage monitoring against verified Cloudflare free quotas (warn 70 %, critical 75 %, pause nonessential operations before 80 %), backup/restore procedure for D1, dependency audit, error handling, performance.
-Acceptance: no known unresolved critical or high vulnerability; quota controls tested; recovery procedure rehearsed and documented.
+**Exit criteria:** The project has an accurate, evidence-based understanding of its current state, a clean documentation baseline, and an approved stabilization plan.
 
-### M6 — Version 1.0
-Full regression, browser/device matrix (Firefox, Chromium, Safari/WebKit, Android, iOS), accessibility basics (keyboard, screen reader labels, contrast), performance measurements, complete documentation, release procedure. The release gate checklist in the owner contract (§16) must be satisfied and signed off by the owner.
+---
 
-## Earlier release sequence (kept for history)
+## Phase 1: Editor Fundamentals (4–8 weeks)
 
-The fork is established. The first two milestones are tracked on GitHub: [0.1.0 foundation](https://github.com/Asensado/Silex-Vibe/milestone/1) and [0.2.0 secure platform](https://github.com/Asensado/Silex-Vibe/milestone/2). The [designer issue](https://github.com/Asensado/Silex-Vibe/issues/1) is completed. Later milestone definitions below are still local planning records. The complete original long-term scope is in PROJECT-BRIEF.md.
+### Proposed Small Implementation Milestones
+- **1.1 — Freeze & Isolate Platform Features:** Hide/disable `/plugins`, AI assistant, Storefront, Search, Collaboration, Organizations, and Direct Publish behind explicit feature flags while preserving all source code; slim `editor/vibe/index.ts`.
+- **1.2 — Repo & CI Hygiene:** Update `package.json` metadata (`GetLikha/Likha-Web`), fix `.github/workflows/ci.yml` branch triggers, and add a real-browser Playwright smoke harness.
+- **1.3 — GrapesJS Selection, Nesting & Drag-Drop Reliability:** Fix selection outlines, nested element selection, drag-and-drop insertion indicators, reordering, and panel/canvas recentering.
+- **1.4 — Undo/Redo, Clipboard & Context Menus:** Verify and harden Undo/Redo, Copy/Cut/Paste/Duplicate, keyboard shortcuts (inside and outside canvas), and context menus.
+- **1.5 — Core Elements & Tree Integrity:** Verify Sections, Containers, Divs, Headings, Paragraphs, Links, Buttons, Lists, Forms, Inputs, Tables, Navbars, Footers, and resolve inline SVG import policy.
+- **1.6 — Phase 1 Manual & Browser Verification:** Complete `CORE-A*` and `CORE-B*` checklist items and build `PROJ-01` (Personal Portfolio).
 
-| Milestone | State | Acceptance gates |
-| --- | --- | --- |
-| 0.1.0 Foundation | Published alpha; automated and initial browser checks passed, broader acceptance remains | Upstream provenance/license, real canvas, local save/recovery, import/export, responsive shell, automated tests; broader human/device acceptance remains recommended |
-| 0.2.0 Platform/authentication | Implemented in code (local branch `antigravity/platform-foundation`), not deployed, awaiting owner hand test | Workers/D1 adapter; email challenges/Brevo; Google OAuth; server invite enforcement; private My Sites dashboard with template previews; tenant-isolation regression tests; basic admin authorization |
-| 0.3.0 Publishing | Not implemented | Scoped GitHub/Cloudflare connections; encrypted credentials; idempotent deployment jobs; actual provider status; portable output; revoked-token/failure tests |
-| 0.4.0 Operations | Not implemented | Administrator console; conservative quotas; sanitized audit events; source offer; backups/restore; mobile hardening |
-| 0.5.0 Advanced design | Not implemented | Design tokens, component properties/variants, motion/interaction controls under isolated custom-code architecture |
-| 0.6.0 Content | Not implemented | Hosted/advanced CMS and form backend with tenant boundaries and quota-safe generation; basic local collections already implemented |
-| 0.7.0 Professional tools | Not implemented | Accessibility/SEO audits, custom domains and publishing improvements |
-| 0.8.0 Collaboration | Not implemented | Email invitations, sharing roles, live concurrent editing, presence avatars, named cursors/selections, project chat, durable versions and rollback |
-| 0.9.0 Release preparation | Not implemented | Independent security/stability review, actual browser/device/performance measurements |
-| 1.0.0 Stable public release | Not implemented | All core account, editor, publishing and operation gates verified; no known release-blocking data-loss or isolation bugs |
+**Exit criteria:** Users can reliably create, edit, manipulate, save, and reopen basic websites in real browsers without data loss or broken DOM hierarchy.
 
-The homepage, shared site layout, and simple local CMS were pulled forward at the user’s request. A future community-template gallery is listed on the homepage as planned; no fake gallery or template-sharing backend is exposed.
+---
 
-## Initial follow-up issues
+## Phase 2: Styling and Responsive Design (4–8 weeks)
 
-1. **Complete editor browser/device acceptance.** Test mouse drag/nest/reorder, touch insertion and reordering alternatives, resize, CSS, undo/redo, page switching, symbols, image alt text, JSON/ZIP exports, storage failures and offline recovery. iOS/Android/Safari/Firefox/Edge remain explicit requirements.
-2. **Harden imports and isolated rendering.** Extend adversarial browser fixtures, fuzz nested component data and CSS, verify no privileged access, and design a dedicated origin before allowing custom JS. Include CSP/asset/navigation cases.
-3. **Cloud backend and ownership schema.** Implement D1 migrations, sessions, invite redemption and optimistic concurrency; prove all cross-tenant operations reject unauthorized access.
-4. **Email authentication and quotas.** Reserve send budget before delivery; random hashed single-use codes, expiry, attempt limits, resend cooldowns, anti-enumeration and recovery. Verify actual Brevo plan/account quota.
-5. **GitHub CI/source offer.** The fork and initial tracking exist. The foundation and alpha release are published and hosted CI passed. Enable private vulnerability reporting and secret scanning where available. Publish source for any network-accessible modified version.
-6. **Publishing adapters.** Extract reusable upstream production transformers; implement narrowly scoped integrations, encrypted credentials, idempotent jobs and provider-confirmed completion. Fix #1970 before enabling filesystem publishing.
-7. **Benchmark public pages and editing.** Set controlled cold/repeat/mobile Lighthouse runs, memory and interaction traces on stated hardware; establish budgets from evidence. Asset sizes alone are not responsiveness measurements.
-8. **Editor completeness.** Add custom breakpoint creation, searchable hierarchy/settings, context menus, true touch drag behavior, image cropping, navigation-link management, template selection previews and accessibility feedback. Current UI does not imply completion of every requested editor feature.
+### Proposed Small Implementation Milestones
+- **2.1 — Layout & Box Model Controls:** Audit and stabilize width/height/min/max, margins/padding, positioning, z-index, overflow, and visibility.
+- **2.2 — Flexbox & CSS Grid Workbench:** Ensure visual Flex and Grid controls generate clean, predictable CSS without fighting the editor.
+- **2.3 — Typography, Appearance, Tokens & Custom CSS:** Verify fonts, line-height, letter-spacing, borders, shadows, transforms, `:root` tokens, and CSS cascade predictability.
+- **2.4 — Mobile-First Breakpoints & Isolation:** Verify Desktop, Laptop, Tablet, Mobile (`390px`), Reflow (`320px`), and custom breakpoints so edits at one breakpoint never corrupt another.
+- **2.5 — Mobile Editor Usability & Exported CSS Audit:** Test editing on real mobile/tablet viewports and inspect exported CSS independently of the editor.
+- **2.6 — Phase 2 Manual & Browser Verification:** Complete `CORE-C*` and `CORE-D*` checklist items and build `PROJ-04` (Responsive Landing Page).
 
-## Account dashboard — next platform release
+**Exit criteria:** Users can build polished, mobile-first responsive layouts without unexpected styling regressions or horizontal overflow.
 
-GitHub tracking: [account homepage and templates #2](https://github.com/Asensado/Silex-Vibe/issues/2).
+---
 
-Requested by the owner on 2026-11-29. After sign-in, open a real **My Sites** dashboard rather than dropping users directly into the editor. Show their existing sites as preview cards with names and last-edited times, plus search/sort and a clear Create site action. Provide template previews and a blank starter, then create an independent editable project from the chosen template. Users can reopen, rename and duplicate their own sites, and safely confirm deletion. Include an understandable empty state and a way to return to the dashboard from the editor.
+## Phase 3: Assets and Interactions (3–6 weeks)
 
-This belongs to the secure account/platform work: project lists and actions must be scoped to the authenticated owner, and site previews must represent saved project content. The local project chooser and public marketing homepage do not yet implement this account dashboard. A community marketplace for sharing templates remains a separate later feature.
+### Proposed Small Implementation Milestones
+- **3.1 — Local Asset Library Completeness:** Support image/video/supported media management, renaming, replacing, deduplication, alt text, dimensions, and broken-reference detection.
+- **3.2 — Asset Persistence & Export Consistency:** Ensure all supported local media survives save, reopen, import, and static ZIP export cleanly.
+- **3.3 — CSS States & Transitions:** Verify `:hover`, `:focus`, `:active`, `:focus-visible`, transitions, timing, delays, and transforms.
+- **3.4 — Basic Animations & Export Parity:** Verify entrance/hover animations and `prefers-reduced-motion` inside the editor, preview, and independently hosted exported sites.
+- **3.5 — Phase 3 Manual & Browser Verification:** Complete `CORE-E*` and `CORE-F*` checklist items.
 
-## Live collaboration — required for 1.0 (M3)
+**Exit criteria:** Media assets and fundamental CSS states, transitions, and animations survive saving, reopening, and standalone export reliably.
 
-> Owner update 2026-11-30: collaboration is no longer deferred. It is a mandatory 1.0 feature (milestone M3), built after M1/M2 on top of the account and cloud storage foundation. The requirements below still apply.
+---
 
-GitHub tracking: [live collaboration #3](https://github.com/Asensado/Silex-Vibe/issues/3).
+## Phase 4: Pages and Static CMS (4–8 weeks)
 
-Requested by the owner on 2026-11-29, with a Google Docs-style interaction model:
+### Proposed Small Implementation Milestones
+- **4.1 — Multi-Page Management & Ordering:** Stabilize creating, renaming, duplicating, deleting, reordering pages, Home page (`index.html`) selection, and `404.html`.
+- **4.2 — Reusable Components & Shared Layouts:** Stabilize linked symbols, shared headers/footers, rename/unlink flows, and page-level vs. shared CSS scoping.
+- **4.3 — Navigation & SEO Metadata:** Verify internal/external links, per-page titles, descriptions, Open Graph tags, and `noindex`.
+- **4.4 — Basic Static CMS Hardening:** Stabilize collections, field definitions, entry CRUD, drafts, list bindings, and static detail page generation.
+- **4.5 — Phase 4 Manual & Browser Verification:** Complete `CORE-G*` and `CORE-H*` checklist items and build `PROJ-02` (Small Business Site) and `PROJ-03` (Multi-Page Blog with Static CMS).
 
-- Invite collaborators by email to a specific site, with expiring invitations, revocation and clearly enforced owner/editor/viewer roles.
-- Show currently present collaborators as avatars at the top right of the editor, with names and connection state.
-- Display named, colored live cursors/carets and selected elements so collaborators can see where others are working. Presence is temporary and should not pollute saved website content or exports.
-- Support actual concurrent document edits and reconnect recovery, preserving shared layouts, CMS data and version history. Resolve edits without silent last-write-wins data loss.
-- Provide a shared per-site chat with membership checks, bounded message history and clear retention behavior. Chat and presence must never appear in an exported public site.
-- Enforce permissions and project membership on both HTTP operations and real-time connections. Test revoked access, expired sessions, duplicate tabs, simultaneous text/style/CMS changes, disconnect/reconnect and out-of-order events.
+**Exit criteria:** Users can build and export complete multi-page websites with shared components, working navigation, and build-time static CMS content.
 
-This is roadmap work, not part of the alpha. First complete accounts, ownership, cloud storage and recovery; then choose and document the real-time synchronization design. No fake avatars, chat messages or cursors should imply collaboration already exists.
+---
+
+## Phase 5: Persistence, Project Compatibility, and Version History (4–8 weeks)
+
+### Proposed Small Implementation Milestones
+- **5.1 — Round-Trip Test Harness:** Build exhaustive automated round-trip tests covering every checklist item in [`PROJECT-FORMAT-TDR.md`](../architecture/PROJECT-FORMAT-TDR.md) §5.
+- **5.2 — Canonical Format Finalization:** Implement Option 4 (canonical GrapesJS `ProjectData` + minimal versioned `likha` envelope) with lossless v1 `.likha.json`, `.silex.json`, raw GrapesJS JSON, and Silex V3 import support. Fix `silex-connector.ts` key-stripping bug.
+- **5.3 — Autosave, Crash Recovery & Corruption Handling:** Test and harden browser refresh, accidental closure, multi-tab conflicts, interrupted saves, and storage quota exhaustion.
+- **5.4 — Version History & Safe Restore:** Verify snapshot creation, browsing, diff/labeling, and non-destructive restore across large projects.
+- **5.5 — Phase 5 Manual & Browser Verification:** Complete `CORE-I*` and `CORE-J*` checklist items.
+
+**Exit criteria:** Projects remain portable, backward-compatible, crash-recoverable, and free of silent data loss.
+
+---
+
+## Phase 6: Static Website Generation and Export (3–6 weeks)
+
+### Proposed Small Implementation Milestones
+- **6.1 — Clean HTML, CSS & JS Generation:** Audit generated HTML validity, CSS deduplication, optional motion JS footprint, and `_headers` CSP.
+- **6.2 — Standalone Hosting Verification:** Verify exported ZIPs on multiple static hosts (local HTTP server, GitHub Pages, Cloudflare Pages, Netlify) with zero Likha runtime dependencies.
+- **6.3 — Eleventy (11ty) Export Feasibility Prototype (Optional):** Evaluate clean SSG source bundle export for build-time extensibility.
+
+**Exit criteria:** Exported websites function identically and independently of the Likha editor across modern browsers.
+
+---
+
+## Phase 7: Core Beta and Hardening (6–10 weeks)
+
+### Proposed Small Implementation Milestones
+- **7.1 — Complex Project Stress Testing:** Build and verify `PROJ-05` (8+ pages, 500+ nodes, components, assets, animations, CMS).
+- **7.2 — Cross-Browser & Real-Device Matrix:** Full manual verification on Chromium, Firefox, Desktop Safari/WebKit, iOS Safari, and Android Chrome.
+- **7.3 — Security, Accessibility & Performance Audit:** Audit XSS/CSP/sanitization, keyboard navigation, ARIA/contrast, startup latency, and memory usage.
+- **7.4 — Private Beta & Documentation Polish:** Gather feedback from private testers, resolve high-priority bugs, and finalize user/contributor docs.
+
+**Exit criteria:** The core editor is dependable, fast, accessible, and verified enough for a public Core Beta release.
+
+---
+
+## Phase 8: Community Extensibility (Post-Core Beta)
+
+Begin **only after Phase 7 exit criteria are met**. Guided by [`EXTENSION-ECOSYSTEM-RESEARCH.md`](../architecture/EXTENSION-ECOSYSTEM-RESEARCH.md):
+- Sandboxed JS/TS Extension SDK (opaque iframe / Worker JSON-RPC with capability permissions).
+- Documented adapter for compatible GrapesJS plugins and Silex client plugins.
+- Build-time SSG integrations (Eleventy / 11ty) and out-of-browser CLI/service hooks (including JVM/Java pipelines).
+
+---
+
+## Phase 9: Advanced Platform Capabilities (Long-Term)
+
+Resume **only after the core editor and extension architecture are proven**:
+- Cloudflare free-tier usage telemetry and 70/75/80% circuit-breaker guardrails.
+- Cloud workspaces, accounts, and organizations.
+- True conflict-free multi-user collaboration.
+- Direct publishing (GitHub / Cloudflare Pages).
+- Plugin marketplace, template marketplace, storefront, search, booking, and optional AI extensions.
+
+---
+
+## Historical Note (Superseded Rapid Milestones)
+
+Between 2026-11-29 and 2026-12-01, rapid alpha milestones (`0.1.0`, `0.2.0-alpha.1`, `M1`–`M4.4`) were implemented on `antigravity/*` branches. Those branches remain preserved in Git history, and their implementation status is inventoried in [`REPOSITORY-AND-ARCHITECTURE-AUDIT.md`](../audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md). This roadmap supersedes the earlier day-scale milestone schedule.
