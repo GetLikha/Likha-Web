@@ -43,8 +43,9 @@ import { CustomCssManager } from './custom-css'
 import { CssPluginManager, parseCssPluginFile } from './css-plugins'
 import { buildSiteArchive, renderPage } from './site-export'
 import { LocalCms } from './cms'
+import { LocalSearch } from './search'
 import { LocalStore } from './store'
-import { renderStorePanel } from './editor/store-panel'
+import { renderEditorPluginsPanel } from './editor/plugins-panel'
 import type { CmsCollection } from './cms-data'
 import { ensureSharedLayout, selectShared, syncSharedLayout } from './shared-layout'
 import { baseCss, createTemplate, initialProject, isTemplateId, templateCatalog } from './templates'
@@ -76,6 +77,7 @@ const preview = $<HTMLDialogElement>('preview-dialog')
 let store: ProjectRepository
 let editor: Editor
 let cms: LocalCms
+let localSearch: LocalSearch
 let localStore: LocalStore
 let breakpoints: BreakpointManager
 let tokens: DesignTokenManager
@@ -421,7 +423,7 @@ function showTab(tab: string): void {
     components: 'Components',
     assets: 'Assets',
     cms: 'Content collections',
-    store: 'Storefront & Menu',
+    plugins: 'Site plugins',
     site: 'Site settings',
   }
   $('panel-title').textContent = names[tab] || 'Design tools'
@@ -431,7 +433,7 @@ function showTab(tab: string): void {
   if (tab === 'components') panels.renderComponents()
   if (tab === 'assets') panels.renderAssets()
   if (tab === 'cms') panels.renderCms()
-  if (tab === 'store') renderStorePanel({ ui, getStore: () => localStore, insert, changed })
+  if (tab === 'plugins') renderEditorPluginsPanel({ ui, getStore: () => localStore, getSearch: () => localSearch, insert, changed })
   if (tab === 'site') {
     panels.renderTokens()
     panels.renderCssPlugins()
@@ -956,6 +958,7 @@ async function start(): Promise<void> {
   editor.on('destroy', () => clearTimeout(layerRefresh))
 
   cms = new LocalCms(editor)
+  localSearch = new LocalSearch(editor)
   localStore = new LocalStore(editor)
   const syncSearchAttr = (attr: string, val: string) => {
     const sel = editor.getSelected()

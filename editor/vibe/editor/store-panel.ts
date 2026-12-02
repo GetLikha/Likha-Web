@@ -26,15 +26,16 @@ export interface StorePanelContext {
   getStore: () => LocalStore | undefined
   insert: (content: string) => void
   changed: () => void
+  container?: HTMLElement
 }
 
 function slugify(raw: string): string {
   return raw.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 44) || 'product'
 }
 
-/** Renders the interactive Store / Products panel inside `#store-panel`. */
+/** Renders the interactive Store / Products panel inside the provided container (or `#store-panel`). */
 export function renderStorePanel(ctx: StorePanelContext): void {
-  const host = document.getElementById('store-panel')
+  const host = ctx.container ?? document.getElementById('store-panel')
   const store = ctx.getStore()
   if (!host || !store) return
 

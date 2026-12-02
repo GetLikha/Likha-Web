@@ -118,3 +118,53 @@ body.left-closed .workspace { grid-template-columns:0 0 minmax(0,1fr) 4px var(--
   font-size: 12px;
   margin: 4px 0;
 }
+
+/* Unified Editor Plugins Sidebar Panel */
+.editor-plugin-accordion {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 12px;
+  overflow: hidden;
+
+  > summary {
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--raised);
+  }
+}
+
+.editor-plugin-body {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.editor-plugins-empty {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: var(--raised);
+  font-size: 12.5px;
+  color: var(--muted);
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  a {
+    display: inline-flex;
+    justify-content: center;
+    padding: 8px 12px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 600;
+    background: var(--accent);
+    color: var(--accent-ink, #fff);
+  }
+}
