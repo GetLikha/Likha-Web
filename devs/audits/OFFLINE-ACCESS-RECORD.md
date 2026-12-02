@@ -1,69 +1,98 @@
 # Public Application Temporary Access Restriction Record
 
 **Date:** 2026-12-02  
-**Status:** **PENDING OWNER APPROVAL** (production Cloudflare resources were **not** modified without explicit authorization, per `AGENTS.md` and development rule #11).
+**Tracking Issue:** `#33`  
+**Status:** **BLOCKED — MANUAL CLOUDFLARE ZERO TRUST DASHBOARD ACTION REQUIRED**
 
 ---
 
-## 1. Deployment Identification
-
-Read-only inspection of `wrangler.platform.jsonc` and `wrangler deployments list --config wrangler.platform.jsonc --env production` identified the exact live deployment:
+## 1. Deployment Identification & Live Probe (2026-12-02)
 
 | Property | Value |
 | :--- | :--- |
-| **Application Domain** | `https://web.getlikha.com` (Cloudflare Custom Domain route) |
-| **Cloudflare Worker Name** | `likha-web` (`env.production` in `wrangler.platform.jsonc`) |
+| **Application Hostname** | `https://web.getlikha.com` (Cloudflare Custom Domain route) |
+| **Cloudflare Worker** | `likha-web` (`env.production` in `wrangler.platform.jsonc`) — **preserve untouched** |
 | **Cloudflare Account** | `Gab.a.buena@gmail.com's Account` (`7b9cd1ca217c6f0978828ffd02dfa5af`) |
 | **Production D1 Database** | `likha-web-prod` (`f3d1c3da-4947-4493-8a35-e03a672dae2f`) — **preserve untouched** |
 | **Durable Object Binding** | `COLLAB_ROOM` (`CollabRoom`) — **preserve untouched** |
 | **Latest Live Deployment** | `d148b0a2-354b-41cb-8ace-5b75a71d2521` (2026-12-02T05:10:43.773Z) |
-| **Separate Marketing Website** | `https://getlikha.com` — **separate service, NOT managed by this Worker; must NOT be touched** |
+| **Separate Marketing Website** | `https://getlikha.com` — **separate service; must remain publicly accessible** |
 
-### Important Scope Note
-
-`web.getlikha.com` serves both the Likha Web product landing page (`/`, `/privacy`, `/terms`, `/security`) and the interactive application (`/editor`, `/dashboard`, `/signin`, `/plugins`, `/asensado/admin`, `/api/*`) from the single `likha-web` Worker. Taking `web.getlikha.com` offline does **not** affect `getlikha.com` or any other Likha Studios domain.
-
----
-
-## 2. Why Execution Paused for Approval
-
-Although local `wrangler` authentication is active for `gabriel.buena@getlikha.com`, modifying a live Cloudflare Worker or adding a production access gate changes live production infrastructure. Per project rules ("Do not deploy to production without my explicit approval" and "stop and request approval before changing production Cloudflare infrastructure"), no production mutation was executed during the audit phase.
+### Verified Public Reachability Before Access Gate (2026-12-02T06:34Z)
+- `HEAD https://getlikha.com` → `HTTP/2 200` (public marketing site — healthy).
+- `HEAD https://web.getlikha.com` → `HTTP/2 200` (**publicly accessible — NOT yet restricted**).
+- `HEAD https://web.getlikha.com/api/config` → `HTTP/2 405` JSON from Worker (**API routes publicly reachable — NOT yet restricted**).
 
 ---
 
-## 3. Recommended Reversible Offline Options
+## 2. Why This Step Could Not Be Automated From CLI
 
-### Option A — Cloudflare Zero Trust Access Gate (Recommended, Zero Code Deploy)
+`wrangler whoami` confirms the local OAuth token (`gabriel.buena@getlikha.com`) only holds Workers/D1/Pages/Zone-read scopes and **does not include Cloudflare Zero Trust Access (`access:write`) permissions**, and no Cloudflare Zero Trust API token is configured in the environment.
 
-Restricts `web.getlikha.com` at the Cloudflare edge so only approved owner/tester emails can reach the application, while leaving the Worker, D1 database, DNS records, and `getlikha.com` 100% untouched.
-
-- **Where:** Cloudflare Dashboard → **Zero Trust** → **Access** → **Applications** → **Add an application** → **Self-hosted**.
-- **Target:** Subdomain `web`, Domain `getlikha.com` (`web.getlikha.com/*`).
-- **Policy:** Allow only owner email(s) (e.g., `gabriel.buena@getlikha.com`) via One-Time PIN.
-- **How to restore:** Disable or delete the Access Application in Cloudflare Zero Trust; public access resumes immediately.
-- **Data impact:** Zero. All D1 tables, Durable Objects, DNS records, and Worker secrets remain intact.
-
-### Option B — Reversible Worker Maintenance Mode (HTTP 503 Maintenance Page)
-
-If you prefer a public-facing **"Temporarily Offline for Core Stabilization"** maintenance page on `web.getlikha.com` (returning HTTP `503 Service Unavailable` with `Retry-After` and zero API/editor access, while preserving D1 and DNS):
-
-1. Add a minimal `MAINTENANCE_MODE` check at the top of `server/vibe/index.ts` (before `env.ASSETS` and `/api/*` dispatch) that returns a static HTML 503 maintenance page (or JSON 503 for `/api/*`) whenever `env.MAINTENANCE_MODE === 'true'`.
-2. Deploy **only** that maintenance gate (not experimental code) to `likha-web` (`--env production`) with `MAINTENANCE_MODE = "true"`, and optionally set `SIGNIN_DISABLED = "true"` as defense-in-depth.
-3. **How to restore:** Roll back to deployment `d148b0a2-354b-41cb-8ace-5b75a71d2521` via:
-   ```sh
-   npx wrangler rollback d148b0a2-354b-41cb-8ace-5b75a71d2521 --config wrangler.platform.jsonc --env production
-   ```
-   or set `MAINTENANCE_MODE = "false"` and deploy the verified stabilization release.
-
-### Option C — Partial Restriction (Keep `/` Landing Page Live, Gate `/editor`, `/dashboard`, `/signin`, `/plugins`, `/api/*`)
-
-Same as Option B, except `/`, `/privacy`, `/terms`, and `/security` remain accessible with a banner noting that the web app is temporarily offline for core stabilization, while all app routes and `/api/*` return HTTP 503.
+Per project policy:
+- No maintenance Worker was deployed as a workaround.
+- No DNS records, Worker deployments, or D1 tables were altered.
 
 ---
 
-## 4. Approval Requested
+## 3. Exact Manual Configuration Instructions (Cloudflare Zero Trust Access)
 
-Please confirm which option (**A**, **B**, or **C**) you want executed:
+Perform these steps in the Cloudflare Dashboard for account `Gab.a.buena@gmail.com's Account` (`7b9cd1ca217c6f0978828ffd02dfa5af`):
 
-- If **Option A**, you can apply it directly in the Cloudflare Zero Trust dashboard (recommended, zero production deploy).
-- If **Option B** or **Option C**, reply with explicit approval to deploy the minimal maintenance gate to `likha-web` (`web.getlikha.com`).
+1. Open **Cloudflare Dashboard → Zero Trust → Access → Applications**.
+2. Check whether any existing Access application targets `web.getlikha.com` or `*.getlikha.com` (ensure no conflicting Bypass policy exists).
+3. Click **Add an application → Self-hosted**.
+4. Configure **Application**:
+   - **Application name:** `Likha Web (Core Stabilization Gate)`
+   - **Session Duration:** `24 hours` (or shorter)
+   - **Application domain:**
+     - Subdomain: `web`
+     - Domain: `getlikha.com`
+     - **Path:** leave **blank** (this protects `web.getlikha.com` AND all subpaths: `/`, `/editor`, `/dashboard`, `/signin`, `/plugins`, `/asensado/admin`, `/api/*`, and all static assets under `/*`).
+   - Do **not** add `getlikha.com` or `www.getlikha.com` to this application.
+5. Configure **Policy**:
+   - **Policy name:** `Authorized Likha Maintainers Only`
+   - **Action:** `Allow`
+   - **Include rule:** `Emails` → add **only** authorized owner/tester email(s) (e.g., `gabriel.buena@getlikha.com`).
+   - Ensure there is **no** `Bypass` or `Everyone` rule.
+6. Ensure **One-Time PIN** (or your configured IdP) is enabled under **Zero Trust → Settings → Authentication → Login methods**.
+7. Save the application.
+
+---
+
+## 4. Required Unauthenticated Verification Checklist
+
+After saving the Access application, run the following checks from an **unauthenticated terminal / incognito browser** and record results here before marking `#33` complete:
+
+```sh
+# 1. All web.getlikha.com routes MUST redirect (302) to *.cloudflareaccess.com
+for path in "/" "/editor" "/dashboard" "/signin" "/plugins" "/asensado/admin" "/api/config" "/api/projects" "/js/editor.js"; do
+  echo "=== $path ==="
+  curl -sI -m 8 "https://web.getlikha.com${path}" | grep -iE '^(HTTP/|location:)'
+done
+
+# 2. Marketing site MUST remain publicly accessible (HTTP 200)
+curl -sI -m 8 "https://getlikha.com" | head -n 5
+```
+
+| Verification Target | Expected Result | Observed Result | Verified? |
+| :--- | :--- | :--- | :---: |
+| `https://web.getlikha.com/` | `302` → Cloudflare Access login | Pending owner dashboard setup | No |
+| `https://web.getlikha.com/editor` | `302` → Cloudflare Access login | Pending owner dashboard setup | No |
+| `https://web.getlikha.com/dashboard` | `302` → Cloudflare Access login | Pending owner dashboard setup | No |
+| `https://web.getlikha.com/signin` | `302` → Cloudflare Access login | Pending owner dashboard setup | No |
+| `https://web.getlikha.com/plugins` | `302` → Cloudflare Access login | Pending owner dashboard setup | No |
+| `https://web.getlikha.com/api/config` | `302` → Cloudflare Access login | Pending owner dashboard setup | No |
+| `https://web.getlikha.com/api/projects` | `302` → Cloudflare Access login | Pending owner dashboard setup | No |
+| `https://getlikha.com/` | `200 OK` (publicly accessible) | `200 OK` (2026-12-02T06:34Z) | Pre-check only |
+| Worker `likha-web` & D1 `likha-web-prod` | Intact, unmodified | Intact (`d148b0a2-354b-41cb-8ace-5b75a71d2521`) | Yes |
+
+---
+
+## 5. Restoration Instructions
+
+When Phase 7 Core Beta is ready to reopen `https://web.getlikha.com`:
+1. Open **Cloudflare Dashboard → Zero Trust → Access → Applications**.
+2. Locate `Likha Web (Core Stabilization Gate)` (`web.getlikha.com`).
+3. Remove or disable the Access application.
+4. Verify `https://web.getlikha.com/` returns `HTTP 200` and `/api/config` returns the expected JSON payload.
