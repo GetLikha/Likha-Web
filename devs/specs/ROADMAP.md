@@ -11,8 +11,8 @@ Live verification progress is tracked in [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_S
 
 | Phase | Focus | Estimated Duration | Status |
 | :--- | :--- | :---: | :--- |
-| **Phase 0** | Stabilization & Audit | 1–2 weeks | **In progress (audit & docs complete; awaiting review)** |
-| **Phase 1** | Editor Fundamentals | 4–8 weeks | Not started |
+| **Phase 0** | Stabilization & Audit | 1–2 weeks | **Complete** |
+| **Phase 1** | Editor Fundamentals | 4–8 weeks | **In progress (1.1–1.2 complete; `#33` Access gate pending owner dashboard action)** |
 | **Phase 2** | Styling & Responsive Design | 4–8 weeks | Not started |
 | **Phase 3** | Assets & Interactions | 3–6 weeks | Not started |
 | **Phase 4** | Pages & Static CMS | 4–8 weeks | Not started |

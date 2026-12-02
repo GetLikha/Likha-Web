@@ -42,7 +42,7 @@ While automated checks are green at the baseline commit:
 
 | File | Lines | Concern / Risk |
 | :--- | ---: | :--- |
-| `editor/vibe/index.ts` | 1,140 | Regrew past 1,100 lines after M2.5 decomposition (~540 lines → 1,140 lines) due to collab, publishing, store, search, AI, and plugin wiring. |
+| `editor/vibe/index.ts` | 917 (was 1,140) | Reduced by extracting `frozen-integrations.ts`, `preview-controller.ts`, and `project-dialogs.ts` in Phase 1 (`#37`, `#38`). |
 | `editor/vibe/ui/simple-mode.ts` | 584 | Large UI controller tightly coupled to GrapesJS selection events. |
 | `editor/vibe/plugins.ts` | 531 | `/plugins` marketplace UI + live GitHub API fetching. |
 | `editor/vibe/editor/dialogs.ts` | 496 | Multi-purpose dialog hub; mixes core dialogs with CSS plugin dialogs. |

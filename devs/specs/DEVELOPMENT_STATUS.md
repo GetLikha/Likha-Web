@@ -3,9 +3,9 @@
 > **Single source of truth** for Likha Web's current engineering state, verification evidence, and active phase. Read together with [`AGENTS.md`](../../AGENTS.md), [`devs/AGENT.md`](../AGENT.md), and [`ROADMAP.md`](ROADMAP.md).
 
 **Last updated:** 2026-12-02  
-**Active phase:** **Phase 0 — Stabilization and Audit** (Initial audit, documentation reset, and long-term planning complete; awaiting owner review before Phase 1 code isolation begins)  
-**Active branch:** `stabilization/core-reset` (based on `antigravity/m4-4-search-and-store` @ `01f3837c5`)  
-**Production deployment (`web.getlikha.com`):** Live Cloudflare Worker `likha-web` (`d148b0a2-354b-41cb-8ace-5b75a71d2521`); temporary public access restriction **pending owner approval** (see [`devs/audits/OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md)).
+**Active phase:** **Phase 1 — Core Stabilization & Browser Verification** (Milestones 1.1–1.2 complete: CI fixed, Playwright Chromium harness + 7 smoke tests passing, centralized feature-flag freeze implemented, `index.ts` refactored to 917 lines; Cloudflare Zero Trust Access `#33` blocked awaiting owner dashboard setup)  
+**Active branch:** `stabilization/core-reset`  
+**Production deployment (`web.getlikha.com`):** Live Cloudflare Worker `likha-web` (`d148b0a2-354b-41cb-8ace-5b75a71d2521`); Cloudflare Zero Trust Access restriction **blocked awaiting owner Cloudflare Dashboard setup** (see [`devs/audits/OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md), Issue `#33`).
 
 ---
 
@@ -28,8 +28,10 @@ Every capability below is classified strictly by its **highest evidenced tier**:
 | `node scripts/check-secrets.mjs` | **Pass** | 0 secret signatures |
 | `tsc --noEmit -p tsconfig.vibe.json && tsc --noEmit -p tsconfig.platform.json` | **Pass** | 0 TypeScript errors |
 | `extract-i18n.mjs --check` + `eslint "{editor,server,common}/**/*.ts"` | **Pass** | 0 errors, 0 warnings |
-| Jest (`--runInBand`, `jsdom` + node) | **Pass** | **63 suites / 290 tests** (1 upstream test `liquid.test.ts` is disabled upstream) |
-| `node scripts/test-platform.mjs` (`workerd` + D1 + `CollabRoom`) | **Pass** | **28 / 28 tests** (mocked external HTTP) |
+| Jest (`--runInBand`, `jsdom` + node) | **Pass** | **64 suites / 293 tests** (+1 suite / +3 tests in `feature-flags.test.ts`; 1 upstream test `liquid.test.ts` remains disabled upstream) |
+| `node scripts/test-platform.mjs` (`workerd` + D1 + `CollabRoom`) | **Pass** | **29 / 29 tests** (includes default-disabled 403 route guard verification) |
+| `node scripts/measure-bundles.mjs` | **Pass** | `index.html`: 16,275 B; `dashboard.html`: 55,378 B (down from 139,209 B); `editor.html`: 1,481,725 B |
+| Playwright Chromium (`npm run test:e2e`) | **Pass** | **7 / 7 tests** (startup, project creation, edit/undo, save/reload, responsive/390px overflow, static ZIP export, feature-freeze isolation) |
 | Manual / Cross-Browser / Real-Device QA | **Not completed** | Tracked in [`CORE-FUNCTIONALITY-CHECKLIST.md`](../testing/CORE-FUNCTIONALITY-CHECKLIST.md) |
 
 ---
@@ -68,21 +70,15 @@ These systems exist in source and pass automated unit/Miniflare tests, but are *
 
 ---
 
-## 5. Completed in Phase 0 (2026-12-02)
+## 5. Completed in Phase 1 So Far (2026-12-02)
 
-- Created and pushed dedicated stabilization branch `stabilization/core-reset`.
-- Completed repository & architecture audit ([`devs/audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md`](../audits/REPOSITORY-AND-ARCHITECTURE-AUDIT.md)).
-- Completed repository-wide audit of all 46 documentation files ([`devs/audits/DOCUMENTATION-AUDIT.md`](../audits/DOCUMENTATION-AUDIT.md)) and corrected conflicting/outdated docs.
-- Created comprehensive testing matrix and 5 realistic test projects ([`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`](../testing/CORE-FUNCTIONALITY-CHECKLIST.md)).
-- Authored Project Format TDR ([`devs/architecture/PROJECT-FORMAT-TDR.md`](../architecture/PROJECT-FORMAT-TDR.md)).
-- Authored Community Extension Ecosystem Research ([`devs/architecture/EXTENSION-ECOSYSTEM-RESEARCH.md`](../architecture/EXTENSION-ECOSYSTEM-RESEARCH.md)).
-- Identified production Worker deployment (`likha-web` at `web.getlikha.com`) and prepared reversible offline access options ([`devs/audits/OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md)).
-- Rewrote `AGENTS.md`, `devs/AGENT.md`, `README.md`, and `devs/specs/ROADMAP.md` to align with the 6–12+ month core stabilization plan.
+- **CI Fixed (`#34`):** Updated `.github/workflows/ci.yml` to trigger on `stabilization/**` pushes & PRs and execute Playwright Chromium E2E tests.
+- **Playwright Real-Browser Harness & Smoke Suite (`#35`, `#36`):** Configured `@playwright/test` (`playwright.config.ts`, `devs/testing/PLAYWRIGHT.md`) and verified 7/7 Chromium smoke tests (`e2e/core-editor.spec.ts`).
+- **Two Real Bugs Caught & Fixed (`#40`, `#41`):** Fixed `scripts/serve-vibe.mjs` crash on Cloudflare `! Content-Security-Policy` detach directives in `public/vibe-headers`, and fixed `?notour=1` being stripped by `history.replaceState()` before the onboarding tour check in `editor/vibe/index.ts`.
+- **Centralized Feature-Flag Freeze (`#37`):** Added DOM-free `editor/vibe/shared/feature-flags.ts` (all 8 frozen platform flags default to `false`), isolated client UI/init via lazy-loaded `editor/vibe/editor/frozen-integrations.ts`, enforced HTTP 403 server-side guards in `server/vibe/index.ts`, and brought both `dashboard.html` (55 KiB) and `editor.html` (1,481 KiB) back under CI bundle budgets.
+- **Incremental `editor/vibe/index.ts` Refactor (`#38`):** Reduced `index.ts` from 1,140 → 917 lines by extracting `frozen-integrations.ts`, `preview-controller.ts`, and `project-dialogs.ts`.
 
----
+## 6. Next Recommended Actions
 
-## 6. Next Recommended Actions (Awaiting Owner Review)
-
-1. **Owner decision on production offline access:** Choose Option A (Cloudflare Zero Trust Access), Option B (full 503 maintenance page), or Option C (app-only 503 gate) in [`OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md).
-2. **Owner review of Phase 0 deliverables & Project Format TDR:** Confirm Option 4 (canonical GrapesJS `ProjectData` + minimal versioned envelope in Phase 5).
-3. **Begin Phase 1, Milestone 1.1:** Isolate/disable frozen platform features behind clean feature flags and slim `editor/vibe/index.ts` without breaking any core tests.
+1. **Owner action (`#33`):** Configure Cloudflare Zero Trust Access for `web.getlikha.com` in the Cloudflare Dashboard per [`OFFLINE-ACCESS-RECORD.md`](../audits/OFFLINE-ACCESS-RECORD.md), then run the unauthenticated verification loop.
+2. **Phase 1, Milestone 1.3:** Expand Playwright + manual browser verification to GrapesJS drag-and-drop nesting, selection outlines, keyboard shortcuts, copy/cut/paste, and `CORE-A*` / `CORE-B*` checklist items.

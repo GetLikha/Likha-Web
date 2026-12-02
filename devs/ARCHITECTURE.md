@@ -19,6 +19,8 @@ flowchart TD
   A --> D["editor/vibe/editor/dialogs.ts\n(Custom CSS · Embeds · HTML · Breakpoints · Tokens · CMS)"]
   A --> E["editor/vibe/editor/palette-commands.ts\n(Ctrl/Cmd+K Command Palette)"]
   A --> F["editor/vibe/ui/simple-mode.ts\n(Simple-Mode Toolbar Sync)"]
+  A --> P["editor/vibe/editor/preview-controller.ts\n& project-dialogs.ts"]
+  A -.->|"Gated by shared/feature-flags.ts (default: false)"| FRZ["editor/vibe/editor/frozen-integrations.ts\n(Lazy-loaded Collab · Publish · AI · Search · Store · Plugins)"]
 
   B --> G["GrapesJS ProjectData"]
   G --> H["editor/vibe/project-format.ts\n+ editor/vibe/shared/security.ts"]

@@ -71,8 +71,11 @@ Never promote a feature to a higher tier without recorded evidence in [`devs/tes
    - `npm test -- --runInBand`
    - `npm run test:platform`
    - `npm run build`
-6. **Document architectural decisions:** If a change has significant long-term consequences (e.g., project format, storage schema, extension boundaries), write a Technical Decision Record in `devs/architecture/` before implementing.
-7. **Stop and ask when uncertain:** If requirements are unclear or an action could be destructive, stop and ask the owner.
+   - `npm run benchmark:bundles`
+   - `npm run test:e2e` (Playwright real-browser suite)
+6. **One GitHub Issue per step (Mandatory):** Create a dedicated GitHub Issue for every distinct step, bug fix, refactor, or documentation update (not just big milestones), and append step-by-step progress comments to that issue as work proceeds so human contributors have a complete engineering trail.
+7. **Document architectural decisions:** If a change has significant long-term consequences (e.g., project format, storage schema, extension boundaries), write a Technical Decision Record in `devs/architecture/` before implementing.
+8. **Stop and ask when uncertain:** If requirements are unclear or an action could be destructive, stop and ask the owner.
 
 ---
 

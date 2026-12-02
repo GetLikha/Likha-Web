@@ -13,8 +13,11 @@
 
 ## Test Execution Types
 
-- **Auto:** Covered by Jest / Playwright / automated verification.
-- **Manual:** Requires real human interaction in desktop and/or mobile browsers (Chromium, Firefox, Safari/WebKit).
+- **Auto (Unit/DOM):** Covered by Jest (`jsdom`) / Miniflare.
+- **Auto (Playwright):** Covered by real-browser Chromium Playwright tests (`e2e/core-editor.spec.ts`; see [`PLAYWRIGHT.md`](PLAYWRIGHT.md)).
+- **Manual:** Requires real human interaction across desktop and mobile browsers (Chromium, Firefox, Safari/WebKit, iOS/Android).
+
+> **Note on Playwright vs. Manual status:** Tests passing in Playwright Chromium are recorded with `Passed` + explicit note `Browser verified (Playwright Chromium); manual cross-browser QA still pending` so automated Chromium coverage is never confused with full manual multi-browser/device sign-off.
 
 ---
 
@@ -22,18 +25,18 @@
 
 | Test ID | Feature | Type | Preconditions | Steps to reproduce | Expected result | Actual result | Test status | Notes | Related issue |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `CORE-A01` | Create new blank project | Auto + Manual | App running at `/dashboard` | Click **New site**, pick Blank starter, enter name, confirm | New project opens in `/editor` with empty canvas and saved entry in dashboard | — | Not tested | — | — |
+| `CORE-A01` | Create new blank project | Auto + Manual | App running at `/dashboard` | Click **New site**, pick Blank starter, enter name, confirm | New project opens in `/editor` with empty canvas and saved entry in dashboard | Created blank project from `/dashboard`, navigated to `/editor?project=...` with default page | Passed | Browser verified (Playwright Chromium, `e2e/core-editor.spec.ts` Test B); manual multi-browser QA pending | `#36` |
 | `CORE-A02` | Open existing project | Auto + Manual | Saved project in IndexedDB | Click project card in `/dashboard` | Editor loads exact pages, styles, assets, and settings of that project | — | Not tested | — | — |
 | `CORE-A03` | Rename project | Auto + Manual | Saved project in dashboard | Rename project via dashboard action and reload page | New name persists across reload and in exported filename | — | Not tested | — | — |
-| `CORE-A04` | Manual save & reopen | Auto + Manual | Open project with edits | Edit text/style, click **Save**, close tab, reopen project | All edits persist identically; save indicator reflects saved state | — | Not tested | — | — |
+| `CORE-A04` | Manual save & reopen | Auto + Manual | Open project with edits | Edit text/style, click **Save**, close tab, reopen project | All edits persist identically; save indicator reflects saved state | Inserted Hero block, saved, hard-reloaded browser; elements persisted identically | Passed | Browser verified (Playwright Chromium, `e2e/core-editor.spec.ts` Test D); manual multi-browser QA pending | `#36` |
 | `CORE-A05` | Handle invalid/corrupted project data | Auto + Manual | Malformed JSON / wrong schema version | Attempt to import corrupted JSON, oversized file (>8 MiB), or unknown version | Clear error message shown; currently open project is NOT overwritten or corrupted | — | Not tested | Automated unit checks exist in `project-format.test.ts`; manual browser UX untested | — |
-| `CORE-A06` | Undo & Redo | Auto + Manual | Open project | Insert element, edit text, change style, delete element; press `Ctrl/Cmd+Z` 4x then `Ctrl/Cmd+Shift+Z` 4x | Each operation reverses and reapplies cleanly without orphan styles or broken tree | — | Not tested | — | — |
-| `CORE-A07` | Copy, Cut, Paste, Duplicate | Auto + Manual | Selected element on canvas | Run Copy, Paste, Cut, Paste, and Duplicate via keyboard and context menu | Cloned/moved element retains content, classes, and styles with valid unique IDs | — | Not tested | — | — |
+| `CORE-A06` | Undo & Redo | Auto + Manual | Open project | Insert element, edit text, change style, delete element; press `Ctrl/Cmd+Z` 4x then `Ctrl/Cmd+Shift+Z` 4x | Each operation reverses and reapplies cleanly without orphan styles or broken tree | Undo after delete restored deleted heading in Chromium (`Test C`); multi-step redo still needs manual QA | Passed | Browser verified partial (Playwright Chromium, `e2e/core-editor.spec.ts` Test C); full manual undo/redo QA pending | `#36` |
+| `CORE-A07` | Copy, Cut, Paste, Duplicate | Auto + Manual | Selected element on canvas | Run Copy, Paste, Cut, Paste, and Duplicate via keyboard and context menu | Cloned/moved element retains content, classes, and styles with valid unique IDs | Duplicate & Delete verified in Chromium (`Test C`); Copy/Cut/Paste still need manual QA | Needs investigation | Duplicate verified in Playwright Chromium; Copy/Cut/Paste not yet tested in real browser | `#36` |
 | `CORE-A08` | Select & edit nested elements | Manual | Section → Container → Heading | Click deeply nested element on canvas and via Navigator; double-click to edit text | Selection outline snaps accurately; text edits save without breaking parent layout | — | Not tested | — | — |
 | `CORE-A09` | Drag-and-drop & reordering | Manual | Multiple sections and blocks | Drag new block from panel into nested container; reorder existing siblings via canvas & Navigator | Insertion indicator is accurate; element lands in target parent without jumping | — | Not tested | — | — |
 | `CORE-A10` | Keyboard shortcuts & Command Palette | Auto + Manual | Focus inside canvas iframe AND outside | Press `Ctrl/Cmd+K`, `Esc` (select parent), `Delete`/`Backspace`, `Ctrl/Cmd+S` | All shortcuts work consistently whether focus is in shell or inside canvas iframe | — | Not tested | — | — |
 | `CORE-A11` | Context menus | Manual | Element selected on canvas | Right-click element; test Duplicate, Wrap in container, Move up/down, Delete | Context menu stays inside viewport; every action works and is undoable | — | Not tested | — | — |
-| `CORE-A12` | Editor panels, toolbars & selection handles | Manual | Desktop & tablet viewports | Toggle left/right panels, resize/collapse, inspect selection outlines and handles | Canvas recenters cleanly without clipping or misaligned selection boxes | — | Not tested | — | — |
+| `CORE-A12` | Editor panels, toolbars & selection handles | Manual | Desktop & tablet viewports | Toggle left/right panels, resize/collapse, inspect selection outlines and handles | Canvas recenters cleanly without clipping or misaligned selection boxes | Startup & all core sidebar tabs (`layers`, `pages`, `components`, `assets`, `cms`, `site`) + `sandbox="allow-same-origin"` verified in Chromium (`Test A`) | Passed | Browser verified (Playwright Chromium, `Test A`); manual resize/tablet QA pending | `#36` |
 | `CORE-A13` | Large project stability | Manual | Project with 10+ pages & 500+ nodes | Switch pages, scroll Navigator, edit styles, save, reload | Editor remains responsive; no frozen UI, lost edits, or memory leaks | — | Not tested | — | — |
 
 ---
@@ -74,11 +77,11 @@
 
 | Test ID | Feature | Type | Preconditions | Steps to reproduce | Expected result | Actual result | Test status | Notes | Related issue |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `CORE-D01` | Built-in & custom viewports | Manual | Open project | Switch Desktop (`1280px`), Laptop/custom, Tablet (`768px`), Mobile (`390px`), Reflow (`320px`) | Viewport resizes accurately; styles apply to active media query only | — | Not tested | — | — |
+| `CORE-D01` | Built-in & custom viewports | Manual | Open project | Switch Desktop (`1280px`), Laptop/custom, Tablet (`768px`), Mobile (`390px`), Reflow (`320px`) | Viewport resizes accurately; styles apply to active media query only | Built-in Desktop/Tablet/Mobile switching verified in Chromium (`Test E`); custom breakpoints not yet tested | Passed | Browser verified partial (Playwright Chromium, `Test E`); custom breakpoints + manual QA pending | `#36` |
 | `CORE-D02` | Breakpoint isolation | Auto + Manual | Styled card on Desktop | Override width/font-size/flex-direction on Mobile; switch back to Desktop | Desktop styles remain intact; Mobile override only triggers below breakpoint | — | Not tested | — | — |
 | `CORE-D03` | Responsive visibility & navigation | Manual | Multi-page site with navbar | Hide/show elements per breakpoint; test mobile navbar collapse/wrap | No horizontal overflow at `320px` or `390px` | — | Not tested | — | — |
 | `CORE-D04` | Image scaling & text wrapping | Manual | Page with large images & long headings | Inspect at `1280px`, `768px`, `390px`, `320px` | Images scale cleanly (`max-width: 100%`); text wraps without clipping | — | Not tested | — | — |
-| `CORE-D05` | Mobile editor usability | Manual | Real phone or mobile emulation (`390x844` & `320px`) | Open panels, insert element, edit text, adjust style, save, reopen | Zero horizontal overflow in editor shell; touch targets accessible | — | Not tested | — | — |
+| `CORE-D05` | Mobile editor usability | Manual | Real phone or mobile emulation (`390x844` & `320px`) | Open panels, insert element, edit text, adjust style, save, reopen | Zero horizontal overflow in editor shell; touch targets accessible | `390x844` Chromium viewport verified zero horizontal overflow (`scrollWidth <= clientWidth`) in `Test E`; real touch device QA pending | Passed | Browser verified (Playwright Chromium 390x844); real iOS/Android touch QA pending | `#36` |
 | `CORE-D06` | Independent exported site responsiveness | Manual | Exported ZIP opened directly in browser | Open exported `index.html` outside Likha and resize across all widths | Layout matches editor previews identically | — | Not tested | — | — |
 
 ---
@@ -146,8 +149,8 @@
 | Test ID | Feature | Type | Preconditions | Steps to reproduce | Expected result | Actual result | Test status | Notes | Related issue |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `CORE-J01` | Editable project round-trip | Auto + Manual | Multi-page project with CMS, assets, tokens, animations | Export editable project JSON → delete local copy → import JSON → reopen | Zero loss of pages, styles, breakpoints, assets, symbols, CMS, or animations | — | Not tested | Required gate before Phase 5 format migration | — |
-| `CORE-J02` | Standalone static ZIP export | Auto + Manual | Multi-page project | Export `.zip`, extract to local folder, open via `python3 -m http.server` | All pages, CSS, images, CMS pages, links, and animations work with zero Likha dependency | — | Not tested | — | — |
-| `CORE-J03` | Security hygiene of exported ZIP | Auto + Manual | Project with CMS drafts & private metadata | Inspect every file inside exported `.zip` | Zero `.likha.json`, zero CMS drafts, valid `_headers` CSP, no broken external dependencies | — | Not tested | — | — |
+| `CORE-J02` | Standalone static ZIP export | Auto + Manual | Multi-page project | Export `.zip`, extract to local folder, open via `python3 -m http.server` | All pages, CSS, images, CMS pages, links, and animations work with zero Likha dependency | `website.zip` downloaded, unzipped, `index.html` rendered cleanly in isolated browser tab with zero `pageerror`s (`Test F`) | Passed | Browser verified (Playwright Chromium, `Test F`); multi-page + CMS manual hosting QA pending | `#36` |
+| `CORE-J03` | Security hygiene of exported ZIP | Auto + Manual | Project with CMS drafts & private metadata | Inspect every file inside exported `.zip` | Zero `.likha.json`, zero CMS drafts, valid `_headers` CSP, no broken external dependencies | Verified `_headers` present and zero `.likha.json` files inside downloaded `website.zip` (`Test F`) | Passed | Browser verified (Playwright Chromium, `Test F`); CMS draft exclusion manual QA pending | `#36` |
 | `CORE-J04` | Backward-compatible imports | Auto + Manual | Legacy `.silex.json`, `.likha.json` v1, Silex V3 `website.json` | Import each fixture into Likha Web | Valid files import cleanly with clear warnings for any unsupported legacy features | — | Not tested | — | — |
 | `CORE-J05` | Invalid & adversarial import rejection | Auto + Manual | XSS/script/prototype-pollution/corrupt JSON fixtures | Attempt import | Rejected safely with clear error; active project unaffected | — | Not tested | — | — |
 

@@ -2,73 +2,68 @@
   "note": "Compiled entry asset sizes. Different retained feature sets make upstream comparisons non-equivalent. No runtime-performance claim.",
   "measurements": {
     "index.html": {
-      "htmlBytes": 18999,
-      "initialJavaScriptBytes": 10468,
-      "initialAssetBytes": 40009,
+      "htmlBytes": 36991,
+      "initialJavaScriptBytes": 16275,
+      "initialAssetBytes": 75601,
       "files": [
         {
-          "path": "css/home.e03b1d0b.css",
-          "bytes": 29541,
-          "gzipBytes": 6927
+          "path": "css/home.14541d67.css",
+          "bytes": 59326,
+          "gzipBytes": 12086
         },
         {
-          "path": "js/runtime.94116d6a.js",
-          "bytes": 2875,
-          "gzipBytes": 1455
+          "path": "js/runtime.4d8a1d77.js",
+          "bytes": 3040,
+          "gzipBytes": 1598
         },
         {
-          "path": "js/home.ee13361c.js",
-          "bytes": 7593,
-          "gzipBytes": 2745
+          "path": "js/home.4c4253c4.js",
+          "bytes": 13235,
+          "gzipBytes": 4309
         }
       ]
     },
     "dashboard.html": {
-      "htmlBytes": 4586,
-      "initialJavaScriptBytes": 101293,
-      "initialAssetBytes": 121202,
+      "htmlBytes": 4930,
+      "initialJavaScriptBytes": 55378,
+      "initialAssetBytes": 76484,
       "files": [
         {
-          "path": "css/dashboard.e07723a3.css",
-          "bytes": 19909,
-          "gzipBytes": 4854
+          "path": "css/dashboard.d932a856.css",
+          "bytes": 21106,
+          "gzipBytes": 5129
         },
         {
-          "path": "js/runtime.94116d6a.js",
-          "bytes": 2875,
-          "gzipBytes": 1455
+          "path": "js/runtime.4d8a1d77.js",
+          "bytes": 3040,
+          "gzipBytes": 1598
         },
         {
-          "path": "js/326.a7fc155f.js",
-          "bytes": 32137,
-          "gzipBytes": 12129
+          "path": "js/941.b5974cb1.js",
+          "bytes": 22242,
+          "gzipBytes": 8224
         },
         {
-          "path": "js/325.316913c1.js",
-          "bytes": 43417,
-          "gzipBytes": 14576
-        },
-        {
-          "path": "js/dashboard.e75e257d.js",
-          "bytes": 22864,
-          "gzipBytes": 8741
+          "path": "js/dashboard.25c06a8d.js",
+          "bytes": 30096,
+          "gzipBytes": 10884
         }
       ]
     },
     "editor.html": {
-      "htmlBytes": 14837,
-      "initialJavaScriptBytes": 1415388,
-      "initialAssetBytes": 1520422,
+      "htmlBytes": 16437,
+      "initialJavaScriptBytes": 1481725,
+      "initialAssetBytes": 1594553,
       "files": [
         {
-          "path": "css/main.2a580d42.css",
-          "bytes": 105034,
-          "gzipBytes": 20760
+          "path": "css/main.404fa4f9.css",
+          "bytes": 112828,
+          "gzipBytes": 22148
         },
         {
-          "path": "js/runtime.94116d6a.js",
-          "bytes": 2875,
-          "gzipBytes": 1455
+          "path": "js/runtime.4d8a1d77.js",
+          "bytes": 3040,
+          "gzipBytes": 1598
         },
         {
           "path": "js/editor-engine.21a13619.js",
@@ -86,14 +81,19 @@
           "gzipBytes": 7946
         },
         {
-          "path": "js/325.316913c1.js",
-          "bytes": 43417,
-          "gzipBytes": 14576
+          "path": "js/941.b5974cb1.js",
+          "bytes": 22242,
+          "gzipBytes": 8224
         },
         {
-          "path": "js/main.555e6ab2.js",
-          "bytes": 180104,
-          "gzipBytes": 53505
+          "path": "js/180.152f44c8.js",
+          "bytes": 47341,
+          "gzipBytes": 16224
+        },
+        {
+          "path": "js/main.44130ee8.js",
+          "bytes": 220110,
+          "gzipBytes": 64956
         }
       ]
     }
