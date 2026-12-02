@@ -35,3 +35,8 @@ target-deps/
 *.silex.json
 *.likha.json
 website.zip
+
+# Playwright E2E artifacts
+test-results/
+playwright-report/
+blob-report/
