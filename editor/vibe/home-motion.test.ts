@@ -174,63 +174,39 @@ describe('initHomeThemeSync', () => {
   })
 })
 
-import { calculateBusinessRoi, currencyFromCountryCode, initHomeSmbWidgets } from './home-smb'
+import { addDemoBagItem, initHomeSmbWidgets } from './home-smb'
 import { initCookieConsent, readCookieConsent } from './ui/cookie-consent'
 
-describe('SMB homepage ROI calculator, IP currency, and cookie consent', () => {
-  it('maps ISO country codes to currencies with USD fallback', () => {
-    expect(currencyFromCountryCode('PH')).toBe('PHP')
-    expect(currencyFromCountryCode('GB')).toBe('GBP')
-    expect(currencyFromCountryCode('DE')).toBe('EUR')
-    expect(currencyFromCountryCode('ZZ')).toBe('USD')
-    expect(currencyFromCountryCode(undefined)).toBe('USD')
+describe('SMB homepage showcase carousel, interactive mini-storefront, and cookie consent', () => {
+  it('increments the interactive mini-storefront shopping bag accurately', () => {
+    const next = addDemoBagItem({ count: 1, totalUsd: 28 }, 18)
+    expect(next).toEqual({ count: 2, totalUsd: 46 })
   })
 
-  it('calculates annual and 3-year business ROI savings accurately', () => {
-    const usd = calculateBusinessRoi(50, 40, 'USD')
-    expect(usd.monthlyDisplay).toBe('$50')
-    expect(usd.annualSavingsDisplay).toBe('$840')
-    expect(usd.threeYearSavingsDisplay).toBe('$2,520')
-
-    const php = calculateBusinessRoi(50, 0, 'PHP')
-    expect(php.annualSavingsDisplay).toBe('₱33,600')
-  })
-
-  it('wires interactive payment tabs, #hashtag filter chips, and IP currency fetch', async () => {
+  it('wires carousel industry pills, next/prev buttons, and interactive "+ Add" storefront buttons', () => {
     document.body.innerHTML = `
-      <button data-pay-tab="links" class="is-active" aria-pressed="true"></button>
-      <button data-pay-tab="paypal" aria-pressed="false"></button>
-      <div data-pay-panel="links"></div>
-      <div data-pay-panel="paypal" hidden></div>
-      <div data-demo-search-query></div>
-      <button data-demo-tag="all" class="is-active"></button>
-      <button data-demo-tag="menu"></button>
-      <div data-demo-result="menu"></div>
-      <div data-demo-result="book"></div>
-      <select data-roi-currency><option value="USD">USD</option><option value="PHP">PHP</option></select>
-      <input type="range" value="50" data-roi-bill />
-      <input type="range" value="0" data-roi-orders />
-      <span data-roi-bill-out></span>
-      <span data-roi-orders-out></span>
-      <span data-roi-annual></span>
-      <span data-roi-3yr></span>
-      <p data-roi-region-note></p>
+      <button data-carousel-jump="0" class="is-active" aria-pressed="true"></button>
+      <button data-carousel-jump="1" aria-pressed="false"></button>
+      <button data-carousel-prev></button>
+      <button data-carousel-next></button>
+      <div data-carousel-track>
+        <article data-carousel-slide="0"></article>
+        <article data-carousel-slide="1"></article>
+      </div>
+      <button data-demo-bag><span data-demo-bag-count>1</span><span data-demo-bag-total>28</span></button>
+      <button data-demo-add="34" data-demo-name="Canvas Tote">+ Add</button>
+      <div data-demo-store-toast></div>
     `
 
-    const mockFetch = (async () => ({ ok: true, json: async () => ({ country: 'PH' }) })) as unknown as typeof fetch
-    const cleanup = initHomeSmbWidgets(document, mockFetch)
+    const cleanup = initHomeSmbWidgets(document)
 
-    document.querySelector<HTMLButtonElement>('[data-pay-tab="paypal"]')!.click()
-    expect(document.querySelector<HTMLElement>('[data-pay-panel="paypal"]')!.hidden).toBe(false)
-    expect(document.querySelector<HTMLElement>('[data-pay-panel="links"]')!.hidden).toBe(true)
+    document.querySelector<HTMLButtonElement>('[data-carousel-next]')!.click()
+    expect(document.querySelector<HTMLButtonElement>('[data-carousel-jump="1"]')!.getAttribute('aria-pressed')).toBe('true')
 
-    document.querySelector<HTMLButtonElement>('[data-demo-tag="menu"]')!.click()
-    expect(document.querySelector<HTMLElement>('[data-demo-result="menu"]')!.hidden).toBe(false)
-    expect(document.querySelector<HTMLElement>('[data-demo-result="book"]')!.hidden).toBe(true)
-
-    await new Promise(resolve => setTimeout(resolve, 0))
-    expect(document.querySelector<HTMLSelectElement>('[data-roi-currency]')!.value).toBe('PHP')
-    expect(document.querySelector<HTMLElement>('[data-roi-annual]')!.textContent).toBe('₱33,600')
+    document.querySelector<HTMLButtonElement>('[data-demo-add="34"]')!.click()
+    expect(document.querySelector<HTMLElement>('[data-demo-bag-count]')!.textContent).toBe('2')
+    expect(document.querySelector<HTMLElement>('[data-demo-bag-total]')!.textContent).toBe('62')
+    expect(document.querySelector<HTMLElement>('[data-demo-store-toast]')!.textContent).toContain('Canvas Tote')
     cleanup()
   })
 

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Likha Web helps small and medium businesses accept payments, capture bookings and inquiries, collaborate with their team, and grow ROI with $0 platform commissions.">
+  <meta name="description" content="Likha Web helps small and medium businesses build a credible website, sell online, turn social media into real sales, and collaborate with their team — with zero monthly platform bloat.">
   <meta name="theme-color" content="#ffffff">
-  <title>Likha Web — Turn visitors into paying customers</title>
+  <title>Likha Web — Your business deserves a real home online</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='4' width='17' height='17' rx='2.5' fill='%23CE1126'/%3E%3Crect x='6' y='13' width='17' height='17' rx='2.5' fill='%23FBD116'/%3E%3Crect x='1' y='1' width='17' height='17' rx='2.5' fill='%230038A8'/%3E%3C/svg%3E">
   <% for (const css of htmlWebpackPlugin.files.css) { %><link rel="stylesheet" href="<%= css %>"><% } %>
 </head>
@@ -26,11 +26,12 @@
         <span class="lw-brand-text">Likha <strong>Web</strong></span>
       </a>
       <nav class="lw-nav-links" aria-label="Primary navigation">
-        <a href="#how-it-works">How it grows sales</a>
-        <a href="#roi">ROI calculator</a>
-        <a href="#features">Features</a>
+        <a href="#showcase">Examples</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#compare">Why Likha</a>
         <a href="#templates">Templates</a>
-        <a href="#under-the-hood">For developers</a>
+        <a href="#faq">FAQ</a>
+        <a href="#under-the-hood">Developers</a>
       </nav>
       <div class="lw-nav-actions">
         <button type="button" class="lw-theme-btn" data-theme-toggle aria-label="Switch color theme" aria-pressed="false">
@@ -42,34 +43,56 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
         </button>
-        <a class="lw-pill lw-pill-primary lw-pill-sm" href="/dashboard">Get started</a>
+        <a class="lw-pill lw-pill-primary lw-pill-sm" href="/dashboard">Start free</a>
       </div>
     </div>
     <div class="lw-nav-progress" aria-hidden="true"></div>
   </header>
 
   <main id="main">
-    <!-- 1. HERO: SMB REVENUE & GROWTH FOCUS -->
+    <!-- 1. HERO: APPLE-SCALE CLARITY IN 3 SECONDS + LEADING LINES -->
     <section class="lw-hero" id="overview" aria-labelledby="hero-title">
       <div class="lw-hero-glow" aria-hidden="true"></div>
+      <svg class="lw-leading-bg" viewBox="0 0 1440 720" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M120 0 C 320 260, 560 360, 720 460" stroke="url(#lw-lead-a)" stroke-width="1.2"/>
+        <path d="M1320 0 C 1120 260, 880 360, 720 460" stroke="url(#lw-lead-b)" stroke-width="1.2"/>
+        <path d="M720 460 L 720 720" stroke="url(#lw-lead-c)" stroke-width="1.2" stroke-dasharray="4 6"/>
+        <defs>
+          <linearGradient id="lw-lead-a" x1="120" y1="0" x2="720" y2="460" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#0038A8" stop-opacity="0"/>
+            <stop offset="0.6" stop-color="#0038A8" stop-opacity="0.32"/>
+            <stop offset="1" stop-color="#FBD116" stop-opacity="0.45"/>
+          </linearGradient>
+          <linearGradient id="lw-lead-b" x1="1320" y1="0" x2="720" y2="460" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#CE1126" stop-opacity="0"/>
+            <stop offset="0.6" stop-color="#CE1126" stop-opacity="0.28"/>
+            <stop offset="1" stop-color="#0038A8" stop-opacity="0.4"/>
+          </linearGradient>
+          <linearGradient id="lw-lead-c" x1="720" y1="460" x2="720" y2="720" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#0038A8" stop-opacity="0.45"/>
+            <stop offset="1" stop-color="#0038A8" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
       <div class="lw-container lw-hero-copy">
         <p class="lw-eyebrow">
           <span class="lw-dot" aria-hidden="true"></span>
-          Part of the Likha Suite · Built for small &amp; medium businesses
+          Part of the Likha Suite · Made for real businesses
         </p>
         <h1 id="hero-title" class="lw-hero-title">
-          Turn visitors into<br>
-          <span class="lw-gradient-text">paying customers.</span>
+          Your business deserves<br>
+          <span class="lw-gradient-text">a real home online.</span>
         </h1>
         <p class="lw-hero-sub">
-          Accept online payments, capture leads and bookings, share crisp social media previews, and update menus or catalogs with your whole team — without draining your margins on recurring platform fees.
+          Show up on Google, turn Instagram and Facebook followers into paying customers, and update your website in minutes — with zero monthly platform lock-in.
         </p>
         <div class="lw-hero-cta">
           <a class="lw-pill lw-pill-primary" href="/dashboard">Start building free</a>
-          <a class="lw-pill lw-pill-ghost" href="#roi">Calculate your ROI</a>
+          <a class="lw-pill lw-pill-ghost" href="#showcase">See example sites</a>
         </div>
         <p class="lw-hero-note">
-          0% sales commission · Try in your browser with no credit card required.
+          Free to start in your browser · No credit card or coding required.
         </p>
         <div class="lw-gyro-wrap">
           <button type="button" class="lw-gyro-btn" data-gyro-toggle aria-pressed="false" hidden>
@@ -79,83 +102,221 @@
         </div>
       </div>
 
-      <div class="lw-hero-stage" aria-label="Interactive preview of a business storefront built in Likha Web">
+      <!-- Kept 3D spring-tilted interactive stage -->
+      <div class="lw-hero-stage" aria-label="Interactive preview of a business website built in Likha Web">
         <div class="lw-stage-frame">
           <div class="lw-stage-sheen" aria-hidden="true"></div>
           <div class="lw-window-bar">
             <div class="lw-traffic" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="lw-window-url"><span>nortecoffee.com · Live Storefront</span></div>
+            <div class="lw-window-url"><span>nortebakery.com</span></div>
             <div class="lw-window-devices" aria-hidden="true">
-              <span class="is-on">Store</span><span>Bookings</span><span>Social</span>
+              <span class="is-on">Desktop</span><span>Tablet</span><span>Phone</span>
             </div>
           </div>
           <div class="lw-window-body">
             <aside class="lw-mock-left" aria-hidden="true">
-              <div class="lw-mock-tab is-on">Storefront</div>
-              <div class="lw-mock-tab">Payments</div>
-              <div class="lw-mock-tab">Forms</div>
-              <div class="lw-mock-tab">Site Search</div>
+              <div class="lw-mock-tab is-on">Design</div>
+              <div class="lw-mock-tab">Pages</div>
+              <div class="lw-mock-tab">Online Shop</div>
+              <div class="lw-mock-tab">Photos</div>
               <div class="lw-mock-tab">Team</div>
-              <div class="lw-mock-kbd"><span>0%</span> Fee</div>
+              <div class="lw-mock-kbd"><span>Live</span> Publish</div>
             </aside>
             <div class="lw-mock-canvas">
               <div class="lw-canvas-nav">
-                <strong>Norte Coffee &amp; Bakery</strong>
-                <span>Order Online &nbsp; Catering &nbsp; Book Tasting</span>
+                <strong>Norte Bakery &amp; Coffee</strong>
+                <span>Menu &nbsp; Order Online &nbsp; Visit Us</span>
               </div>
               <div class="lw-canvas-hero">
-                <span class="lw-canvas-tag">ORDER AHEAD · PAY VIA STRIPE, PAYMONGO OR PAYPAL</span>
-                <h2>Freshly roasted,<br>ready when you arrive.</h2>
-                <p>Tap to order seasonal espresso, book office catering, or message us straight from Instagram or Facebook.</p>
-                <div class="lw-canvas-pill">Order now · 0% platform cut</div>
+                <span class="lw-canvas-tag">NEIGHBORHOOD BAKERY · OPEN DAILY</span>
+                <h2>Fresh sourdough,<br>ready when you arrive.</h2>
+                <p>Order ahead for pickup, reserve weekend pastries, or book catering for your next office morning.</p>
+                <div class="lw-canvas-pill">Order ahead · Pickup in 15 min</div>
                 <div class="lw-canvas-sculpture" aria-hidden="true">
                   <span class="lw-sc-a"></span><span class="lw-sc-b"></span><span class="lw-sc-c"></span>
                 </div>
               </div>
               <div class="lw-canvas-guides" aria-hidden="true">
-                <span>Stripe · PayMongo · PayPal · Shopify Cart · WhatsApp Orders</span>
+                <span>Click any headline, photo, or price to update · Saves automatically</span>
               </div>
             </div>
             <aside class="lw-mock-right" aria-hidden="true">
-              <div class="lw-insp-head">Growth <b>Live</b></div>
+              <div class="lw-insp-head">Business <b>Live</b></div>
               <div class="lw-insp-group">
-                <span>Revenue</span>
-                <div><em>Checkout</em><b>Enabled</b></div>
-                <div><em>Commission</em><b>0%</b></div>
-                <div><em>Cart</em><b>Active</b></div>
+                <span>Storefront</span>
+                <div><em>Orders</em><b>Open</b></div>
+                <div><em>Bookings</em><b>Active</b></div>
+                <div><em>Phone view</em><b>Auto-fit</b></div>
               </div>
               <div class="lw-insp-group">
                 <span>Discovery</span>
+                <div><em>Google Search</em><b>Listed</b></div>
                 <div><em>Social cards</em><b>Ready</b></div>
-                <div><em>#Hashtag Search</em><b>On</b></div>
               </div>
-              <div class="lw-insp-badge">Ready for customers</div>
+              <div class="lw-insp-badge">Open 24/7 online</div>
             </aside>
           </div>
           <div class="lw-float-chip lw-chip-tl" aria-hidden="true">
-            <span class="lw-chip-dot blue"></span> Accept Stripe, PayMongo &amp; PayPal
+            <span class="lw-chip-dot blue"></span> Looks great on every phone
           </div>
           <div class="lw-float-chip lw-chip-br" aria-hidden="true">
-            <span class="lw-chip-dot gold"></span> Keep 100% of your ROI
+            <span class="lw-chip-dot gold"></span> Take orders &amp; bookings 24/7
           </div>
         </div>
       </div>
 
       <div class="lw-trust-strip" aria-label="Core business benefits">
-        <span>Receive payments with 0% cut</span>
-        <span>Forms, maps &amp; bookings</span>
-        <span>Social-media friendly</span>
-        <span>Collaborate with your team</span>
+        <span>Be found on Google</span>
+        <span>Sell products &amp; take bookings</span>
+        <span>Turn social followers into buyers</span>
+        <span>Update anytime in minutes</span>
       </div>
     </section>
 
-    <!-- 2. SCROLL-CHOREOGRAPHED 4-CHAPTER BUSINESS STORY -->
+    <!-- 2. MADE WITH LIKHA WEB: INTERACTIVE DESIGN CAROUSEL -->
+    <section class="lw-showcase" id="showcase" aria-labelledby="showcase-title">
+      <div class="lw-container">
+        <div class="lw-section-head lw-section-row" data-reveal>
+          <div>
+            <p class="lw-eyebrow lw-eyebrow-dark">Made with Likha Web</p>
+            <h2 id="showcase-title" class="lw-display">See what your business<br>could look like online.</h2>
+          </div>
+          <div class="lw-carousel-nav-wrap">
+            <div class="lw-carousel-pills" role="group" aria-label="Choose business type">
+              <button type="button" class="is-active" data-carousel-jump="0" aria-pressed="true">Bakery &amp; Cafe</button>
+              <button type="button" data-carousel-jump="1" aria-pressed="false">Boutique Shop</button>
+              <button type="button" data-carousel-jump="2" aria-pressed="false">Salon &amp; Spa</button>
+              <button type="button" data-carousel-jump="3" aria-pressed="false">Home Services</button>
+              <button type="button" data-carousel-jump="4" aria-pressed="false">Creative Studio</button>
+            </div>
+            <div class="lw-carousel-arrows">
+              <button type="button" class="lw-arrow-btn" data-carousel-prev aria-label="Previous design">←</button>
+              <button type="button" class="lw-arrow-btn" data-carousel-next aria-label="Next design">→</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lw-carousel-track" data-carousel-track tabindex="0" aria-label="Example websites built with Likha Web">
+          <!-- Slide 0: Bakery -->
+          <article class="lw-site-slide lw-slide-bakery" data-carousel-slide="0">
+            <div class="lw-site-chrome"><span></span><span></span><span></span><em>hearthandcrumb.com</em></div>
+            <div class="lw-site-mock">
+              <div class="lw-sm-nav"><strong>Hearth &amp; Crumb</strong><span>Menu · Order · Catering</span></div>
+              <div class="lw-sm-hero">
+                <span class="lw-sm-tag">OPEN TODAY UNTIL 6 PM</span>
+                <h3>Warm pastries &amp; small-batch coffee.</h3>
+                <div class="lw-sm-btn">Order for Pickup</div>
+              </div>
+              <div class="lw-sm-cards">
+                <div><b>Sourdough Loaf</b><span>$9.50</span></div>
+                <div><b>Cardamom Bun</b><span>$5.25</span></div>
+                <div><b>Cold Brew Bottle</b><span>$6.00</span></div>
+              </div>
+            </div>
+            <div class="lw-slide-foot">
+              <div><strong>Bakery &amp; Cafe</strong><small>Menu, pickup orders &amp; catering inquiries</small></div>
+              <a href="/editor?new=studio">Start like this →</a>
+            </div>
+          </article>
+
+          <!-- Slide 1: Boutique -->
+          <article class="lw-site-slide lw-slide-boutique" data-carousel-slide="1">
+            <div class="lw-site-chrome"><span></span><span></span><span></span><em>solsticegoods.shop</em></div>
+            <div class="lw-site-mock">
+              <div class="lw-sm-nav"><strong>SOLSTICE</strong><span>New In · Bags · Bag (2)</span></div>
+              <div class="lw-sm-hero">
+                <span class="lw-sm-tag">AUTUMN COLLECTION</span>
+                <h3>Everyday linen &amp; ceramics.</h3>
+                <div class="lw-sm-btn">Shop New Arrivals</div>
+              </div>
+              <div class="lw-sm-cards">
+                <div><b>Linen Overshirt</b><span>$68.00</span></div>
+                <div><b>Ceramic Mug</b><span>$28.00</span></div>
+                <div><b>Canvas Tote</b><span>$34.00</span></div>
+              </div>
+            </div>
+            <div class="lw-slide-foot">
+              <div><strong>Boutique Retail Shop</strong><small>Product cards, shopping bag &amp; instant checkout</small></div>
+              <a href="/editor?new=launch">Start like this →</a>
+            </div>
+          </article>
+
+          <!-- Slide 2: Salon -->
+          <article class="lw-site-slide lw-slide-salon" data-carousel-slide="2">
+            <div class="lw-site-chrome"><span></span><span></span><span></span><em>vervesalon.co</em></div>
+            <div class="lw-site-mock">
+              <div class="lw-sm-nav"><strong>Verve Studio</strong><span>Services · Stylists · Book</span></div>
+              <div class="lw-sm-hero">
+                <span class="lw-sm-tag">DOWNTOWN · 4.9 ★ ON GOOGLE</span>
+                <h3>Modern cuts, color &amp; scalp care.</h3>
+                <div class="lw-sm-btn">Book an Appointment</div>
+              </div>
+              <div class="lw-sm-cards">
+                <div><b>Cut &amp; Style</b><span>$65 · 60 min</span></div>
+                <div><b>Balayage</b><span>$160 · 2.5 hr</span></div>
+                <div><b>Botanical Spa</b><span>$45 · 30 min</span></div>
+              </div>
+            </div>
+            <div class="lw-slide-foot">
+              <div><strong>Salon &amp; Wellness</strong><small>Service menu, stylist bios &amp; online bookings</small></div>
+              <a href="/editor?new=studio">Start like this →</a>
+            </div>
+          </article>
+
+          <!-- Slide 3: Home Services -->
+          <article class="lw-site-slide lw-slide-trades" data-carousel-slide="3">
+            <div class="lw-site-chrome"><span></span><span></span><span></span><em>oakridgebuilders.com</em></div>
+            <div class="lw-site-mock">
+              <div class="lw-sm-nav"><strong>Oakridge Home</strong><span>Projects · Reviews · Call</span></div>
+              <div class="lw-sm-hero">
+                <span class="lw-sm-tag">LICENSED &amp; INSURED · 18 YEARS</span>
+                <h3>Kitchens &amp; decks built to last.</h3>
+                <div class="lw-sm-btn">Request a Free Quote</div>
+              </div>
+              <div class="lw-sm-cards">
+                <div><b>Free Estimates</b><span>Reply in 24h</span></div>
+                <div><b>200+ Homes</b><span>Local gallery</span></div>
+                <div><b>5-Year Warranty</b><span>Guaranteed</span></div>
+              </div>
+            </div>
+            <div class="lw-slide-foot">
+              <div><strong>Local Contractor &amp; Trades</strong><small>Before/after gallery, quote form &amp; service map</small></div>
+              <a href="/editor?new=portfolio">Start like this →</a>
+            </div>
+          </article>
+
+          <!-- Slide 4: Creative Studio -->
+          <article class="lw-site-slide lw-slide-creative" data-carousel-slide="4">
+            <div class="lw-site-chrome"><span></span><span></span><span></span><em>clairelinphoto.com</em></div>
+            <div class="lw-site-mock">
+              <div class="lw-sm-nav"><strong>Claire Lin</strong><span>Work · Packages · Contact</span></div>
+              <div class="lw-sm-hero">
+                <span class="lw-sm-tag">BOOKING 2026–2027 DATES</span>
+                <h3>Editorial portraits &amp; brand stories.</h3>
+                <div class="lw-sm-btn">Inquire for Dates</div>
+              </div>
+              <div class="lw-sm-cards">
+                <div><b>Brand Shoot</b><span>Half-day</span></div>
+                <div><b>Portraits</b><span>90 min</span></div>
+                <div><b>Events</b><span>Full coverage</span></div>
+              </div>
+            </div>
+            <div class="lw-slide-foot">
+              <div><strong>Creative &amp; Photographer</strong><small>Visual portfolio, packages &amp; inquiry form</small></div>
+              <a href="/editor?new=portfolio">Start like this →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 4-CHAPTER INTERACTIVE STORY (STICKY ON DESKTOP, CLEAN PILL TABS ON MOBILE) -->
     <section class="lw-story" id="how-it-works" aria-labelledby="story-title">
       <div class="lw-container lw-story-header" data-reveal>
-        <p class="lw-eyebrow">Built for real revenue</p>
+        <p class="lw-eyebrow">How it works for your business</p>
         <h2 id="story-title" class="lw-display">
-          Everything that grows your business.<br>
-          <span class="lw-muted-inline">None of the monthly bloat.</span>
+          More orders. More bookings.<br>
+          <span class="lw-muted-inline">Less busywork every week.</span>
         </h2>
       </div>
 
@@ -168,122 +329,171 @@
               <button type="button" class="lw-story-step is-active" data-story-step="0" role="tab" aria-selected="true">
                 <span class="lw-step-num">01</span>
                 <div>
-                  <h3>Get paid &amp; take orders online</h3>
-                  <p>Launch a digital menu or storefront in minutes. Accept Stripe Payment Links, PayMongo, PayPal multi-item carts, Shopify links, or instant WhatsApp orders with 0% Likha commission.</p>
+                  <h3>Sell online with a real storefront</h3>
+                  <p>Showcase your products or menu with clean photos, prices, and a built-in shopping bag. Get paid directly through Stripe, PayPal, or order requests — with zero commission taken by Likha.</p>
                 </div>
               </button>
 
               <button type="button" class="lw-story-step" data-story-step="1" role="tab" aria-selected="false">
                 <span class="lw-step-num">02</span>
                 <div>
-                  <h3>Capture leads, bookings &amp; instant answers</h3>
-                  <p>Convert social media traffic with built-in contact forms, Calendly/Cal.com appointment embeds, Google Maps pins, and instant #hashtag site search so customers find products or phone numbers in one second.</p>
+                  <h3>Turn social media posts &amp; ads into sales</h3>
+                  <p>Stop losing buyers in messy DMs. Link your Instagram bio, Facebook posts, or local ads straight to a fast page where customers can order, book, or ask for a quote in two taps.</p>
                 </div>
               </button>
 
               <button type="button" class="lw-story-step" data-story-step="2" role="tab" aria-selected="false">
                 <span class="lw-step-num">03</span>
                 <div>
-                  <h3>Collaborate with your whole team</h3>
-                  <p>Keep your brand header and footer synced across every page, manage menus, prices, or seasonal promos in one place, and invite staff or designers with clear permissions.</p>
+                  <h3>Work together with your team</h3>
+                  <p>Invite your manager, designer, or business partner to edit pages, update weekend hours, or leave comments right on the canvas — without emailing files back and forth.</p>
                 </div>
               </button>
 
               <button type="button" class="lw-story-step" data-story-step="3" role="tab" aria-selected="false">
                 <span class="lw-step-num">04</span>
                 <div>
-                  <h3>Keep your profits &amp; grow ROI</h3>
-                  <p>Stop losing $40–$80 every month just to keep your storefront online. Pair fast Google-ready pages and rich social link previews with $0 platform fees — and reinvest those savings into growth.</p>
+                  <h3>Be found on Google &amp; stay open 24/7</h3>
+                  <p>When someone nearby searches for what you offer, a real website puts your hours, phone number, directions, and booking button right at their fingertips — even at midnight while you’re closed.</p>
                 </div>
               </button>
             </div>
 
             <div class="lw-story-stage" aria-live="polite">
-              <!-- Panel 0: Interactive Payment & Checkout Preview -->
+              <!-- Panel 0: REAL INTERACTIVE MINI-STOREFRONT -->
               <div class="lw-story-panel is-active" data-story-panel="0" aria-hidden="false">
-                <div class="lw-demo-card">
+                <div class="lw-demo-card lw-store-demo">
                   <div class="lw-demo-bar">
-                    <span>Storefront · <strong>Interactive Checkout</strong></span>
-                    <span class="lw-demo-pill">0% Likha fee</span>
+                    <span><strong>Solstice Goods</strong> · Online Shop</span>
+                    <button type="button" class="lw-bag-pill" data-demo-bag aria-live="polite">Bag (<span data-demo-bag-count>1</span>) · $<span data-demo-bag-total>28</span></button>
                   </div>
-                  <div class="lw-mini-tabs" role="group" aria-label="Preview payment method">
-                    <button type="button" class="is-active" data-pay-tab="links" aria-pressed="true">Stripe / PayMongo</button>
-                    <button type="button" data-pay-tab="paypal" aria-pressed="false">PayPal Cart</button>
-                    <button type="button" data-pay-tab="whatsapp" aria-pressed="false">WhatsApp Order</button>
+                  <div class="lw-store-grid">
+                    <div class="lw-prod-card">
+                      <div class="lw-prod-art lw-art-mug" aria-hidden="true"><span></span></div>
+                      <strong>Ceramic Pour-Over Mug</strong>
+                      <div class="lw-prod-foot">
+                        <span>$28</span>
+                        <button type="button" data-demo-add="28" data-demo-name="Ceramic Mug">+ Add</button>
+                      </div>
+                    </div>
+                    <div class="lw-prod-card">
+                      <div class="lw-prod-art lw-art-beans" aria-hidden="true"><span></span></div>
+                      <strong>House Espresso Roast</strong>
+                      <div class="lw-prod-foot">
+                        <span>$18</span>
+                        <button type="button" data-demo-add="18" data-demo-name="Espresso Roast">+ Add</button>
+                      </div>
+                    </div>
+                    <div class="lw-prod-card">
+                      <div class="lw-prod-art lw-art-tote" aria-hidden="true"><span></span></div>
+                      <strong>Heavyweight Canvas Tote</strong>
+                      <div class="lw-prod-foot">
+                        <span>$34</span>
+                        <button type="button" data-demo-add="34" data-demo-name="Canvas Tote">+ Add</button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="lw-pay-preview" data-pay-panel="links">
-                    <div class="lw-pay-row"><strong>Iced Spanish Latte (16oz)</strong><span>₱180 / $4.50</span></div>
-                    <div class="lw-pay-row"><strong>Butter Croissant Box (4pc)</strong><span>₱420 / $11.00</span></div>
-                    <div class="lw-pay-cta">Pay instantly via Stripe or PayMongo Link →</div>
-                  </div>
-                  <div class="lw-pay-preview" data-pay-panel="paypal" hidden>
-                    <div class="lw-pay-row"><strong>2× Heavyweight Canvas Tote</strong><span>$48.00</span></div>
-                    <div class="lw-pay-row"><strong>1× Studio Pocket Tee (Medium)</strong><span>$32.00</span></div>
-                    <div class="lw-pay-cta">Multi-item cart uploads straight to PayPal →</div>
-                  </div>
-                  <div class="lw-pay-preview" data-pay-panel="whatsapp" hidden>
-                    <div class="lw-pay-row"><strong>Pre-filled itemized order</strong><span>GCash / COD / Bank</span></div>
-                    <div class="lw-pay-row"><strong>Zero card processing fees</strong><span>1-tap send</span></div>
-                    <div class="lw-pay-cta">Opens WhatsApp or Email with full order summary →</div>
-                  </div>
+                  <div class="lw-store-toast" data-demo-store-toast>Tap “+ Add” on any product to try the live shopping bag</div>
                 </div>
               </div>
 
-              <!-- Panel 1: Interactive Forms, Bookings & #Hashtag Search -->
+              <!-- Panel 1: ANIMATED SOCIAL AD -> WEBSITE -> SALE FLOW -->
               <div class="lw-story-panel" data-story-panel="1" aria-hidden="true">
-                <div class="lw-demo-card">
+                <div class="lw-demo-card lw-ad-flow-card">
                   <div class="lw-demo-bar">
-                    <span>Customer Discovery · <strong>#Hashtag Search</strong></span>
-                    <span class="lw-demo-pill">Instant results</span>
+                    <span>Social Media → <strong>Real Sales</strong></span>
+                    <span class="lw-demo-pill">2-tap checkout</span>
                   </div>
-                  <div class="lw-demo-search-bar" data-demo-search-query>Search menu, #catering, #book…</div>
-                  <div class="lw-mini-tabs" role="group" aria-label="Filter demo search by hashtag">
-                    <button type="button" class="is-active" data-demo-tag="all" aria-pressed="true">All</button>
-                    <button type="button" data-demo-tag="menu" aria-pressed="false">#menu</button>
-                    <button type="button" data-demo-tag="catering" aria-pressed="false">#catering</button>
-                    <button type="button" data-demo-tag="book" aria-pressed="false">#book</button>
-                  </div>
-                  <div class="lw-cms-list">
-                    <div class="lw-cms-row" data-demo-result="menu"><span class="lw-cms-dot live"></span><div><strong>Iced Spanish Latte · #menu</strong><span>Jumps straight to #product-iced-spanish-latte</span></div></div>
-                    <div class="lw-cms-row" data-demo-result="catering book"><span class="lw-cms-dot live"></span><div><strong>Office Catering Inquiry Form · #catering</strong><span>Captures date, headcount &amp; email lead</span></div></div>
-                    <div class="lw-cms-row" data-demo-result="book"><span class="lw-cms-dot live"></span><div><strong>Book a Tasting / Call · #book</strong><span>Embedded Calendly / Cal.com live calendar</span></div></div>
+                  <div class="lw-ad-flow">
+                    <div class="lw-ad-box">
+                      <div class="lw-ad-head"><i aria-hidden="true"></i><div><strong>@nortebakery</strong><small>Sponsored · Instagram</small></div></div>
+                      <div class="lw-ad-visual" aria-hidden="true"><span>Weekend Pastry Box · 20% Off</span></div>
+                      <div class="lw-ad-btn">Shop Now →</div>
+                    </div>
+                    <div class="lw-ad-connector" aria-hidden="true">
+                      <span class="lw-flow-dot"></span>
+                    </div>
+                    <div class="lw-ad-result">
+                      <div class="lw-sale-pop pop-1">
+                        <span class="lw-sale-check">✓</span>
+                        <div><strong>New order received</strong><small>Pastry Box · +$64.00 paid</small></div>
+                      </div>
+                      <div class="lw-sale-pop pop-2">
+                        <span class="lw-sale-check gold">★</span>
+                        <div><strong>Catering inquiry</strong><small>Office of 25 · Friday 9 AM</small></div>
+                      </div>
+                      <div class="lw-sale-pop pop-3">
+                        <span class="lw-sale-check">✓</span>
+                        <div><strong>Appointment booked</strong><small>Confirmed automatically</small></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Panel 2: Team & Content Sync -->
+              <!-- Panel 2: LOOPING ANIMATED SOFT EDITOR MOCKUP WITH CURSORS & COMMENTS -->
               <div class="lw-story-panel" data-story-panel="2" aria-hidden="true">
-                <div class="lw-demo-card lw-demo-cms">
+                <div class="lw-demo-card lw-collab-stage">
                   <div class="lw-demo-bar">
-                    <span>Business Content · <strong>Menus, Promos &amp; Staff</strong></span>
-                    <span class="lw-demo-pill">Team synced</span>
+                    <span>Likha Editor · <strong>Live Team</strong></span>
+                    <div class="lw-collab-avatars" aria-hidden="true">
+                      <span class="av-maya">M</span>
+                      <span class="av-alex">A</span>
+                      <em class="lw-sync-pill">Synced</em>
+                    </div>
                   </div>
-                  <div class="lw-cms-list">
-                    <div class="lw-cms-row"><span class="lw-cms-dot live"></span><div><strong>Weekend promo &amp; holiday hours</strong><span>Live on site · Updated by Maya</span></div></div>
-                    <div class="lw-cms-row"><span class="lw-cms-dot live"></span><div><strong>New branch address &amp; Google Map</strong><span>Synced across header &amp; footer</span></div></div>
-                    <div class="lw-cms-row"><span class="lw-cms-dot draft"></span><div><strong>Seasonal launch campaign</strong><span>Draft · Ready for owner review</span></div></div>
-                  </div>
-                  <div class="lw-cms-shared">
-                    <span>Workspace roles &amp; permissions</span>
-                    <b>Owner · Editor · Viewer</b>
+                  <div class="lw-soft-editor">
+                    <div class="lw-se-sidebar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                    <div class="lw-se-canvas">
+                      <div class="lw-se-nav" aria-hidden="true"><b>Norte Bakery</b><i></i></div>
+                      <div class="lw-se-hero-block">
+                        <span class="lw-se-eyebrow">OPEN SAT &amp; SUN · 7 AM – 6 PM</span>
+                        <strong class="lw-se-title">Fresh sourdough every morning.</strong>
+                        <span class="lw-se-btn">Order Ahead</span>
+                      </div>
+                      <div class="lw-se-row" aria-hidden="true"><div></div><div></div></div>
+
+                      <!-- Looping animated multiplayer cursors & comment bubble -->
+                      <div class="lw-cursor-maya" aria-hidden="true">
+                        <svg viewBox="0 0 18 18" width="14" height="14"><path d="M2 2l5 14 2.5-5.5L15 8 2 2z" fill="#0038A8" stroke="#fff" stroke-width="1.2"/></svg>
+                        <span>Maya</span>
+                      </div>
+                      <div class="lw-cursor-alex" aria-hidden="true">
+                        <svg viewBox="0 0 18 18" width="14" height="14"><path d="M2 2l5 14 2.5-5.5L15 8 2 2z" fill="#CE1126" stroke="#fff" stroke-width="1.2"/></svg>
+                        <span>Alex</span>
+                      </div>
+                      <div class="lw-comment-bubble" aria-hidden="true">
+                        <strong>Alex</strong>
+                        <span>Updated weekend hours — ready to publish!</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Panel 3: ROI Snapshot -->
+              <!-- Panel 3: GOOGLE SEARCH & OPEN 24/7 -->
               <div class="lw-story-panel" data-story-panel="3" aria-hidden="true">
-                <div class="lw-demo-card lw-demo-export">
+                <div class="lw-demo-card lw-google-card">
                   <div class="lw-demo-bar">
-                    <span>Bottom Line · <strong>Business ROI</strong></span>
-                    <span class="lw-demo-pill">$0 platform fees</span>
+                    <span>Local Search · <strong>Open 24/7</strong></span>
+                    <span class="lw-demo-pill">Found on Google</span>
                   </div>
-                  <ul class="lw-export-tree">
-                    <li><code>Platform subscription</code><span>$0/mo vs $39–$79/mo typical</span></li>
-                    <li><code>Sales commission cut</code><span>0% — keep every sale</span></li>
-                    <li><code>Social media link cards</code><span>Rich previews on FB, IG &amp; X</span></li>
-                    <li><code>Google SEO &amp; speed</code><span>Fast loads convert more buyers</span></li>
-                    <li><code>Reinvest your savings</code><span>Fund ads, inventory, or staff</span></li>
-                  </ul>
+                  <div class="lw-serp-box">
+                    <div class="lw-serp-query">🔍 “best bakery &amp; coffee near me”</div>
+                    <div class="lw-serp-result">
+                      <span class="lw-serp-url">https://nortebakery.com</span>
+                      <h4>Norte Bakery &amp; Coffee — Order Ahead &amp; Catering</h4>
+                      <div class="lw-serp-stars">★★★★★ <span>4.9 (184 reviews) · Open until 6 PM</span></div>
+                      <p>Fresh sourdough, seasonal espresso, and office catering. Order online anytime for 15-minute pickup.</p>
+                      <div class="lw-serp-actions">
+                        <span>Order Online</span><span>Directions</span><span>Call</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="lw-overnight-strip">
+                    <span>11:42 PM · Store closed</span>
+                    <strong>2 new morning pickup orders waiting ✓</strong>
+                  </div>
                 </div>
               </div>
             </div>
@@ -292,172 +502,172 @@
       </div>
     </section>
 
-    <!-- 3. APPLE-STYLE INTERACTIVE ROI & SAVINGS CALCULATOR -->
-    <section class="lw-playground" id="roi" aria-labelledby="roi-title">
+    <!-- 4. UNIVERSAL 3-WAY COMPARISON (REPLACES ROI CALCULATOR) -->
+    <section class="lw-compare-section" id="compare" aria-labelledby="compare-title">
       <div class="lw-container">
-        <div class="lw-playground-head" data-reveal>
-          <p class="lw-eyebrow">Calculate your ROI</p>
-          <h2 id="roi-title" class="lw-display">See how much your business keeps.</h2>
-          <p class="lw-lead">
-            Compare your current website and store platform bills against Likha Web’s $0 platform fees and 0% sales commission.
-          </p>
+        <div class="lw-section-head" data-reveal>
+          <p class="lw-eyebrow lw-eyebrow-dark">Why a real website matters</p>
+          <h2 id="compare-title" class="lw-display">
+            Outgrow social-only pages.<br>
+            <span class="lw-muted-dark">Skip the $50/month lock-in.</span>
+          </h2>
         </div>
 
-        <div class="lw-roi-shell" data-reveal>
-          <div class="lw-roi-controls">
-            <div class="lw-roi-top-row">
-              <div class="lw-seg-group" role="group" aria-label="Business type presets">
-                <button type="button" class="lw-seg is-active" data-roi-preset="cafe" data-roi-bill-val="45" data-roi-orders-val="60" aria-pressed="true">Cafe / Menu</button>
-                <button type="button" class="lw-seg" data-roi-preset="retail" data-roi-bill-val="79" data-roi-orders-val="90" aria-pressed="false">Retail Shop</button>
-                <button type="button" class="lw-seg" data-roi-preset="studio" data-roi-bill-val="35" data-roi-orders-val="25" aria-pressed="false">Service Studio</button>
-              </div>
-              <label class="lw-roi-currency-wrap">
-                <span class="lw-sr-only">Currency</span>
-                <select data-roi-currency aria-label="ROI Calculator Currency">
-                  <option value="USD">USD ($)</option>
-                  <option value="PHP">PHP (₱)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                  <option value="SGD">SGD (S$)</option>
-                  <option value="AUD">AUD (A$)</option>
-                  <option value="CAD">CAD (C$)</option>
-                  <option value="JPY">JPY (¥)</option>
-                </select>
-              </label>
-            </div>
+        <div class="lw-compare-grid" data-reveal>
+          <article class="lw-compare-card">
+            <span class="lw-cmp-label">Social Page Only</span>
+            <h3>Instagram &amp; Facebook</h3>
+            <ul>
+              <li class="is-no">Hard for new local customers to find on Google</li>
+              <li class="is-no">Orders and bookings get buried in DMs</li>
+              <li class="is-no">Algorithm changes hide your posts overnight</li>
+              <li class="is-no">You don’t own the platform or customer list</li>
+            </ul>
+          </article>
 
-            <div class="lw-roi-sliders">
-              <label class="lw-roi-slider-row">
-                <div><span>Current website + store subscription</span><strong data-roi-bill-out>$45/mo</strong></div>
-                <input type="range" min="15" max="150" step="5" value="45" data-roi-bill>
-              </label>
-              <label class="lw-roi-slider-row">
-                <div><span>Monthly online orders / bookings</span><strong data-roi-orders-out>60 orders/mo</strong></div>
-                <input type="range" min="0" max="300" step="5" value="60" data-roi-orders>
-              </label>
-            </div>
-            <p class="lw-roi-region-note" data-roi-region-note>Auto-detecting local currency (defaults to USD) · Switch anytime</p>
-          </div>
+          <article class="lw-compare-card">
+            <span class="lw-cmp-label">Typical Monthly Builders</span>
+            <h3>$30–$80+ / month</h3>
+            <ul>
+              <li class="is-yes">Shows up on Google</li>
+              <li class="is-no">Monthly bills rise every time you add features</li>
+              <li class="is-no">Extra transaction fees on top of card fees</li>
+              <li class="is-no">Locked in — leave and your website disappears</li>
+            </ul>
+          </article>
 
-          <div class="lw-roi-metrics" aria-live="polite">
-            <div class="lw-roi-stat is-highlight">
-              <span>Estimated annual savings</span>
-              <strong data-roi-annual>$900</strong>
-              <small>Kept in your business every year</small>
-            </div>
-            <div class="lw-roi-stat">
-              <span>3-year ROI reinvested</span>
-              <strong data-roi-3yr>$2,700</strong>
-              <small>Subscriptions + 2% builder fees avoided</small>
-            </div>
-            <div class="lw-roi-stat">
-              <span>Likha Web sales cut</span>
-              <strong>0%</strong>
-              <small>Pay only your payment provider’s normal fee</small>
-            </div>
-          </div>
+          <article class="lw-compare-card is-best">
+            <span class="lw-cmp-label">Best for growing businesses</span>
+            <h3>Likha Web</h3>
+            <ul>
+              <li class="is-yes"><strong>Found on Google 24/7</strong> with fast mobile pages</li>
+              <li class="is-yes"><strong>Take orders &amp; bookings</strong> with 0% Likha cut</li>
+              <li class="is-yes"><strong>Free to start</strong> — no surprise monthly bloat</li>
+              <li class="is-yes"><strong>You own 100% of your site</strong> forever</li>
+            </ul>
+            <a class="lw-pill lw-pill-primary" href="/dashboard">Start building free</a>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- 4. BUSINESS-FIRST & SOCIAL-FRIENDLY BENTO GRID -->
+    <!-- 5. EVERYDAY BUSINESS BENEFITS BENTO GRID (ZERO JARGON) -->
     <section class="lw-bento-section" id="features" aria-labelledby="bento-title">
       <div class="lw-container">
         <div class="lw-section-head" data-reveal>
-          <p class="lw-eyebrow lw-eyebrow-dark">Built to sell, book &amp; share</p>
+          <p class="lw-eyebrow lw-eyebrow-dark">Built for busy owners</p>
           <h2 id="bento-title" class="lw-display">
-            Grow faster across web &amp; social.<br>
-            <span class="lw-muted-dark">Stay flexible as your business evolves.</span>
+            Everything you need to look legit.<br>
+            <span class="lw-muted-dark">Nothing confusing in your way.</span>
           </h2>
         </div>
 
         <div class="lw-bento-grid">
           <article class="lw-bento-card lw-bento-wide lw-bento-dark" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Payments &amp; Storefront</span>
-            <h3>Receive payments your way — with 0% commission.</h3>
-            <p>Add a full product catalog or cafe menu right inside the editor. Connect Stripe Payment Links, PayMongo, PayPal multi-item cart checkout, Shopify cart permalinks, or zero-fee WhatsApp &amp; Email order requests.</p>
+            <span class="lw-bento-tag">Get paid your way</span>
+            <h3>Accept cards, PayPal, or direct order requests.</h3>
+            <p>Add your products, services, or daily menu in minutes. Customers pay straight to your Stripe, PayPal, or Shopify checkout — or send you an instant itemized order message — with 0% commission taken by Likha Web.</p>
             <div class="lw-bento-pills" aria-hidden="true">
-              <span>Stripe Links</span><span>PayMongo</span><span>PayPal Cart</span><span>Shopify Add-on</span><span>WhatsApp Orders</span>
+              <span>Credit &amp; Debit Cards</span><span>PayPal</span><span>Shopping Bag</span><span>Order Requests</span>
             </div>
           </article>
 
           <article class="lw-bento-card" data-reveal data-tilt-card>
+            <span class="lw-bento-tag">Mobile first</span>
+            <h3>Looks sharp on every phone</h3>
+            <p>Most customers check your hours, menu, and prices on their phone while on the go. Your site adapts automatically so nothing looks tiny or cut off.</p>
+          </article>
+
+          <article class="lw-bento-card" data-reveal data-tilt-card>
             <span class="lw-bento-tag">Social media friendly</span>
-            <h3>Built for Instagram, Facebook &amp; link-in-bio traffic</h3>
-            <p>Share any page, menu, or promo with crisp social link previews. Launch a flash sale or swap a campaign banner in seconds whenever you post.</p>
+            <h3>Made to share on Instagram &amp; Facebook</h3>
+            <p>Every link you put in your bio, story, or text message shows a polished preview card — and you can swap promos in seconds whenever you post.</p>
           </article>
 
           <article class="lw-bento-card" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Forms &amp; bookings</span>
-            <h3>Capture leads while you sleep</h3>
-            <p>Drop in contact forms, Calendly or Cal.com booking calendars, and Google Maps pins so customers can book or visit you in two taps.</p>
+            <span class="lw-bento-tag">Answers in seconds</span>
+            <h3>Built-in search, maps &amp; contact forms</h3>
+            <p>Let visitors search your menu or catalog, tap for Google Maps directions, book an appointment, or message you without hunting around.</p>
           </article>
 
           <article class="lw-bento-card" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Instant discovery</span>
-            <h3>Built-in #hashtag site search</h3>
-            <p>Let visitors search products, articles, menus, and contact details instantly — even filtering by #hashtags to jump right to the exact section.</p>
-          </article>
-
-          <article class="lw-bento-card" data-reveal data-tilt-card>
-            <span class="lw-bento-tag">Flexible &amp; safe</span>
-            <h3>Update anytime without fear</h3>
-            <p>Start in Simple Mode and unlock full layout controls whenever you need them. Automatic saves keep 20 restore points so nothing ever breaks.</p>
+            <span class="lw-bento-tag">Zero stress updates</span>
+            <h3>Change anything without breaking your site</h3>
+            <p>Update a price or swap a photo in seconds. Every change saves automatically with 20 restore points so one mistake never ruins your live site.</p>
           </article>
 
           <article class="lw-bento-card lw-bento-wide lw-bento-accent" data-reveal data-tilt-card>
             <span class="lw-bento-tag">The Likha Suite</span>
-            <h3>Connects smoothly with everything Likha.</h3>
-            <p>Pair Likha Web with the rest of the Likha online presence suite at <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">getlikha.com</a> — keeping your website, SEO, professional email, and social channels unified as your business scales.</p>
+            <h3>Your whole online presence, connected.</h3>
+            <p>Pair Likha Web with the rest of the Likha online presence suite at <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">getlikha.com</a> — keeping your website, business email, search visibility, and social channels working together.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- 5. STARTER TEMPLATES GALLERY -->
+    <!-- 6. STARTER TEMPLATES WITH REAL MINIATURE WEBPAGE MOCKUPS -->
     <section class="lw-templates" id="templates" aria-labelledby="templates-title">
       <div class="lw-container">
         <div class="lw-section-head lw-section-row" data-reveal>
           <div>
-            <p class="lw-eyebrow lw-eyebrow-dark">Ready-made starting points</p>
-            <h2 id="templates-title" class="lw-display">Launch faster with a template.</h2>
+            <p class="lw-eyebrow lw-eyebrow-dark">Start in minutes</p>
+            <h2 id="templates-title" class="lw-display">Pick a template and make it yours.</h2>
           </div>
-          <p class="lw-lead lw-lead-dark">Pick a mobile-ready layout, plug in your payment links or booking form, and go live today.</p>
+          <p class="lw-lead lw-lead-dark">Every starting layout is already mobile-ready. Swap in your logo, photos, and hours — and publish.</p>
         </div>
 
         <div class="lw-template-grid">
           <article class="lw-tpl-card" data-reveal data-tilt-card>
-            <div class="lw-tpl-art lw-art-studio" aria-hidden="true"><span>SHOPS, CAFES &amp; CLINICS</span><strong>Welcome<br>your guests.</strong><i></i></div>
+            <div class="lw-tpl-mock lw-mock-studio" aria-hidden="true">
+              <div class="lw-tm-bar"><i></i><i></i><i></i></div>
+              <div class="lw-tm-nav"><b>Studio</b><span>Menu · Book</span></div>
+              <div class="lw-tm-hero"><strong>Warm, local &amp; welcoming.</strong><em>Book a visit</em></div>
+              <div class="lw-tm-cols"><span></span><span></span><span></span></div>
+            </div>
             <div class="lw-tpl-body">
               <h3>Studio &amp; Local Shop</h3>
-              <p>Ideal for cafes, salons, clinics, and local shops ready to showcase menus, maps, and bookings.</p>
+              <p>Great for cafes, salons, clinics, and neighborhood shops with hours, maps, and bookings.</p>
               <a class="lw-tpl-link" href="/editor?new=studio">Use Studio template <span aria-hidden="true">→</span></a>
             </div>
           </article>
 
           <article class="lw-tpl-card" data-reveal data-tilt-card>
-            <div class="lw-tpl-art lw-art-portfolio" aria-hidden="true"><span>SERVICES &amp; AGENCIES</span><strong>Show what<br>you do best.</strong><i></i></div>
+            <div class="lw-tpl-mock lw-mock-portfolio" aria-hidden="true">
+              <div class="lw-tm-bar"><i></i><i></i><i></i></div>
+              <div class="lw-tm-nav"><b>Portfolio</b><span>Work · Contact</span></div>
+              <div class="lw-tm-hero"><strong>Selected client work.</strong><em>Get a quote</em></div>
+              <div class="lw-tm-masonry"><span></span><span></span></div>
+            </div>
             <div class="lw-tpl-body">
-              <h3>Portfolio &amp; Case Studies</h3>
-              <p>Turn client results and project galleries into qualified inquiries with built-in contact forms.</p>
+              <h3>Portfolio &amp; Services</h3>
+              <p>Showcase before-and-after work, case studies, and client testimonials with an inquiry form.</p>
               <a class="lw-tpl-link" href="/editor?new=portfolio">Use Portfolio template <span aria-hidden="true">→</span></a>
             </div>
           </article>
 
           <article class="lw-tpl-card" data-reveal data-tilt-card>
-            <div class="lw-tpl-art lw-art-launch" aria-hidden="true"><span>PROMOS &amp; LINK-IN-BIO</span><strong>Introduce<br>what's next.</strong><i></i></div>
+            <div class="lw-tpl-mock lw-mock-launch" aria-hidden="true">
+              <div class="lw-tm-bar"><i></i><i></i><i></i></div>
+              <div class="lw-tm-nav"><b>Launch</b><span>Shop · FAQ</span></div>
+              <div class="lw-tm-hero"><strong>New drop. Order now.</strong><em>Shop collection</em></div>
+              <div class="lw-tm-cols"><span></span><span></span></div>
+            </div>
             <div class="lw-tpl-body">
-              <h3>Campaign &amp; Offer</h3>
-              <p>A high-converting landing page for social media ads, seasonal promos, or new product drops.</p>
+              <h3>Product &amp; Promo Launch</h3>
+              <p>Built for social media ads, seasonal specials, link-in-bio pages, and new product drops.</p>
               <a class="lw-tpl-link" href="/editor?new=launch">Use Launch template <span aria-hidden="true">→</span></a>
             </div>
           </article>
 
           <article class="lw-tpl-card" data-reveal data-tilt-card>
-            <div class="lw-tpl-art lw-art-blank" aria-hidden="true"><span>CUSTOM START</span><strong>Start<br>your way.</strong><i>+</i></div>
+            <div class="lw-tpl-mock lw-mock-blank" aria-hidden="true">
+              <div class="lw-tm-bar"><i></i><i></i><i></i></div>
+              <div class="lw-tm-nav"><b>Your Brand</b><span>Home · About</span></div>
+              <div class="lw-tm-blank-grid"><span>+ Drop any section</span></div>
+            </div>
             <div class="lw-tpl-body">
-              <h3>Blank canvas</h3>
-              <p>Start clean with shared navigation and complete design freedom for bespoke brand sites.</p>
+              <h3>Blank Canvas</h3>
+              <p>A clean starting page with shared header and footer when you want full creative freedom.</p>
               <a class="lw-tpl-link" href="/editor?new=blank">Start from blank <span aria-hidden="true">→</span></a>
             </div>
           </article>
@@ -465,57 +675,140 @@
       </div>
     </section>
 
-    <!-- 6. UNDER THE HOOD: BUILT FOR MEDIUM-BUSINESS DEVELOPERS & IT TEAMS -->
+    <!-- 7. BUSINESS OWNER FAQ -->
+    <section class="lw-faq-section" id="faq" aria-labelledby="faq-title">
+      <div class="lw-container lw-faq-wrap">
+        <div class="lw-section-head" data-reveal>
+          <p class="lw-eyebrow lw-eyebrow-dark">Common questions</p>
+          <h2 id="faq-title" class="lw-display">Answers for business owners.</h2>
+        </div>
+
+        <div class="lw-faq-list" data-reveal>
+          <details class="lw-faq-item" open>
+            <summary>I already have an Instagram or Facebook page — why do I need a website?</summary>
+            <p>Social media is great for discovery, but new local customers search Google first when they’re ready to buy. A website gives you a permanent home you own, puts your hours, prices, and booking button in one place, and turns social clicks into real orders without losing people in DMs.</p>
+          </details>
+          <details class="lw-faq-item">
+            <summary>Do I need to know how to code or hire a designer?</summary>
+            <p>Not at all. Pick a template, click any text or photo to change it, and publish. You can start in Simple Mode with a friendly walkthrough — and if you ever hire a designer or developer later, they can collaborate right inside the same workspace.</p>
+          </details>
+          <details class="lw-faq-item">
+            <summary>How do I get paid when someone orders from my website?</summary>
+            <p>Money goes directly to your own Stripe, PayPal, or Shopify account — or customers can send an itemized order request via email or WhatsApp. Likha Web takes 0% commission on your sales.</p>
+          </details>
+          <details class="lw-faq-item">
+            <summary>Can I use my own domain name like mybusiness.com?</summary>
+            <p>Yes. Publish directly to Cloudflare Pages or GitHub Pages and attach your own custom domain with free automatic HTTPS.</p>
+          </details>
+          <details class="lw-faq-item">
+            <summary>Is it really free to start, and what if I ever want to leave?</summary>
+            <p>Yes — you can start building in your browser right away with no credit card. Unlike closed builders that hold your site hostage, you can download your complete website files anytime and host them anywhere you want.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. DEEP TECHNICAL SECTION FOR DEVELOPERS & IT TEAMS -->
     <section class="lw-roadmap lw-dev-section" id="under-the-hood" aria-labelledby="dev-title">
       <div class="lw-container">
         <div class="lw-section-head" data-reveal>
           <p class="lw-eyebrow">Under the hood · For developers &amp; IT teams</p>
           <h2 id="dev-title" class="lw-display">
-            WYSIWYG for your team.<br>
-            <span class="lw-muted-inline">Real engineering for your devs.</span>
+            Clean static output.<br>
+            <span class="lw-muted-inline">Modern edge architecture.</span>
           </h2>
           <p class="lw-lead">
-            Unlike legacy proprietary builders that trap your business inside bloated runtimes and closed ecosystems, Likha Web is 100% Free &amp; Open Source (AGPL-3.0), actively developed, and engineered so frontend and backend work stays effortless.
+            Built on TypeScript, GrapesJS, and Cloudflare Workers + D1 + Durable Objects. Licensed under AGPL-3.0-only so medium-business engineering teams get full auditability, zero vendor lock-in, and WYSIWYG workflows that eliminate routine frontend tickets.
           </p>
+        </div>
+
+        <!-- Technical Code + Responsive Breakpoint Showcase -->
+        <div class="lw-dev-showcase" data-reveal>
+          <div class="lw-code-mockup" aria-label="Sample exported static HTML and CSP security headers">
+            <div class="lw-code-head">
+              <span><strong>Exported Static Bundle</strong> · dist/site.zip</span>
+              <em>0 KB proprietary runtime</em>
+            </div>
+            <pre><code><span class="c-dim">// _headers (generated automatically on export)</span>
+/*
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'self';
+    script-src 'none'; connect-src 'none';
+
+<span class="c-dim">// Clean semantic HTML + CSS Design Tokens</span>
+&lt;section class="wrap" data-likha-tags="#menu"&gt;
+  &lt;h2&gt;Seasonal Menu&lt;/h2&gt;
+  &lt;div class="grid"&gt;...&lt;/div&gt;
+&lt;/section&gt;
+
+<span class="c-dim">// Optional $0 static plugins emitted only when used</span>
+assets/search-index.json   <span class="c-acc">// &lt;= 256 KiB static index</span>
+assets/likha-store.js      <span class="c-acc">// zero-PCI cart handoff</span></code></pre>
+          </div>
+
+          <div class="lw-dev-resp-box">
+            <div class="lw-dev-resp-head">
+              <strong>Live Responsive Engine</strong>
+              <div class="lw-seg-group" role="group" aria-label="Viewport presets">
+                <button type="button" class="lw-seg is-active" data-device-mode="desktop" data-device-width="1280" aria-pressed="true">Desktop</button>
+                <button type="button" class="lw-seg" data-device-mode="tablet" data-device-width="768" aria-pressed="false">Tablet</button>
+                <button type="button" class="lw-seg" data-device-mode="mobile" data-device-width="390" aria-pressed="false">Mobile</button>
+              </div>
+            </div>
+            <div class="lw-dev-slider-bar">
+              <input type="range" min="320" max="1280" value="1280" step="10" data-device-slider aria-label="Viewport width in pixels">
+              <span data-device-readout>1280 px</span>
+              <span>·</span>
+              <span data-device-columns>3 columns</span>
+            </div>
+            <div class="lw-device-frame lw-dev-device-frame" data-device-frame data-mode="desktop">
+              <div class="lw-device-top"><strong>@media breakpoints</strong><span>Fluid CSS Grid</span></div>
+              <div class="lw-device-cards">
+                <article><strong>Tokens</strong><p>Synced `:root` CSS vars</p></article>
+                <article><strong>Layouts</strong><p>Flexbox &amp; Grid</p></article>
+                <article><strong>Export</strong><p>Pure HTML + CSS</p></article>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="lw-dev-grid">
           <article class="lw-road-card" data-reveal>
-            <span class="lw-status-pill is-live">True ownership</span>
-            <h3>Clean static HTML/CSS &amp; zero lock-in</h3>
-            <p>Every exported site ships as pure, readable HTML and CSS with hardened CSP/HSTS <code>_headers</code> — no proprietary runtime tax, no surprise breaking upgrades, and 100% ownership of every file and backup.</p>
+            <span class="lw-status-pill is-live">Architecture</span>
+            <h3>Cloudflare Edge + Durable Objects</h3>
+            <p>Real-time multiplayer collaboration runs on Cloudflare Durable Objects WebSockets with optimistic concurrency, chunked D1 SQLite storage, AES-GCM sealed OAuth tokens, and strict server-side tenant isolation.</p>
           </article>
 
           <article class="lw-road-card" data-reveal>
-            <span class="lw-status-pill is-live">WYSIWYG + Code</span>
-            <h3>Simplifies frontend &amp; backend workflows</h3>
-            <p>Let marketing and ops handle copy, menus, and promos visually while developers manage global CSS design tokens, custom CSS, structured JSON schemas, and zero-backend static indexes — eliminating routine dev tickets.</p>
+            <span class="lw-status-pill is-setup">Transitions &amp; Connectors</span>
+            <h3>Import from Penpot, GrapesJS &amp; Silex V3</h3>
+            <p>Migrate existing design systems and projects without starting from scratch. Install opt-in GitHub-synced connectors from <code>/plugins</code> for Penpot (<code>.penpot</code> ZIP/JSON), upstream GrapesJS, Silex V3, Chrome Built-in AI (Gemini Nano) / BYOK, Static Search, and Storefronts.</p>
           </article>
 
           <article class="lw-road-card" data-reveal>
-            <span class="lw-status-pill is-setup">Wide ecosystem</span>
-            <h3>Cloudflare, GitHub &amp; modular connectors</h3>
-            <p>Publish directly to Cloudflare Pages or GitHub Pages in one click. Install opt-in GitHub-synced plugins for Silex V3, GrapesJS, Penpot imports, Chrome Built-in AI / BYOK, Static Search, and Zero-Backend Storefronts.</p>
+            <span class="lw-status-pill is-live">CI &amp; Deploy</span>
+            <h3>Direct Cloudflare Pages &amp; GitHub Publishing</h3>
+            <p>Ship atomic commits straight to GitHub repos or upload directly to Cloudflare Pages from the editor. Every publish bundle is statically validated server-side against XSS, path traversal, and unsafe JS primitives.</p>
           </article>
 
           <article class="lw-road-card" data-reveal>
-            <span class="lw-status-pill is-next">FOSS &amp; active</span>
-            <h3>Open source, auditable &amp; constantly evolving</h3>
-            <p>Licensed under AGPL-3.0-only with zero analytics or hidden telemetry. Audit every line on GitHub, self-host on your own Cloudflare account, or stay on our continuously updated cloud edition.</p>
+            <span class="lw-status-pill is-next">FOSS · AGPL-3.0</span>
+            <h3>Open source, auditable &amp; zero lock-in</h3>
+            <p>No proprietary runtime, no analytics, and continuous public development on GitHub. Audit every line, self-host on your own Cloudflare account, or export portable JSON/HTML backups at any time.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- 7. FINALE CTA -->
+    <!-- 9. FINALE CTA -->
     <section class="lw-finale" aria-labelledby="finale-title">
       <div class="lw-finale-glow" aria-hidden="true"></div>
       <div class="lw-container lw-finale-inner" data-reveal>
-        <p class="lw-eyebrow">Ready to grow your business?</p>
-        <h2 id="finale-title" class="lw-finale-title">Build a site that pays for itself.</h2>
+        <p class="lw-eyebrow">Your business, online today.</p>
+        <h2 id="finale-title" class="lw-finale-title">Build a website your customers trust.</h2>
         <div class="lw-hero-cta">
-          <a class="lw-pill lw-pill-primary" href="/dashboard">Open Likha Web</a>
-          <a class="lw-pill lw-pill-ghost" href="/plugins">Explore Plugins</a>
+          <a class="lw-pill lw-pill-primary" href="/dashboard">Start building free</a>
+          <a class="lw-pill lw-pill-ghost" href="/editor?new=studio">Try Studio template</a>
         </div>
       </div>
     </section>
@@ -537,7 +830,7 @@
             <span class="lw-brand-text">Likha <strong>Web</strong></span>
           </a>
           <p class="lw-footer-tagline">
-            A modern visual website builder for growing businesses — built for payments, bookings, team collaboration, and 100% ownership.
+            A modern visual website builder for growing businesses — built for online sales, bookings, team collaboration, and 100% ownership.
           </p>
           <span class="lw-footer-badge">Zero Analytics · 0% Sales Commission · AGPL-3.0</span>
         </div>
@@ -548,8 +841,9 @@
             <li><a href="/dashboard">My Sites Dashboard</a></li>
             <li><a href="/editor?new=studio">Visual Editor</a></li>
             <li><a href="/plugins">Plugin Marketplace</a></li>
-            <li><a href="#roi">ROI Calculator</a></li>
+            <li><a href="#showcase">Example Sites</a></li>
             <li><a href="#templates">Starter Templates</a></li>
+            <li><a href="#faq">Business FAQ</a></li>
           </ul>
         </div>
 
