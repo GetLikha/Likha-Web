@@ -17,15 +17,13 @@ import './ui/onboarding-tour.scss'
 import './ui/collab.scss'
 
 import type { Asset, Block, Component, CssRule, Editor, ProjectData } from 'grapesjs'
-import { applyTheme, setTheme } from './ui/theme'
+import { applyTheme } from './ui/theme'
 import {
   animateViewportSwitch,
   applyMotionPreference,
   captureViewportSnapshot,
   installPageTransitions,
-  readMotionPreference,
   RectSnapshot,
-  setMotionPreference,
   triggerMotionClass,
 } from './ui/motion'
 import { createOnboardingTour, shouldAutoStartTour } from './ui/onboarding-tour'
@@ -35,13 +33,12 @@ import { attachContextMenuAndShortcuts, wrapInContainer } from './ui/context-men
 import { syncStatePreview } from './ui/state-preview'
 import { applyRailLabelsForMode, createSimpleModeController, EditorMode, parseEditorMode, readSavedMode, saveEditorMode } from './ui/simple-mode'
 import { BreakpointManager, renderDeviceSelect } from './breakpoints'
-import { resolvePageFilename } from './page-settings'
 import { DesignTokenManager } from './design-tokens'
 import { detachComponentInstance, isDetachableInstance } from './components-manager'
-import { getElementInteraction, htmlUsesInteractiveRuntime, setElementInteraction, syncInteractionsCanvasCss } from './interactions'
+import { getElementInteraction, setElementInteraction, syncInteractionsCanvasCss } from './interactions'
 import { CustomCssManager } from './custom-css'
 import { CssPluginManager, parseCssPluginFile } from './css-plugins'
-import { buildSiteArchive, renderPage } from './site-export'
+import { buildSiteArchive } from './site-export'
 import { LocalCms } from './cms'
 import type { CmsCollection } from './cms-data'
 import { ensureSharedLayout, selectShared, syncSharedLayout } from './shared-layout'
@@ -57,6 +54,8 @@ import { createEditorDialogs, EditorDialogs } from './editor/dialogs'
 import { createEditorPanels, EditorPanels } from './editor/panels'
 import { bindEditorPalette } from './editor/palette-commands'
 import { createFrozenIntegrations, FrozenEditorIntegrations } from './editor/frozen-integrations'
+import { createPreviewController, PreviewController } from './editor/preview-controller'
+import { createProjectDialogs, ProjectDialogs } from './editor/project-dialogs'
 
 const LOCAL_AUTOSAVE_MS = 1_000
 const CLOUD_AUTOSAVE_MS = 30_000
@@ -65,7 +64,6 @@ const PANEL_MIN_WIDTH = { left: 220, right: 240 } as const
 const PANEL_MAX_WIDTH = 420
 
 const ui = createDialogUi()
-const preview = $<HTMLDialogElement>('preview-dialog')
 
 let store: ProjectRepository
 let editor: Editor
@@ -81,7 +79,6 @@ let savedGeneration = 0
 let loading = false
 let pendingSave: Promise<void> | undefined
 let saveTimer: ReturnType<typeof setTimeout> | undefined
-let previewToken: string | undefined
 let fitFrame: number | undefined
 let selectionFrame: number | undefined
 let pendingViewportRect: RectSnapshot | null = null
@@ -89,6 +86,8 @@ let propertySearch: ReturnType<typeof bindPropertySearch> | undefined
 let simpleMode: ReturnType<typeof createSimpleModeController> | undefined
 let onboardingTour: ReturnType<typeof createOnboardingTour> | undefined
 let frozen: FrozenEditorIntegrations | undefined
+let previewController: PreviewController | undefined
+let projectDialogs: ProjectDialogs
 let dialogs: EditorDialogs
 let panels: EditorPanels
 
@@ -214,71 +213,6 @@ async function createProject(name: string, template: boolean, data?: ProjectData
     0,
   )
   await openProject(project)
-}
-
-async function showProjects(): Promise<void> {
-  await save()
-  const records = (await store.list()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  const body = ui.openDialog('Your websites')
-  body.append(element(
-    'p',
-    store.kind === 'local'
-      ? 'Stored on this device, in this browser. Export project files to keep independent backups or move to another device.'
-      : 'Saved privately to your account. Download editable backups for independent safekeeping.',
-  ))
-  const actions = element('div', undefined, 'dialog-actions')
-  actions.append(
-    ui.button('Open site dashboard', () => { location.assign('/dashboard') }),
-    ui.button('New website', () => {
-      const content = ui.openDialog('Create a website')
-      content.append(
-        element('p', 'Start from a responsive studio template or a simple blank page.'),
-        ui.button('Studio template', () => ui.askName('Name your website', 'My studio', name => createProject(name, true)), true),
-        ui.button('Blank website', () => ui.askName('Name your website', 'Untitled website', name => createProject(name, false))),
-      )
-    }, true),
-    ui.button('Import project', () => $<HTMLInputElement>('import-file').click()),
-  )
-  body.append(actions)
-  for (const record of records) {
-    const row = element('article', undefined, 'project-row')
-    row.append(
-      element('h3', record.name),
-      element('small', `Saved ${new Date(record.updatedAt).toLocaleString()} · revision ${record.revision}`),
-    )
-    const controls = element('div', undefined, 'dialog-actions')
-    controls.append(
-      ui.button('Open', async () => {
-        const latest = await store.get(record.id)
-        if (!latest) throw new Error('This project was removed in another tab.')
-        await openProject(latest)
-      }),
-      ui.button('Duplicate', async () => {
-        const latest = await store.get(record.id)
-        if (!latest) throw new Error('This site was removed.')
-        await createProject(`${latest.name.slice(0, 110)} copy`, false, latest.data)
-      }),
-      ui.button('Delete', () => ui.confirmAction(
-        'Delete website?',
-        `Permanently delete “${record.name}” and its local recovery history? Export a project backup first.`,
-        async () => {
-          await store.remove(record.id, record.revision)
-          if (record.id === current.id) {
-            const remaining = await store.list()
-            if (remaining.length) {
-              const next = await store.get(remaining[0].id)
-              if (next) await openProject(next)
-            } else {
-              await createProject('Untitled website', false)
-            }
-          }
-          await showProjects()
-        },
-      )),
-    )
-    row.append(controls)
-    body.append(row)
-  }
 }
 
 function insert(content: string | Record<string, unknown>): void {
@@ -419,43 +353,10 @@ function showTab(tab: string): void {
   }
 }
 
-function renderPreview(index: number): void {
-  const frame = preview.querySelector('iframe')!
-  const paths = editor.Pages.getAll().map((page, at) => resolvePageFilename(page, at))
-  const html = renderPage(editor, index, current.name)
-  const needsMotion = htmlUsesInteractiveRuntime(html)
-  const scriptSrc = needsMotion ? `${location.origin}/vibe-preview.js ${location.origin}/likha-motion.js` : `${location.origin}/vibe-preview.js`
-  const csp = `default-src 'none'; script-src ${scriptSrc}; style-src 'unsafe-inline'; img-src data: https:; media-src https:; font-src https:; form-action 'none'; base-uri 'none'`
-  const navigation = `<script src="${location.origin}/vibe-preview.js" data-token="${previewToken}" data-pages="${encodeURIComponent(JSON.stringify(paths))}" data-page="${paths[index]}"></script>${needsMotion ? `<script defer src="${location.origin}/likha-motion.js"></script>` : ''}`
-  frame.srcdoc = html
-    .replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`)
-    .replace('</body>', `${navigation}</body>`)
-}
-
 async function exportSite(): Promise<void> {
   const zip = await buildSiteArchive(editor, current.name)
   downloadBlob('website.zip', zip as BlobPart, 'application/zip')
   ui.notify('Website ZIP is ready. Download a separate editable project backup to keep your design and drafts private.')
-}
-
-async function historyDialog(): Promise<void> {
-  await save()
-  const records = await store.history(current.id)
-  const body = ui.openDialog('Version history')
-  body.append(element(
-    'p',
-    `The ${store.historyVersions} most recent saves ${store.kind === 'cloud' ? 'in your workspace' : 'in this browser'}. Restoring creates a new revision; it does not erase later snapshots.`,
-  ))
-  records.forEach(record => body.append(ui.button(
-    `Revision ${record.revision} · ${new Date(record.updatedAt).toLocaleString()}`,
-    () => ui.confirmAction('Restore revision?', 'Your current saved work remains in recovery history.', async () => {
-      const version = await store.version(current.id, record.revision)
-      if (!version) throw new Error('This revision is no longer retained.')
-      validateProject(version.data)
-      const restored = await store.save({ ...current, name: version.name, data: version.data }, current.revision)
-      await openProject(restored)
-    }),
-  )))
 }
 
 async function applyCms(next: ReturnType<LocalCms['get']>): Promise<void> {
@@ -511,7 +412,7 @@ function applyEditorMode(next: EditorMode, options: { announce?: boolean; persis
 }
 
 function bindControls(): void {
-  ui.action($('projects'), showProjects)
+  ui.action($('projects'), projectDialogs.showProjects)
   ui.action($('rename'), () => ui.askName('Rename website', current.name, async name => {
     await save()
     current = { ...current, name }
@@ -616,54 +517,17 @@ function bindControls(): void {
   ui.action($('edit-footer'), () => { selectShared(editor, 'footer'); closeMobilePanels(); togglePanel('right', true) })
   ui.action($('sync-layout'), () => { ensureSharedLayout(editor); changed(); ui.notify('Shared header and footer are present on every page.') })
 
-  ui.action($('preview'), () => {
-    snapshot()
-    previewToken = crypto.randomUUID()
-    renderPreview(editor.Pages.getAll().indexOf(editor.Pages.getSelected()!))
-    preview.showModal()
-  })
-  ui.action($('preview-close'), () => preview.close())
-  preview.addEventListener('close', () => { previewToken = undefined; preview.querySelector('iframe')!.srcdoc = '' })
-  window.addEventListener('message', event => {
-    const frame = preview.querySelector('iframe')!
-    if (!preview.open || event.source !== frame.contentWindow || event.origin !== 'null' || !previewToken || event.data?.token !== previewToken || event.data?.type !== 'vibe:preview:navigate') return
-    const index = editor.Pages.getAll().findIndex((page, at) => resolvePageFilename(page, at) === event.data.path)
-    if (index >= 0) renderPreview(index)
-    else ui.notify('External destinations open from your exported website. Preview stays inside this project.')
+  previewController = createPreviewController({
+    ui,
+    getEditor: () => editor,
+    getProjectName: () => current.name,
+    validateBeforePreview: () => { snapshot() },
   })
 
   ui.action($('modal-close'), ui.closeDialog)
   ui.action($('toggle-left'), () => togglePanel('left'))
   ui.action($('toggle-right'), () => togglePanel('right'))
-  ui.action($('more'), () => {
-    const body = ui.openDialog('Website options')
-    const actions = element('div', undefined, 'dialog-actions')
-    actions.append(
-      ui.button('Export editable project', exportProject),
-      ui.button('Import project', () => $<HTMLInputElement>('import-file').click()),
-      ui.button('Recovery history', historyDialog),
-      ui.button('Switch light / dark theme', () => {
-        setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
-      }),
-      ui.button(`Motion: ${readMotionPreference() === 'reduced' ? 'Reduced' : 'Smooth'}`, () => {
-        const next = readMotionPreference() === 'reduced' ? 'auto' : 'reduced'
-        setMotionPreference(next)
-        ui.closeDialog()
-        ui.notify(next === 'reduced' ? 'Reduced motion enabled for lower-power performance.' : 'Smooth animations enabled.')
-      }),
-      ui.button('Replay guided tour', () => { ui.closeDialog(); onboardingTour?.start(0) }),
-      ui.button('Keyboard shortcuts', () => {
-        const content = ui.openDialog('Keyboard shortcuts')
-        content.append(element('p', 'Ctrl / Cmd + K: search pages, tools and settings. Ctrl / Cmd + S: save. Ctrl / Cmd + Z: undo. Ctrl / Cmd + Shift + Z or Y: redo. Ctrl / Cmd + C, X, V: copy, cut and paste elements. Ctrl / Cmd + D: duplicate. Delete / Backspace: remove selection. Right-click canvas: element context menu. Escape: select parent or close dialog. Double-click text: edit inline. Arrow keys on panel dividers: resize panels.'))
-      }),
-    )
-    body.append(actions, element('p', `Likha Web — part of the Likha online presence suite (getlikha.com). Based on Silex by lexoyo and Silex Labs. Free software under AGPLv3. ${store.kind === 'cloud' ? 'You are using a private cloud workspace.' : 'You are using browser-local storage.'} Direct publishing connections and live collaboration are still in development.`))
-    const source = element('a', 'Upstream source and credits')
-    source.href = 'https://github.com/silexlabs/Silex'
-    source.target = '_blank'
-    source.rel = 'noopener noreferrer'
-    body.append(source)
-  })
+  ui.action($('more'), projectDialogs.openWebsiteOptions)
 
   document.querySelectorAll<HTMLElement>('[data-tab]').forEach(btn => ui.action(btn, () => {
     if (btn.getAttribute('aria-pressed') === 'true' && !document.body.classList.contains('left-closed')) togglePanel('left', false)
@@ -965,16 +829,26 @@ async function start(): Promise<void> {
     onMoveUp: () => $('move-up').click(),
     onMoveDown: () => $('move-down').click(),
   })
-  editor.on('destroy', () => { frozen?.dispose(); contextMenu.dispose(); simpleMode?.dispose(); onboardingTour?.stop() })
+  editor.on('destroy', () => { frozen?.dispose(); previewController?.dispose(); contextMenu.dispose(); simpleMode?.dispose(); onboardingTour?.stop() })
   editor.on('vibe:cms:change', () => { changed(); panels.renderPages(); panels.renderCms() })
 
+  projectDialogs = createProjectDialogs({
+    ui,
+    getStore: () => store,
+    getCurrent: () => current,
+    save,
+    openProject,
+    createProject,
+    exportProject,
+    replayTour: () => onboardingTour?.start(0),
+  })
   bindControls()
   bindEditorPalette({
     editor,
     dialogs,
     save,
     exportProject,
-    historyDialog,
+    historyDialog: projectDialogs.historyDialog,
     showTab,
     togglePanel,
     applyEditorMode,
