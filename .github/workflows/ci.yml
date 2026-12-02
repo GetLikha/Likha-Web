@@ -1,8 +1,9 @@
-name: Silex Vibe checks
+name: Likha Web checks
 on:
   pull_request:
+    branches: [main, 'stabilization/**', 'codex/**']
   push:
-    branches: [main, 'codex/**']
+    branches: [main, 'stabilization/**', 'codex/**']
 permissions:
   contents: read
 concurrency:
