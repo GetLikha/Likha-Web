@@ -38,5 +38,37 @@
     "tag": "v1",
     "new_sqlite_classes": ["CollabRoom"]
   }],
-  "triggers": { "crons": ["0 3 * * *"] }
+  "triggers": { "crons": ["0 3 * * *"] },
+  "env": {
+    "production": {
+      "name": "likha-web",
+      "workers_dev": false,
+      "routes": [{
+        "pattern": "web.getlikha.com",
+        "custom_domain": true
+      }],
+      "vars": {
+        "APP_ORIGIN": "https://web.getlikha.com",
+        "ENVIRONMENT": "production",
+        "REGISTRATION_MODE": "invite",
+        "MAX_USERS": "20",
+        "MAX_SITES_PER_USER": "3",
+        "MAX_STORAGE_BYTES": "67108864",
+        "EMAIL_DAILY_LIMIT": "50"
+      },
+      "d1_databases": [{
+        "binding": "DB",
+        "database_name": "likha-web-prod",
+        "database_id": "f3d1c3da-4947-4493-8a35-e03a672dae2f",
+        "migrations_dir": "server/vibe/migrations"
+      }],
+      "durable_objects": {
+        "bindings": [{
+          "name": "COLLAB_ROOM",
+          "class_name": "CollabRoom"
+        }]
+      },
+      "triggers": { "crons": ["0 3 * * *"] }
+    }
+  }
 }
