@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Likha Web Privacy & Cookies Policy — zero analytics, zero ad tracking, and full transparency on Cloudflare, Google, GitHub, and Brevo.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Privacy &amp; Cookies Policy — Likha Web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='4' width='17' height='17' rx='2.5' fill='%23CE1126'/%3E%3Crect x='6' y='13' width='17' height='17' rx='2.5' fill='%23FBD116'/%3E%3Crect x='1' y='1' width='17' height='17' rx='2.5' fill='%230038A8'/%3E%3C/svg%3E">
+  <% for (const css of htmlWebpackPlugin.files.css) { %><link rel="stylesheet" href="<%= css %>"><% } %>
+</head>
+<body class="lw-home lw-doc-page">
+  <a class="lw-skip" href="#main">Skip to content</a>
+  <header class="lw-nav" role="banner">
+    <div class="lw-nav-inner">
+      <a class="lw-brand" href="/" aria-label="Likha Web home">
+        <span class="lw-mark likha-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24" focusable="false"><rect x="13" y="4" width="17" height="17" rx="2.5" fill="#CE1126"/><rect x="6" y="13" width="17" height="17" rx="2.5" fill="#FBD116"/><rect x="1" y="1" width="17" height="17" rx="2.5" fill="#0038A8"/></svg></span>
+        <span class="lw-brand-text">Likha <strong>Web</strong></span>
+      </a>
+      <nav class="lw-nav-links" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/privacy" aria-current="page">Privacy &amp; Cookies</a>
+        <a href="/security">Security</a>
+        <a href="/terms">Terms</a>
+      </nav>
+      <div class="lw-nav-actions">
+        <button type="button" class="lw-theme-btn" data-theme-toggle aria-label="Switch color theme" aria-pressed="false">
+          <svg class="lw-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="lw-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="lw-pill lw-pill-primary lw-pill-sm" href="/dashboard">Open Likha Web</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="lw-doc-main">
+    <div class="lw-container lw-doc-wrap">
+      <p class="lw-eyebrow">Transparency &amp; Privacy</p>
+      <h1 class="lw-display">Privacy &amp; Cookies Policy</h1>
+      <p class="lw-lead">Last updated: December 2026 · Plain English, zero fine-print traps.</p>
+
+      <section class="lw-doc-card">
+        <h2>1. Zero Analytics &amp; Zero Tracking</h2>
+        <p><strong>Likha Web does not collect any form of behavioral analytics, telemetry, ad pixels, or session replays.</strong> We do not run Google Analytics, Meta Pixel, Hotjar, or third-party advertising trackers, and we never sell or rent your data.</p>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>2. Cookies &amp; Browser Storage We Use</h2>
+        <p>By default, every optional cookie preference is <strong>OFF</strong>. You can review or change your selection anytime using <button type="button" class="lw-inline-link" data-open-cookie-settings>Cookie settings</button>.</p>
+        <ul>
+          <li><strong>Strictly Necessary (Always On):</strong> HttpOnly session and CSRF/OAuth state cookies when you sign in to a Cloud Workspace, plus your saved cookie consent choice in <code>localStorage</code>.</li>
+          <li><strong>Optional Preferences (Off by Default):</strong> Remembers manual light/dark theme or ROI currency overrides if you choose to enable it.</li>
+          <li><strong>Analytics &amp; Marketing:</strong> None. Permanently disabled.</li>
+          <li><strong>Local Edition Projects:</strong> If you use Likha Web without signing in, your sites stay strictly inside your browser’s <code>IndexedDB</code> and never leave your device unless you export or publish them.</li>
+        </ul>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>3. Third-Party Services &amp; Subprocessors</h2>
+        <p>Likha Web relies on a minimal set of reputable infrastructure providers only when you use the corresponding feature:</p>
+        <ul>
+          <li><strong>Cloudflare (Workers, D1, Durable Objects, DNS/SSL):</strong> Hosts <code>web.getlikha.com</code>, stores encrypted Cloud Workspace projects, protects against DDoS/abuse, and reads a transient edge country code (<code>request.cf.country</code>) to display your local currency on the homepage ROI calculator without storing your IP address.</li>
+          <li><strong>Google (Optional OAuth Sign-In):</strong> Only contacted if you click <em>Sign in with Google</em>. We receive your verified email address and display name to authenticate your account.</li>
+          <li><strong>GitHub (Optional OAuth, Direct Publishing &amp; Plugin Releases):</strong> Only contacted if you connect GitHub for sign-in/publishing, or when you open <code>/plugins</code> to check live public release versions from <code>api.github.com</code>.</li>
+          <li><strong>Brevo (Optional Transactional Email):</strong> Only used to deliver one-time sign-in verification codes and team workspace invitations — never marketing newsletters.</li>
+          <li><strong>Hosted Payment Providers on Your Published Sites:</strong> When you add Stripe Payment Links, PayMongo Links, PayPal, or Shopify links to a website you build, your customers check out directly on those providers’ hosted pages. Likha Web never processes or stores payment card numbers.</li>
+        </ul>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>4. Your Rights &amp; Data Deletion</h2>
+        <p>You own 100% of every site, image, and export you create. You can export a full portable backup or delete your Cloud Workspace account and all stored site revisions at any time from your account settings, or email <a href="mailto:privacy@getlikha.com">privacy@getlikha.com</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="lw-footer">
+    <div class="lw-container lw-footer-bottom">
+      <p class="lw-footer-meta">By <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">Likha</a> · <a href="/">Home</a> · <a href="/security">Security</a> · <a href="/terms">Terms</a> · <button type="button" class="lw-inline-link" data-open-cookie-settings>Cookie settings</button></p>
+      <a class="lw-back-top" href="/">← Back to Likha Web</a>
+    </div>
+  </footer>
+  <% for (const js of htmlWebpackPlugin.files.js) { %><script defer src="<%= js %>"></script><% } %>
+</body>
+</html>

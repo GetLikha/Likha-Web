@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Likha Web Security & Trust — hardened static exports, strict CSP/HSTS, zero-PCI payment handoffs, and tenant isolation.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Security &amp; Trust — Likha Web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='4' width='17' height='17' rx='2.5' fill='%23CE1126'/%3E%3Crect x='6' y='13' width='17' height='17' rx='2.5' fill='%23FBD116'/%3E%3Crect x='1' y='1' width='17' height='17' rx='2.5' fill='%230038A8'/%3E%3C/svg%3E">
+  <% for (const css of htmlWebpackPlugin.files.css) { %><link rel="stylesheet" href="<%= css %>"><% } %>
+</head>
+<body class="lw-home lw-doc-page">
+  <a class="lw-skip" href="#main">Skip to content</a>
+  <header class="lw-nav" role="banner">
+    <div class="lw-nav-inner">
+      <a class="lw-brand" href="/" aria-label="Likha Web home">
+        <span class="lw-mark likha-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24" focusable="false"><rect x="13" y="4" width="17" height="17" rx="2.5" fill="#CE1126"/><rect x="6" y="13" width="17" height="17" rx="2.5" fill="#FBD116"/><rect x="1" y="1" width="17" height="17" rx="2.5" fill="#0038A8"/></svg></span>
+        <span class="lw-brand-text">Likha <strong>Web</strong></span>
+      </a>
+      <nav class="lw-nav-links" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/privacy">Privacy &amp; Cookies</a>
+        <a href="/security" aria-current="page">Security</a>
+        <a href="/terms">Terms</a>
+      </nav>
+      <div class="lw-nav-actions">
+        <button type="button" class="lw-theme-btn" data-theme-toggle aria-label="Switch color theme" aria-pressed="false">
+          <svg class="lw-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="lw-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="lw-pill lw-pill-primary lw-pill-sm" href="/dashboard">Open Likha Web</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="lw-doc-main">
+    <div class="lw-container lw-doc-wrap">
+      <p class="lw-eyebrow">Protected by Design</p>
+      <h1 class="lw-display">Security &amp; Trust</h1>
+      <p class="lw-lead">Enterprise-grade static security for small and medium businesses — verified automatically on every build.</p>
+
+      <section class="lw-doc-card">
+        <h2>1. Hardened Static Exports</h2>
+        <p>Websites built in Likha Web export as pure static HTML and CSS with a strict <code>_headers</code> Content Security Policy (<code>script-src 'none'</code> by default, upgrading only to <code>'self'</code> for audited built-in search/cart/motion runtimes). There is no vulnerable database or server plugin surface on your live public site.</p>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>2. Zero PCI Card Exposure</h2>
+        <p>Our Zero-Backend Storefront hands customers directly to PCI-DSS-compliant hosted checkouts (Stripe Payment Links, PayMongo Links, PayPal, or Shopify). Neither Likha Web nor your static site ever touches or stores raw credit card numbers.</p>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>3. Workspace Isolation &amp; Role Enforcement</h2>
+        <p>Every Cloud Workspace API route and real-time collaboration WebSocket enforces server-side tenant isolation, Origin/CSRF verification, encrypted OAuth tokens (AES-GCM), and strict Owner / Admin / Editor / Viewer roles.</p>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>4. Responsible Disclosure</h2>
+        <p>Found a security issue? Report it privately via GitHub Security Advisories on <a href="https://github.com/GetLikha/Likha-Web/security" target="_blank" rel="noopener noreferrer">GetLikha/Likha-Web</a> or email <a href="mailto:security@getlikha.com">security@getlikha.com</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="lw-footer">
+    <div class="lw-container lw-footer-bottom">
+      <p class="lw-footer-meta">By <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">Likha</a> · <a href="/">Home</a> · <a href="/privacy">Privacy &amp; Cookies</a> · <a href="/terms">Terms</a> · <button type="button" class="lw-inline-link" data-open-cookie-settings>Cookie settings</button></p>
+      <a class="lw-back-top" href="/">← Back to Likha Web</a>
+    </div>
+  </footer>
+  <% for (const js of htmlWebpackPlugin.files.js) { %><script defer src="<%= js %>"></script><% } %>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Likha Web Terms of Service — 100% content ownership, AGPL-3.0 open-source license, and fair free-tier usage.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Terms of Service — Likha Web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='4' width='17' height='17' rx='2.5' fill='%23CE1126'/%3E%3Crect x='6' y='13' width='17' height='17' rx='2.5' fill='%23FBD116'/%3E%3Crect x='1' y='1' width='17' height='17' rx='2.5' fill='%230038A8'/%3E%3C/svg%3E">
+  <% for (const css of htmlWebpackPlugin.files.css) { %><link rel="stylesheet" href="<%= css %>"><% } %>
+</head>
+<body class="lw-home lw-doc-page">
+  <a class="lw-skip" href="#main">Skip to content</a>
+  <header class="lw-nav" role="banner">
+    <div class="lw-nav-inner">
+      <a class="lw-brand" href="/" aria-label="Likha Web home">
+        <span class="lw-mark likha-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24" focusable="false"><rect x="13" y="4" width="17" height="17" rx="2.5" fill="#CE1126"/><rect x="6" y="13" width="17" height="17" rx="2.5" fill="#FBD116"/><rect x="1" y="1" width="17" height="17" rx="2.5" fill="#0038A8"/></svg></span>
+        <span class="lw-brand-text">Likha <strong>Web</strong></span>
+      </a>
+      <nav class="lw-nav-links" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/privacy">Privacy &amp; Cookies</a>
+        <a href="/security">Security</a>
+        <a href="/terms" aria-current="page">Terms</a>
+      </nav>
+      <div class="lw-nav-actions">
+        <button type="button" class="lw-theme-btn" data-theme-toggle aria-label="Switch color theme" aria-pressed="false">
+          <svg class="lw-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="lw-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="lw-pill lw-pill-primary lw-pill-sm" href="/dashboard">Open Likha Web</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="lw-doc-main">
+    <div class="lw-container lw-doc-wrap">
+      <p class="lw-eyebrow">Fair &amp; Transparent</p>
+      <h1 class="lw-display">Terms of Service</h1>
+      <p class="lw-lead">Last updated: December 2026 · Built for businesses that value true ownership.</p>
+
+      <section class="lw-doc-card">
+        <h2>1. You Own 100% of Your Websites</h2>
+        <p>Every headline, photo, product catalog, and exported HTML/CSS file you create with Likha Web belongs exclusively to you. You can export your site and host it anywhere at any time with zero lock-in fees.</p>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>2. Open-Source Software License</h2>
+        <p>Likha Web is free and open-source software licensed under the <strong>GNU Affero General Public License v3.0 (AGPL-3.0-only)</strong>, based on Silex by lexoyo and Silex Labs. Complete source code is publicly available at <a href="https://github.com/GetLikha/Likha-Web" target="_blank" rel="noopener noreferrer">github.com/GetLikha/Likha-Web</a>.</p>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>3. Responsible &amp; Acceptable Use</h2>
+        <p>Please do not use Likha Web Cloud Workspaces to host malware, phishing pages, illegal content, or automated abuse against our free-tier infrastructure. We reserve the right to suspend abusive accounts to keep the platform fast and free for legitimate businesses.</p>
+      </section>
+
+      <section class="lw-doc-card">
+        <h2>4. Payments &amp; Third-Party Checkout Links</h2>
+        <p>Likha Web charges <strong>0% sales commission</strong> on orders made through your site. When you connect Stripe, PayMongo, PayPal, or Shopify links, your merchant relationship and payment processing terms remain directly between your business and that payment provider.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="lw-footer">
+    <div class="lw-container lw-footer-bottom">
+      <p class="lw-footer-meta">By <a href="https://getlikha.com" target="_blank" rel="noopener noreferrer">Likha</a> · <a href="/">Home</a> · <a href="/privacy">Privacy &amp; Cookies</a> · <a href="/security">Security</a> · <button type="button" class="lw-inline-link" data-open-cookie-settings>Cookie settings</button></p>
+      <a class="lw-back-top" href="/">← Back to Likha Web</a>
+    </div>
+  </footer>
+  <% for (const js of htmlWebpackPlugin.files.js) { %><script defer src="<%= js %>"></script><% } %>
+</body>
+</html>

@@ -1739,3 +1739,445 @@ html { scroll-behavior: smooth; }
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   SMB Interactive Previews, ROI Calculator, Developer Section, Docs & Cookie Banner
+   ========================================================================== */
+
+.lw-mini-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+
+  button {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+
+    &.is-active {
+      background: #0038a8;
+      border-color: #0038a8;
+      color: #fff;
+    }
+  }
+}
+
+.lw-pay-preview {
+  display: grid;
+  gap: 10px;
+}
+
+.lw-pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+
+  span {
+    font-weight: 700;
+    color: #fbd116;
+  }
+}
+
+.lw-pay-cta {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0038a8, #1a56db);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lw-demo-search-bar {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  opacity: 0.9;
+}
+
+/* Interactive ROI Calculator */
+.lw-roi-shell {
+  display: grid;
+  gap: 24px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 26px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+
+  [data-theme='dark'] & {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.lw-roi-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.lw-roi-currency-wrap select {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  [data-theme='dark'] & {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: #111622;
+  }
+}
+
+.lw-roi-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.lw-roi-slider-row {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    accent-color: #0038a8;
+  }
+}
+
+.lw-roi-region-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.lw-roi-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.lw-roi-stat {
+  display: grid;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+
+  [data-theme='dark'] & {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  span {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.72;
+  }
+
+  strong {
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  small {
+    font-size: 12.5px;
+    opacity: 0.72;
+  }
+
+  &.is-highlight {
+    background: linear-gradient(135deg, #0038a8, #1d4ed8);
+    color: #fff;
+    border-color: transparent;
+
+    span,
+    small {
+      opacity: 0.88;
+    }
+  }
+}
+
+.lw-dev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+/* Fancy Multi-Column Footer */
+.lw-footer-fancy {
+  padding: 56px 0 32px;
+  border-top: 1px solid rgba(128, 138, 156, 0.2);
+}
+
+.lw-footer-columns {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 32px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid rgba(128, 138, 156, 0.18);
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  @media (max-width: 540px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lw-footer-tagline {
+  margin: 12px 0 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  opacity: 0.75;
+  max-width: 340px;
+}
+
+.lw-footer-badge {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 138, 156, 0.3);
+  opacity: 0.85;
+}
+
+.lw-footer-col {
+  h3 {
+    margin: 0 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.65;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  a,
+  button {
+    font-size: 13.5px;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.82;
+
+    &:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+  }
+}
+
+.lw-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 22px;
+}
+
+.lw-inline-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Legal & Trust Document Pages (/privacy, /terms, /security) */
+.lw-doc-main {
+  padding: 112px 0 72px;
+}
+
+.lw-doc-wrap {
+  max-width: 780px;
+  display: grid;
+  gap: 20px;
+}
+
+.lw-doc-card {
+  padding: 24px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.035);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+
+  [data-theme='dark'] & {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+  }
+
+  p,
+  li {
+    font-size: 14.5px;
+    line-height: 1.65;
+    opacity: 0.88;
+  }
+
+  ul {
+    margin: 10px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+  }
+}
+
+/* Non-Invasive Privacy-First Cookie Banner */
+.lw-cookie-banner {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 95;
+  width: min(390px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+  display: grid;
+  gap: 10px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  [data-theme='dark'] & {
+    background: #121722;
+    color: #f1f5f9;
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.lw-cookie-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.lw-cookie-zero {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 56, 168, 0.12);
+  color: #0038a8;
+
+  [data-theme='dark'] & {
+    background: rgba(251, 209, 22, 0.16);
+    color: #fbd116;
+  }
+}
+
+.lw-cookie-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  opacity: 0.84;
+
+  a {
+    color: inherit;
+    font-weight: 600;
+  }
+}
+
+.lw-cookie-toggles {
+  display: grid;
+  gap: 6px;
+}
+
+.lw-cookie-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+
+  input {
+    margin-top: 2px;
+    accent-color: #0038a8;
+  }
+
+  small {
+    display: block;
+    opacity: 0.72;
+  }
+}
+
+.lw-cookie-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.lw-cookie-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 138, 156, 0.35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.lw-cookie-reject {
+    background: #0038a8;
+    border-color: #0038a8;
+    color: #fff;
+  }
+}

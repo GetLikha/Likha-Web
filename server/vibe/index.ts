@@ -72,6 +72,11 @@ export default {
       if (request.method !== 'GET') requireOrigin(request, env)
 
       const path = url.pathname
+      if (path === '/api/region' && request.method === 'GET') {
+        const cf = (request as Request & { cf?: { country?: unknown } }).cf
+        const rawCountry = typeof cf?.country === 'string' && /^[A-Z]{2}$/i.test(cf.country) ? cf.country.toUpperCase() : 'US'
+        return json({ country: rawCountry })
+      }
       if (path === '/api/config' && request.method === 'GET') {
         return json({
           mode: 'cloud',

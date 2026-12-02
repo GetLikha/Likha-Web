@@ -173,3 +173,81 @@ describe('initHomeThemeSync', () => {
     }
   })
 })
+
+import { calculateBusinessRoi, currencyFromCountryCode, initHomeSmbWidgets } from './home-smb'
+import { initCookieConsent, readCookieConsent } from './ui/cookie-consent'
+
+describe('SMB homepage ROI calculator, IP currency, and cookie consent', () => {
+  it('maps ISO country codes to currencies with USD fallback', () => {
+    expect(currencyFromCountryCode('PH')).toBe('PHP')
+    expect(currencyFromCountryCode('GB')).toBe('GBP')
+    expect(currencyFromCountryCode('DE')).toBe('EUR')
+    expect(currencyFromCountryCode('ZZ')).toBe('USD')
+    expect(currencyFromCountryCode(undefined)).toBe('USD')
+  })
+
+  it('calculates annual and 3-year business ROI savings accurately', () => {
+    const usd = calculateBusinessRoi(50, 40, 'USD')
+    expect(usd.monthlyDisplay).toBe('$50')
+    expect(usd.annualSavingsDisplay).toBe('$840')
+    expect(usd.threeYearSavingsDisplay).toBe('$2,520')
+
+    const php = calculateBusinessRoi(50, 0, 'PHP')
+    expect(php.annualSavingsDisplay).toBe('₱33,600')
+  })
+
+  it('wires interactive payment tabs, #hashtag filter chips, and IP currency fetch', async () => {
+    document.body.innerHTML = `
+      <button data-pay-tab="links" class="is-active" aria-pressed="true"></button>
+      <button data-pay-tab="paypal" aria-pressed="false"></button>
+      <div data-pay-panel="links"></div>
+      <div data-pay-panel="paypal" hidden></div>
+      <div data-demo-search-query></div>
+      <button data-demo-tag="all" class="is-active"></button>
+      <button data-demo-tag="menu"></button>
+      <div data-demo-result="menu"></div>
+      <div data-demo-result="book"></div>
+      <select data-roi-currency><option value="USD">USD</option><option value="PHP">PHP</option></select>
+      <input type="range" value="50" data-roi-bill />
+      <input type="range" value="0" data-roi-orders />
+      <span data-roi-bill-out></span>
+      <span data-roi-orders-out></span>
+      <span data-roi-annual></span>
+      <span data-roi-3yr></span>
+      <p data-roi-region-note></p>
+    `
+
+    const mockFetch = (async () => ({ ok: true, json: async () => ({ country: 'PH' }) })) as unknown as typeof fetch
+    const cleanup = initHomeSmbWidgets(document, mockFetch)
+
+    document.querySelector<HTMLButtonElement>('[data-pay-tab="paypal"]')!.click()
+    expect(document.querySelector<HTMLElement>('[data-pay-panel="paypal"]')!.hidden).toBe(false)
+    expect(document.querySelector<HTMLElement>('[data-pay-panel="links"]')!.hidden).toBe(true)
+
+    document.querySelector<HTMLButtonElement>('[data-demo-tag="menu"]')!.click()
+    expect(document.querySelector<HTMLElement>('[data-demo-result="menu"]')!.hidden).toBe(false)
+    expect(document.querySelector<HTMLElement>('[data-demo-result="book"]')!.hidden).toBe(true)
+
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(document.querySelector<HTMLSelectElement>('[data-roi-currency]')!.value).toBe('PHP')
+    expect(document.querySelector<HTMLElement>('[data-roi-annual]')!.textContent).toBe('₱33,600')
+    cleanup()
+  })
+
+  it('mounts a Consent-O-Matic-friendly cookie prompt defaulting optional preferences to OFF', () => {
+    document.body.innerHTML = '<button data-open-cookie-settings>Cookie settings</button>'
+    const cleanup = initCookieConsent(document)
+
+    const banner = document.getElementById('cookie-consent-banner')!
+    expect(banner.getAttribute('role')).toBe('dialog')
+    expect(banner.getAttribute('data-cookie-consent')).toBe('banner')
+    const prefToggle = banner.querySelector<HTMLInputElement>('[data-cookie-pref-toggle]')!
+    expect(prefToggle.checked).toBe(false)
+
+    banner.querySelector<HTMLButtonElement>('[data-consent-action="reject"]')!.click()
+    expect(banner.hidden).toBe(true)
+    expect(readCookieConsent()?.preferences).toBe(false)
+    expect(readCookieConsent()?.analytics).toBe(false)
+    cleanup()
+  })
+})

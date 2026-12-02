@@ -2,10 +2,14 @@
 import './home.scss'
 import './ui/theme'
 import { initHomeInteractions, initHomeThemeSync } from './home-motion'
+import { initHomeSmbWidgets } from './home-smb'
+import { initCookieConsent } from './ui/cookie-consent'
 
 function bootHome(): void {
   initHomeThemeSync()
   initHomeInteractions()
+  initHomeSmbWidgets()
+  initCookieConsent()
 }
 
 if (document.readyState === 'loading') {
