@@ -12,6 +12,7 @@ import type { LocalSearch } from '../search'
 import type { LocalStore } from '../store'
 import { M2_SITE_BLOCKS } from '../site-blocks'
 import { element } from '../shared/dom'
+import { createPluginIconBadge } from '../ui/plugin-icons'
 import type { DialogUi } from './dialog-helpers'
 import { renderStorePanel } from './store-panel'
 
@@ -26,7 +27,9 @@ export interface EditorPluginsPanelContext {
 function renderSearchConfigSection(ctx: EditorPluginsPanelContext): HTMLElement {
   const section = element('details', undefined, 'editor-plugin-accordion')
   section.open = true
-  section.append(element('summary', 'Client-Side Site Search'))
+  const summary = element('summary')
+  summary.append(createPluginIconBadge('search-connector', 'sm'), element('span', 'Client-Side Site Search'))
+  section.append(summary)
 
   const body = element('div', undefined, 'editor-plugin-body')
   const search = ctx.getSearch()
@@ -118,7 +121,9 @@ export function renderEditorPluginsPanel(ctx: EditorPluginsPanelContext): void {
   if (storeEnabled) {
     const storeSection = element('details', undefined, 'editor-plugin-accordion')
     storeSection.open = true
-    storeSection.append(element('summary', 'Zero-Backend Storefront & Menu'))
+    const storeSummary = element('summary')
+    storeSummary.append(createPluginIconBadge('store-connector', 'sm'), element('span', 'Zero-Backend Storefront & Menu'))
+    storeSection.append(storeSummary)
     const storeContainer = element('div', undefined, 'editor-plugin-body')
     storeSection.append(storeContainer)
     host.append(storeSection)

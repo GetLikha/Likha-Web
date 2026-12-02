@@ -128,11 +128,29 @@ body.left-closed .workspace { grid-template-columns:0 0 minmax(0,1fr) 4px var(--
   overflow: hidden;
 
   > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 10px 12px;
     font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
     background: var(--raised);
+
+    .plugin-icon-badge {
+      display: inline-flex;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      overflow: hidden;
+      flex-shrink: 0;
+
+      svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+    }
   }
 }
 

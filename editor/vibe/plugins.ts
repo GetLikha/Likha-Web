@@ -17,6 +17,7 @@ import './ui/motion.scss'
 import { applyTheme, setTheme } from './ui/theme'
 import { applyMotionPreference, installPageTransitions, staggerCards } from './ui/motion'
 import { installIcons } from './ui/icons'
+import { createPluginIconBadge } from './ui/plugin-icons'
 import { openRepository } from './platform-client'
 import type { ProjectListing, ProjectRepository } from './project-store'
 import { validateProject } from './project-format'
@@ -116,11 +117,13 @@ function renderPluginCards(): void {
 
     const card = element('article', undefined, `plugin-card${installed?.enabled ? '' : ' is-disabled'}`)
     const top = element('div', undefined, 'plugin-card-top')
+    const identity = element('div', undefined, 'plugin-card-identity')
+    identity.append(createPluginIconBadge(manifest.id, 'md'), element('h2', manifest.name))
     const versionBadgeText = installed
       ? `v${installed.installedVersion}${updateAvailable ? ` → v${latestVersion}` : ''}`
       : `v${latestVersion}`
     top.append(
-      element('h2', manifest.name),
+      identity,
       element('span', versionBadgeText, `plugin-version${updateAvailable ? ' has-update' : ''}`),
     )
 
@@ -401,7 +404,8 @@ function buildSiteFeatureSettingsSection(manifest: LikhaPluginManifest): HTMLEle
 
 function openPluginSettings(manifest: LikhaPluginManifest): void {
   const dialog = $<HTMLDialogElement>('plugin-settings-dialog')
-  $('plugin-settings-title').textContent = manifest.name
+  const titleEl = $('plugin-settings-title')
+  titleEl.replaceChildren(createPluginIconBadge(manifest.id, 'sm'), element('span', manifest.name))
   $('plugin-settings-eyebrow').textContent = `${manifest.githubRepo} · SETTINGS & VERSION HISTORY`
   const body = $('plugin-settings-body')
   body.replaceChildren()
