@@ -3285,3 +3285,124 @@ html { scroll-behavior: smooth; }
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Final Homepage V2 Polish — Smooth Responsive Slider, Real Template Shots,
+   Balanced 3-Col Dev Grid + 2-Col GetLikha GitHub Card & Mobile Overflow Fix
+   ========================================================================== */
+
+.lw-carousel-track::-webkit-scrollbar,
+.lw-story-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.lw-carousel-track,
+.lw-story-nav {
+  scrollbar-width: none;
+}
+
+@media (max-width: 960px) {
+  .lw-story-step,
+  .lw-story-step.is-active {
+    transform: none !important;
+  }
+}
+
+.lw-tpl-shot {
+  aspect-ratio: 1200 / 760;
+  overflow: hidden;
+  background: #0d1016;
+  border-bottom: 1px solid rgba(128, 138, 156, 0.16);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.lw-tpl-card:hover .lw-tpl-shot img {
+  transform: scale(1.03);
+}
+
+.lw-dev-device-frame {
+  width: var(--playground-pct, 100%);
+  max-width: 100%;
+  margin: 0 auto;
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width;
+
+  &.is-dragging {
+    transition: none;
+  }
+}
+
+.lw-dev-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lw-github-card {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  border-color: rgba(0, 56, 168, 0.45);
+  background: linear-gradient(145deg, rgba(0, 56, 168, 0.14), rgba(15, 23, 42, 0.04));
+
+  [data-theme='dark'] & {
+    background: linear-gradient(145deg, rgba(0, 56, 168, 0.24), rgba(255, 255, 255, 0.03));
+  }
+
+  @media (max-width: 900px) {
+    grid-column: span 1;
+  }
+}
+
+.lw-gh-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lw-gh-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  h3 {
+    margin: 4px 0 0;
+  }
+}
+
+.lw-gh-repos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  a {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    text-decoration: none;
+    color: inherit;
+    background: rgba(128, 138, 156, 0.14);
+    border: 1px solid rgba(128, 138, 156, 0.28);
+    transition: border-color 160ms ease, background 160ms ease;
+
+    &:hover {
+      border-color: #fbd116;
+      background: rgba(251, 209, 22, 0.14);
+    }
+  }
+}

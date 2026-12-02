@@ -194,68 +194,9 @@ export function initHomeInteractions(doc: Document = document): () => void {
     })
   }
 
-  // Phone gyroscope support (automatic on Android/standard, opt-in button on iOS 13+)
-  const gyroBtn = doc.querySelector<HTMLButtonElement>('[data-gyro-toggle]')
-  const gyroStatus = doc.querySelector<HTMLElement>('[data-gyro-status]')
-  let gyroActive = false
-  let baselineBeta: number | null = null
+  // Desktop mouse-hover 3D tilt only — never prompt mobile visitors for motion permissions.
 
-  const onDeviceOrientation = (event: DeviceOrientationEvent) => {
-    if (reduced) return
-    if (event.gamma === null && event.beta === null) return
-    if (baselineBeta === null && typeof event.beta === 'number' && Number.isFinite(event.beta)) {
-      baselineBeta = clamp(event.beta, 15, 75)
-    }
-    const vec = computeTiltFromOrientation(event.gamma, event.beta, baselineBeta ?? 45)
-    tiltTarget.x = vec.x
-    tiltTarget.y = vec.y
-    scheduleTilt()
-  }
-
-  function enableGyroListener() {
-    if (gyroActive) return
-    gyroActive = true
-    window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true })
-    cleanups.push(() => window.removeEventListener('deviceorientation', onDeviceOrientation))
-    if (gyroBtn) {
-      gyroBtn.setAttribute('aria-pressed', 'true')
-      gyroBtn.classList.add('is-active')
-      gyroBtn.textContent = 'Motion tilt active'
-    }
-    if (gyroStatus) gyroStatus.textContent = 'Tilt your device to explore in 3D'
-  }
-
-  if (!reduced && typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
-    const devOrient = window.DeviceOrientationEvent as unknown as DeviceOrientationEventWithPermission
-    const isCoarsePointer = typeof window.matchMedia === 'function'
-      && window.matchMedia('(pointer: coarse)').matches
-
-    if (typeof devOrient.requestPermission === 'function') {
-      // iOS 13+ requires an explicit user gesture to unlock gyroscope
-      if (gyroBtn) {
-        gyroBtn.hidden = false
-        const onGyroClick = async () => {
-          try {
-            const state = await devOrient.requestPermission?.()
-            if (state === 'granted') {
-              enableGyroListener()
-            } else if (gyroStatus) {
-              gyroStatus.textContent = 'Motion access declined'
-            }
-          } catch {
-            if (gyroStatus) gyroStatus.textContent = 'Motion sensor unavailable'
-          }
-        }
-        gyroBtn.addEventListener('click', onGyroClick)
-        cleanups.push(() => gyroBtn.removeEventListener('click', onGyroClick))
-      }
-    } else if (isCoarsePointer) {
-      // Android / standard mobile devices allow passive orientation without permission prompt
-      enableGyroListener()
-    }
-  }
-
-  // 3. Scroll-driven choreography
+  // 3. Scroll-driven choreography (sticky chapter tracking disabled on <= 960px mobile)
   let scrollRaf = 0
   function updateOnScroll() {
     scrollRaf = 0
@@ -274,14 +215,14 @@ export function initHomeInteractions(doc: Document = document): () => void {
       applyStageTransform()
     }
 
-    if (storyTrack && storySteps.length > 0) {
+    const isDesktopViewport = (window.innerWidth || 1200) > 960
+    const vh = window.innerHeight || 800
+    if (storyTrack && storySteps.length > 0 && isDesktopViewport && storyTrack.offsetHeight > vh * 1.4) {
       const rect = storyTrack.getBoundingClientRect()
-      const vh = window.innerHeight || 800
       const progress = computeScrollProgress(rect.top, rect.height, vh)
-      if (rect.top <= vh * 0.3 && rect.bottom >= vh * 0.5) {
-        manualChapterOverride = false
-      }
-      if (!manualChapterOverride) {
+      // Only update active chapter while the visitor is actively inside the sticky track.
+      if (rect.top <= 0 && rect.bottom >= vh) {
+        if (manualChapterOverride) manualChapterOverride = false
         setActiveChapter(chapterFromProgress(progress, storySteps.length))
       }
       if (storyFill && !reduced) {
@@ -331,13 +272,17 @@ export function initHomeInteractions(doc: Document = document): () => void {
   const columnsReadout = doc.querySelector<HTMLElement>('[data-device-columns]')
   const previewFrame = doc.querySelector<HTMLElement>('[data-device-frame]')
 
-  function applyDeviceWidth(widthPx: number) {
+  function applyDeviceWidth(widthPx: number, animate = true) {
     const clamped = clamp(Math.round(widthPx), 320, 1280)
     const mode = clamped < 560 ? 'mobile' : clamped < 900 ? 'tablet' : 'desktop'
     const cols = mode === 'mobile' ? '1' : mode === 'tablet' ? '2' : '3'
+    // Map 320..1280px cleanly to 46%..100% of the preview container for smooth visual scaling.
+    const pct = 46 + ((clamped - 320) / (1280 - 320)) * 54
 
     if (previewFrame) {
+      previewFrame.classList.toggle('is-dragging', !animate)
       previewFrame.style.setProperty('--playground-width', `${clamped}px`)
+      previewFrame.style.setProperty('--playground-pct', `${pct.toFixed(1)}%`)
       previewFrame.dataset.mode = mode
     }
     if (widthReadout) widthReadout.textContent = `${clamped} px`
@@ -356,7 +301,7 @@ export function initHomeInteractions(doc: Document = document): () => void {
   deviceButtons.forEach(btn => {
     const onClick = () => {
       const w = Number(btn.dataset.deviceWidth)
-      if (Number.isFinite(w)) applyDeviceWidth(w)
+      if (Number.isFinite(w)) applyDeviceWidth(w, true)
     }
     btn.addEventListener('click', onClick)
     cleanups.push(() => btn.removeEventListener('click', onClick))
@@ -365,12 +310,20 @@ export function initHomeInteractions(doc: Document = document): () => void {
   if (widthSlider) {
     const onInput = () => {
       const w = Number(widthSlider.value)
-      if (Number.isFinite(w)) applyDeviceWidth(w)
+      if (Number.isFinite(w)) applyDeviceWidth(w, false)
+    }
+    const onChange = () => {
+      previewFrame?.classList.remove('is-dragging')
     }
     widthSlider.addEventListener('input', onInput)
-    cleanups.push(() => widthSlider.removeEventListener('input', onInput))
+    widthSlider.addEventListener('change', onChange)
+    cleanups.push(() => {
+      widthSlider.removeEventListener('input', onInput)
+      widthSlider.removeEventListener('change', onChange)
+    })
   }
-  applyDeviceWidth(1280)
+  const initialDeviceWidth = (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth < 600) ? 390 : 1280
+  applyDeviceWidth(initialDeviceWidth, false)
 
   // 6. Subtle 3D magnetic tilt on Template & Bento cards (desktop pointer only)
   if (!reduced) {
