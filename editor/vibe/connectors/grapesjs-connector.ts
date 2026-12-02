@@ -224,7 +224,16 @@ export function exportToGrapesJS(projectName: string, data: ProjectData): Grapes
       const key = token.name.startsWith('--') ? token.name : `--${token.name}`
       styleMap[key] = token.value
     }
-    styles.unshift({ selectors: [':root'], style: styleMap })
+    // Merge into an existing :root rule to prevent duplicate :root rules across round-trips.
+    const existingRoot = styles.find(
+      (rule): rule is { selectors: string[]; style: Record<string, string> } =>
+        isPlainObject(rule) && Array.isArray(rule.selectors) && rule.selectors.includes(':root') && isPlainObject(rule.style),
+    )
+    if (existingRoot) {
+      Object.assign(existingRoot.style, styleMap)
+    } else {
+      styles.unshift({ selectors: [':root'], style: styleMap })
+    }
     translated.push(`${tokens.length} Likha design token(s) inlined as a :root CSS rule`)
   }
 

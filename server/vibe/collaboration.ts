@@ -83,7 +83,7 @@ export async function notifyCollabRoom(env: Env, projectId: string, internalPath
     const stub = env.COLLAB_ROOM.get(env.COLLAB_ROOM.idFromName(projectId))
     await stub.fetch(`https://collab.internal${internalPath}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-collab-internal': '1' },
       body: JSON.stringify(payload),
     })
   } catch {
@@ -139,16 +139,17 @@ export async function handleCollabRequest(request: Request, env: Env, auth: Auth
       throw new HttpError(409, 'This site has reached its collaborator limit.')
     }
 
+    // Atomically claim the single-use invite before inserting membership to prevent TOCTOU race redemption.
     const ts = now()
-    const batch = await env.DB.batch([
-      env.DB.prepare('UPDATE project_invites SET accepted_at=? WHERE token_hash=? AND revoked=0 AND accepted_at IS NULL AND expires_at>?')
-        .bind(ts, tokenHash, ts),
-      env.DB.prepare('INSERT INTO project_members(project_id,user_id,role,added_at,added_by) VALUES(?,?,?,?,?) ON CONFLICT(project_id,user_id) DO UPDATE SET role=excluded.role')
-        .bind(project.id, auth.user.id, invite.role, ts, invite.created_by),
-    ])
-    if (!batch[0].meta.changes) {
+    const claimed = await env.DB.prepare(
+      'UPDATE project_invites SET accepted_at=? WHERE token_hash=? AND revoked=0 AND accepted_at IS NULL AND expires_at>? RETURNING id',
+    ).bind(ts, tokenHash, ts).first<{ id: string }>()
+    if (!claimed) {
       throw new HttpError(403, 'This invitation has already been used or expired.')
     }
+    await env.DB.prepare(
+      'INSERT INTO project_members(project_id,user_id,role,added_at,added_by) VALUES(?,?,?,?,?) ON CONFLICT(project_id,user_id) DO UPDATE SET role=excluded.role',
+    ).bind(project.id, auth.user.id, invite.role, ts, invite.created_by).run()
     return json({ projectId: project.id, name: project.name, role: invite.role })
   }
 

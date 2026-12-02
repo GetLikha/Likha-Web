@@ -164,6 +164,8 @@ export async function openFloatingAiCard(host: AiAssistantHost, anchor?: Floatin
 
   // Check Chrome Gemini Nano availability and apply graceful degradation if unsupported.
   const nano = await detectChromeNano()
+  // Abort cleanly if the user already dismissed or replaced this floating card while checking.
+  if (activeCardCleanup !== cleanup) return
   const resolved = resolveEffectiveAiProvider(config, nano)
   statusLine.textContent = resolved.reason
 

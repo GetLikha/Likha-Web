@@ -162,14 +162,18 @@ export default {
   /** Daily scheduled cleanup of expired sessions, challenges, OAuth states, rate-limit buckets, and old invites. */
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const timestamp = now()
-    await env.DB.batch([
-      env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(timestamp),
-      env.DB.prepare('DELETE FROM email_challenges WHERE expires_at<=?').bind(timestamp),
-      env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=?').bind(timestamp),
-      env.DB.prepare('DELETE FROM rate_limits WHERE expires_at<=?').bind(timestamp),
-      env.DB.prepare('DELETE FROM beta_invites WHERE expires_at<?').bind(timestamp - 90 * 86400),
-      env.DB.prepare('DELETE FROM project_invites WHERE expires_at<?').bind(timestamp - 30 * 86400),
-      env.DB.prepare('DELETE FROM organization_invites WHERE expires_at<?').bind(timestamp - 30 * 86400),
-    ])
+    try {
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(timestamp),
+        env.DB.prepare('DELETE FROM email_challenges WHERE expires_at<=?').bind(timestamp),
+        env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=?').bind(timestamp),
+        env.DB.prepare('DELETE FROM rate_limits WHERE expires_at<=?').bind(timestamp),
+        env.DB.prepare('DELETE FROM beta_invites WHERE expires_at<?').bind(timestamp - 90 * 86400),
+        env.DB.prepare('DELETE FROM project_invites WHERE expires_at<?').bind(timestamp - 30 * 86400),
+        env.DB.prepare('DELETE FROM organization_invites WHERE expires_at<?').bind(timestamp - 30 * 86400),
+      ])
+    } catch {
+      console.error(JSON.stringify({ event: 'cron_cleanup_error', ts: new Date().toISOString() }))
+    }
   },
 } satisfies ExportedHandler<Env>

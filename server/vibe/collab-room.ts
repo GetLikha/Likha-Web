@@ -7,6 +7,7 @@
  * it is never written into project data or exported public websites.
  */
 // Likha Web — Copyright (c) 2026 Likha / Asensado. AGPL-3.0-only.
+import { stripControlChars } from '../../editor/vibe/shared/security'
 
 export type CollabRole = 'owner' | 'editor' | 'viewer'
 
@@ -24,6 +25,11 @@ export interface PeerPresence {
 
 const PALETTE = ['#0038a8', '#ce1126', '#0e7490', '#7c3aed', '#047857', '#b45309', '#be185d', '#1d4ed8']
 const MAX_WS_MESSAGE_BYTES = 4096
+const MAX_ROOM_SOCKETS = 40
+
+function cleanText(value: string, maxLen: number): string {
+  return stripControlChars(value).trim().slice(0, maxLen)
+}
 
 function colorForUser(userId: string): string {
   let hash = 0
@@ -76,33 +82,52 @@ export class CollabRoom {
     const url = new URL(request.url)
 
     // Internal room notifications dispatched by the authenticated Worker.
-    if (request.method === 'POST' && url.pathname === '/internal/revision') {
-      const payload = await request.json() as { revision: number; updatedBy: string; updatedById: string; updatedAt: string }
-      this.broadcast({ type: 'revision', ...payload })
-      return new Response('ok')
-    }
-
-    if (request.method === 'POST' && url.pathname === '/internal/chat') {
-      const payload = await request.json() as { message: Record<string, unknown> }
-      this.broadcast({ type: 'chat', message: payload.message })
-      return new Response('ok')
-    }
-
-    if (request.method === 'POST' && url.pathname === '/internal/revoke') {
-      const payload = await request.json() as { userId: string }
-      for (const ws of this.ctx.getWebSockets(payload.userId)) {
-        try { ws.close(4003, 'Access revoked') } catch { /* ignore */ }
+    if (request.method === 'POST' && url.pathname.startsWith('/internal/')) {
+      if (request.headers.get('x-collab-internal') !== '1') {
+        return new Response('Forbidden', { status: 403 })
       }
-      this.broadcastPresence()
-      return new Response('ok')
+      const rawText = await request.text()
+      if (rawText.length > MAX_WS_MESSAGE_BYTES) {
+        return new Response('Payload too large', { status: 413 })
+      }
+      let payload: Record<string, unknown>
+      try {
+        const parsed: unknown = JSON.parse(rawText)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return new Response('Invalid JSON', { status: 400 })
+        }
+        payload = parsed as Record<string, unknown>
+      } catch {
+        return new Response('Invalid JSON', { status: 400 })
+      }
+
+      if (url.pathname === '/internal/revision') {
+        this.broadcast({ type: 'revision', ...payload })
+        return new Response('ok')
+      }
+      if (url.pathname === '/internal/chat') {
+        this.broadcast({ type: 'chat', message: payload.message })
+        return new Response('ok')
+      }
+      if (url.pathname === '/internal/revoke' && typeof payload.userId === 'string') {
+        for (const ws of this.ctx.getWebSockets(payload.userId)) {
+          try { ws.close(4003, 'Access revoked') } catch { /* ignore */ }
+        }
+        this.broadcastPresence()
+        return new Response('ok')
+      }
+      return new Response('Not found', { status: 404 })
     }
 
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('Expected WebSocket upgrade.', { status: 426 })
     }
+    if (this.ctx.getWebSockets().length >= MAX_ROOM_SOCKETS) {
+      return new Response('Collaboration room is at capacity.', { status: 503 })
+    }
 
-    const userId = request.headers.get('x-collab-user-id') || ''
-    const name = (request.headers.get('x-collab-user-name') || 'Collaborator').slice(0, 80)
+    const userId = cleanText(request.headers.get('x-collab-user-id') || '', 100)
+    const name = cleanText(request.headers.get('x-collab-user-name') || 'Collaborator', 80) || 'Collaborator'
     const rawRole = request.headers.get('x-collab-role') || 'viewer'
     const role: CollabRole = rawRole === 'owner' || rawRole === 'editor' ? rawRole : 'viewer'
     if (!userId) return new Response('Missing identity.', { status: 401 })
@@ -153,8 +178,8 @@ export class CollabRoom {
     if (parsed.type === 'presence') {
       const next: PeerPresence = {
         ...current,
-        pageId: typeof parsed.pageId === 'string' ? parsed.pageId.slice(0, 80) : current.pageId,
-        selectedId: typeof parsed.selectedId === 'string' ? parsed.selectedId.slice(0, 120) : current.selectedId,
+        pageId: typeof parsed.pageId === 'string' ? cleanText(parsed.pageId, 80) : current.pageId,
+        selectedId: typeof parsed.selectedId === 'string' ? cleanText(parsed.selectedId, 120) : current.selectedId,
         cursor: parsed.cursor && typeof parsed.cursor === 'object' && !Array.isArray(parsed.cursor)
           ? {
             x: clampCoord((parsed.cursor as Record<string, unknown>).x),
@@ -168,11 +193,13 @@ export class CollabRoom {
     }
   }
 
-  webSocketClose(): void {
+  webSocketClose(ws: WebSocket): void {
+    try { ws.close(1000, 'Closed') } catch { /* already closed */ }
     this.broadcastPresence()
   }
 
-  webSocketError(): void {
+  webSocketError(ws: WebSocket): void {
+    try { ws.close(1011, 'Socket error') } catch { /* already closed */ }
     this.broadcastPresence()
   }
 }

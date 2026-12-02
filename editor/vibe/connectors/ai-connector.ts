@@ -321,12 +321,30 @@ export async function generateWebsiteEdit(
     throw new Error('Fetch API is unavailable in this runtime.')
   }
 
+  const safeProviderFetch = async (label: string, url: string, init: RequestInit): Promise<Record<string, unknown>> => {
+    let res: Response
+    try {
+      res = await fetcher(url, { ...init, signal: AbortSignal.timeout(25_000) })
+    } catch {
+      throw new Error(`Could not reach ${label} (network error or 25s timeout).`)
+    }
+    if (!res.ok) throw new Error(`${label} request failed (HTTP ${res.status}).`)
+    try {
+      const parsed: unknown = await res.json()
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('non-object')
+      }
+      return parsed as Record<string, unknown>
+    } catch {
+      throw new Error(`${label} returned an invalid JSON response.`)
+    }
+  }
+
   if (effectiveProvider === 'ollama') {
     const base = (config.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '')
-    const res = await fetcher(`${base}/api/chat`, {
+    const data = await safeProviderFetch(`Ollama (${base})`, `${base}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(25_000),
       body: JSON.stringify({
         model: config.model || 'llama3.2',
         stream: false,
@@ -335,9 +353,7 @@ export async function generateWebsiteEdit(
           { role: 'user', content: userMessage },
         ],
       }),
-    })
-    if (!res.ok) throw new Error(`Ollama request failed (HTTP ${res.status}). Confirm Ollama is running at ${base}.`)
-    const data = await res.json() as { message?: { content?: string } }
+    }) as { message?: { content?: string } }
     return parseAndSanitizeAiResponse(String(data.message?.content || ''), 'ollama', usedFallback)
   }
 
@@ -346,9 +362,8 @@ export async function generateWebsiteEdit(
   }
 
   if (effectiveProvider === 'openai') {
-    const res = await fetcher('https://api.openai.com/v1/chat/completions', {
+    const data = await safeProviderFetch('OpenAI', 'https://api.openai.com/v1/chat/completions', {
       method: 'POST',
-      signal: AbortSignal.timeout(25_000),
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
         'Content-Type': 'application/json',
@@ -360,16 +375,13 @@ export async function generateWebsiteEdit(
           { role: 'user', content: userMessage },
         ],
       }),
-    })
-    if (!res.ok) throw new Error(`OpenAI request failed (HTTP ${res.status}).`)
-    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> }
+    }) as { choices?: Array<{ message?: { content?: string } }> }
     return parseAndSanitizeAiResponse(String(data.choices?.[0]?.message?.content || ''), 'openai', usedFallback)
   }
 
   if (effectiveProvider === 'anthropic') {
-    const res = await fetcher('https://api.anthropic.com/v1/messages', {
+    const data = await safeProviderFetch('Anthropic', 'https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      signal: AbortSignal.timeout(25_000),
       headers: {
         'x-api-key': config.apiKey,
         'anthropic-version': '2023-06-01',
@@ -381,24 +393,23 @@ export async function generateWebsiteEdit(
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content: userMessage }],
       }),
-    })
-    if (!res.ok) throw new Error(`Anthropic request failed (HTTP ${res.status}).`)
-    const data = await res.json() as { content?: Array<{ text?: string }> }
+    }) as { content?: Array<{ text?: string }> }
     return parseAndSanitizeAiResponse(String(data.content?.[0]?.text || ''), 'anthropic', usedFallback)
   }
 
   // Google Gemini API (BYOK)
   const model = encodeURIComponent(config.model || 'gemini-2.0-flash')
-  const res = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(config.apiKey)}`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(25_000),
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: 'user', parts: [{ text: userMessage }] }],
-    }),
-  })
-  if (!res.ok) throw new Error(`Gemini API request failed (HTTP ${res.status}).`)
-  const data = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }
+  const data = await safeProviderFetch(
+    'Gemini API',
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(config.apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: userMessage }] }],
+      }),
+    },
+  ) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }
   return parseAndSanitizeAiResponse(String(data.candidates?.[0]?.content?.parts?.[0]?.text || ''), 'gemini', usedFallback)
 }

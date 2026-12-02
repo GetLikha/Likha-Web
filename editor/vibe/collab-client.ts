@@ -153,7 +153,9 @@ export class CollabClient {
       try {
         const parsed = JSON.parse(String(event.data)) as Record<string, unknown>
         if (parsed.type === 'presence' && Array.isArray(parsed.peers)) {
-          this.peers = parsed.peers as PeerPresence[]
+          this.peers = (parsed.peers as unknown[]).filter(
+            (p): p is PeerPresence => Boolean(p && typeof p === 'object' && typeof (p as PeerPresence).userId === 'string' && typeof (p as PeerPresence).name === 'string'),
+          )
           this.renderPresence()
         } else if (parsed.type === 'revision' && typeof parsed.revision === 'number') {
           this.opts.onRevision?.({
@@ -163,7 +165,10 @@ export class CollabClient {
             updatedAt: String(parsed.updatedAt || ''),
           })
         } else if (parsed.type === 'chat' && parsed.message && typeof parsed.message === 'object') {
-          this.opts.onChat?.(parsed.message as CollabChatMessage)
+          const msg = parsed.message as Partial<CollabChatMessage>
+          if (typeof msg.body === 'string' && typeof msg.userName === 'string') {
+            this.opts.onChat?.(msg as CollabChatMessage)
+          }
         }
       } catch {
         // Ignore malformed messages.

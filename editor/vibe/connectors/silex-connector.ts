@@ -76,7 +76,18 @@ export function exportToSilexV3(projectName: string, data: ProjectData): SilexV3
       const varName = token.name.startsWith('--') ? token.name : `--${token.name}`
       tokenStyle[varName] = token.value
     }
-    styles.unshift({ selectors: [':root'], style: tokenStyle })
+    // Merge into an existing :root rule to avoid duplicating :root on repeated round-trips.
+    const existingRoot = styles.find(
+      (rule): rule is { selectors: string[]; style: Record<string, string> } =>
+        Boolean(rule && typeof rule === 'object' && Array.isArray((rule as Record<string, unknown>).selectors)
+          && ((rule as Record<string, unknown>).selectors as unknown[]).includes(':root')
+          && (rule as Record<string, unknown>).style && typeof (rule as Record<string, unknown>).style === 'object'),
+    )
+    if (existingRoot) {
+      Object.assign(existingRoot.style, tokenStyle)
+    } else {
+      styles.unshift({ selectors: [':root'], style: tokenStyle })
+    }
     warnings.push(`Translated ${tokens.length} Likha design token(s) into a standard :root CSS rule.`)
   }
 

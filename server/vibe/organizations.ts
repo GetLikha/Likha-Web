@@ -180,23 +180,23 @@ export async function handleOrgRequest(request: Request, env: Env, auth: Authent
       throw new HttpError(409, 'This organization has reached its member limit.')
     }
 
+    // Atomically claim the single-use invite before inserting organization membership to prevent TOCTOU race redemption.
     const ts = now()
-    const batch = await env.DB.batch([
-      env.DB.prepare('UPDATE organization_invites SET accepted_at=? WHERE token_hash=? AND revoked=0 AND accepted_at IS NULL AND expires_at>?')
-        .bind(ts, tokenHash, ts),
-      env.DB.prepare(
-        `INSERT INTO organization_members(org_id,user_id,role,can_publish,can_invite,can_delete_sites,added_at,added_by)
-         VALUES(?,?,?,?,?,?,?,?)
-         ON CONFLICT(org_id,user_id) DO UPDATE SET
-           role = CASE WHEN organization_members.role='owner' THEN 'owner' ELSE excluded.role END,
-           can_publish = excluded.can_publish,
-           can_invite = excluded.can_invite,
-           can_delete_sites = excluded.can_delete_sites`,
-      ).bind(org.id, auth.user.id, invite.role, invite.can_publish, invite.can_invite, invite.can_delete_sites, ts, invite.created_by),
-    ])
-    if (!batch[0].meta.changes) {
+    const claimed = await env.DB.prepare(
+      'UPDATE organization_invites SET accepted_at=? WHERE token_hash=? AND revoked=0 AND accepted_at IS NULL AND expires_at>? RETURNING id',
+    ).bind(ts, tokenHash, ts).first<{ id: string }>()
+    if (!claimed) {
       throw new HttpError(403, 'This invitation has already been used or expired.')
     }
+    await env.DB.prepare(
+      `INSERT INTO organization_members(org_id,user_id,role,can_publish,can_invite,can_delete_sites,added_at,added_by)
+       VALUES(?,?,?,?,?,?,?,?)
+       ON CONFLICT(org_id,user_id) DO UPDATE SET
+         role = CASE WHEN organization_members.role='owner' THEN 'owner' ELSE excluded.role END,
+         can_publish = excluded.can_publish,
+         can_invite = excluded.can_invite,
+         can_delete_sites = excluded.can_delete_sites`,
+    ).bind(org.id, auth.user.id, invite.role, invite.can_publish, invite.can_invite, invite.can_delete_sites, ts, invite.created_by).run()
     return json({ orgId: org.id, name: org.name, role: invite.role })
   }
 

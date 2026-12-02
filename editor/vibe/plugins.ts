@@ -126,11 +126,19 @@ async function handleConnectorImport(file: File): Promise<void> {
   let data: unknown
   let warnings: string[]
 
+  const parseJsonFile = async (targetFile: File): Promise<unknown> => {
+    try {
+      return JSON.parse(await targetFile.text()) as unknown
+    } catch {
+      throw new Error('The selected file is not valid JSON.')
+    }
+  }
+
   if (format === 'penpot') {
     const isZip = /\.penpot$|\.zip$/i.test(file.name) || file.type === 'application/zip'
     const input = isZip
       ? new Uint8Array(await file.arrayBuffer())
-      : (JSON.parse(await file.text()) as Record<string, unknown>)
+      : (await parseJsonFile(file) as Record<string, unknown>)
     const res = importFromPenpot(input, name)
     name = res.name
     data = res.data
@@ -139,7 +147,7 @@ async function handleConnectorImport(file: File): Promise<void> {
       ...res.warnings,
     ]
   } else {
-    const parsed: unknown = JSON.parse(await file.text())
+    const parsed = await parseJsonFile(file)
     if (format === 'silex') {
       if (!isSilexV3Project(parsed)) {
         throw new Error('Selected file does not look like a Silex V3 website.json project.')

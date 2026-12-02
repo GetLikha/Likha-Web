@@ -326,12 +326,19 @@ export async function projectSave(request: Request, env: Env, auth: Authenticate
   // Compute net storage after pruning versions older than the 10-version window so saves near quota succeed cleanly.
   const underQuota = '(SELECT COALESCE(SUM(bytes),0) FROM project_versions)-(SELECT COALESCE(SUM(bytes),0) FROM project_versions WHERE project_id=? AND revision<=?)+?<=?'
   const mutation = expected === 0
-    ? env.DB.prepare(
-      `INSERT INTO projects(id,owner_id,org_id,name,revision,updated_at,operation_id,overview_heading,overview_excerpt,page_count) SELECT ?,?,?,?,1,?,?,?,?,? WHERE (SELECT COUNT(*) FROM projects WHERE owner_id=? AND org_id IS NULL)<? AND ${underQuota} ON CONFLICT(id) DO NOTHING`,
-    ).bind(
-      id, ownerId, targetOrgId, name, updated, operation, heading, excerpt, pages,
-      ownerId, limit(env.MAX_SITES_PER_USER, 3, 5), id, expected + 1 - HISTORY, bytes, quota,
-    )
+    ? (targetOrgId
+      ? env.DB.prepare(
+        `INSERT INTO projects(id,owner_id,org_id,name,revision,updated_at,operation_id,overview_heading,overview_excerpt,page_count) SELECT ?,?,?,?,1,?,?,?,?,? WHERE (SELECT COUNT(*) FROM projects WHERE org_id=?)<? AND ${underQuota} ON CONFLICT(id) DO NOTHING`,
+      ).bind(
+        id, ownerId, targetOrgId, name, updated, operation, heading, excerpt, pages,
+        targetOrgId, 10, id, expected + 1 - HISTORY, bytes, quota,
+      )
+      : env.DB.prepare(
+        `INSERT INTO projects(id,owner_id,org_id,name,revision,updated_at,operation_id,overview_heading,overview_excerpt,page_count) SELECT ?,?,?,?,1,?,?,?,?,? WHERE (SELECT COUNT(*) FROM projects WHERE owner_id=? AND org_id IS NULL)<? AND ${underQuota} ON CONFLICT(id) DO NOTHING`,
+      ).bind(
+        id, ownerId, targetOrgId, name, updated, operation, heading, excerpt, pages,
+        ownerId, limit(env.MAX_SITES_PER_USER, 3, 5), id, expected + 1 - HISTORY, bytes, quota,
+      ))
     : env.DB.prepare(
       `UPDATE projects SET name=?,revision=revision+1,updated_at=?,operation_id=?,overview_heading=?,overview_excerpt=?,page_count=? WHERE id=? AND owner_id=? AND revision=? AND ${underQuota}`,
     ).bind(

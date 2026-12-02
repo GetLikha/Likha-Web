@@ -85,16 +85,18 @@ export async function githubCallback(request: Request, env: Env): Promise<Respon
   if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
     throw new HttpError(503, 'GitHub sign-in has not been configured.')
   }
+  await rate(env, `github-callback:${request.headers.get('cf-connecting-ip') || 'local'}`, 30, 3600)
   const url = new URL(request.url)
   const state = url.searchParams.get('state') || ''
   const code = url.searchParams.get('code') || ''
-  if (!/^[a-zA-Z0-9_-]{43}$/.test(state) || !code || code.length > 4096) {
+  const oauthCookie = readCookie(request, env, 'oauth')
+  if (!/^[a-zA-Z0-9_-]{43}$/.test(state) || !code || code.length > 4096 || !oauthCookie) {
     throw new HttpError(400, 'GitHub authorization was cancelled or invalid. Start again.')
   }
 
   const flow = await env.DB.prepare(
     'DELETE FROM oauth_states WHERE state_hash=? AND browser_hash=? AND expires_at>? RETURNING *',
-  ).bind(await hash(state), await hash(readCookie(request, env, 'oauth')), now()).first<{
+  ).bind(await hash(state), await hash(oauthCookie), now()).first<{
     verifier: string
     invite_hash: string
     user_id: string | null
@@ -105,19 +107,29 @@ export async function githubCallback(request: Request, env: Env): Promise<Respon
   }
   const requestedScopes = await unseal(env, flow.verifier, `github:${state}`)
 
-  const exchanged = await fetch('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'Likha-Web' },
-    body: JSON.stringify({
-      client_id: env.GITHUB_CLIENT_ID,
-      client_secret: env.GITHUB_CLIENT_SECRET,
-      code,
-      redirect_uri: `${origin(env)}/api/auth/github/callback`,
-    }),
-    signal: AbortSignal.timeout(10_000),
-  })
+  let exchanged: Response
+  try {
+    exchanged = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'Likha-Web' },
+      body: JSON.stringify({
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
+        code,
+        redirect_uri: `${origin(env)}/api/auth/github/callback`,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    })
+  } catch {
+    throw new HttpError(502, 'Could not reach GitHub to finish sign-in. Please try again.')
+  }
   if (!exchanged.ok) throw new HttpError(400, 'GitHub could not complete this authorization. Start again.')
-  const tokenData = await exchanged.json() as { access_token?: string; scope?: string }
+  let tokenData: { access_token?: string; scope?: string }
+  try {
+    tokenData = await exchanged.json() as { access_token?: string; scope?: string }
+  } catch {
+    throw new HttpError(502, 'GitHub returned an unreadable token response.')
+  }
   if (typeof tokenData.access_token !== 'string' || !tokenData.access_token) {
     throw new HttpError(400, 'GitHub returned an invalid token response.')
   }
@@ -127,13 +139,30 @@ export async function githubCallback(request: Request, env: Env): Promise<Respon
     Accept: 'application/vnd.github+json',
     'User-Agent': 'Likha-Web',
   }
-  const [userRes, emailsRes] = await Promise.all([
-    fetch('https://api.github.com/user', { headers: ghHeaders, signal: AbortSignal.timeout(10_000) }),
-    fetch('https://api.github.com/user/emails', { headers: ghHeaders, signal: AbortSignal.timeout(10_000) }),
-  ])
+  let userRes: Response
+  let emailsRes: Response
+  try {
+    [userRes, emailsRes] = await Promise.all([
+      fetch('https://api.github.com/user', { headers: ghHeaders, signal: AbortSignal.timeout(10_000) }),
+      fetch('https://api.github.com/user/emails', { headers: ghHeaders, signal: AbortSignal.timeout(10_000) }),
+    ])
+  } catch {
+    throw new HttpError(502, 'Could not reach GitHub profile service. Please try again.')
+  }
   if (!userRes.ok || !emailsRes.ok) throw new HttpError(400, 'Could not verify your GitHub account profile.')
-  const ghUser = await userRes.json() as { id?: number | string; login?: string }
-  const ghEmails = await emailsRes.json() as Array<{ email?: string; primary?: boolean; verified?: boolean }>
+  let ghUser: { id?: number | string; login?: string }
+  let ghEmails: Array<{ email?: string; primary?: boolean; verified?: boolean }>
+  try {
+    [ghUser, ghEmails] = await Promise.all([
+      userRes.json() as Promise<{ id?: number | string; login?: string }>,
+      emailsRes.json() as Promise<Array<{ email?: string; primary?: boolean; verified?: boolean }>>,
+    ])
+  } catch {
+    throw new HttpError(502, 'GitHub returned an unreadable profile response.')
+  }
+  if (!Array.isArray(ghEmails)) {
+    throw new HttpError(502, 'GitHub returned an invalid email list.')
+  }
   const subject = ghUser.id !== undefined ? String(ghUser.id) : ''
   const loginName = typeof ghUser.login === 'string' && ghUser.login.trim() ? ghUser.login.trim().slice(0, 80) : 'github-user'
   const verifiedPrimary = ghEmails.find(e => e.primary && e.verified && typeof e.email === 'string')
@@ -232,12 +261,18 @@ export async function handleConnectionsRequest(request: Request, env: Env, auth:
       throw new HttpError(400, 'Enter a valid scoped Cloudflare Pages API token.')
     }
 
-    // Verify token works against Cloudflare Pages API before sealing it in D1.
-    const verify = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects?per_page=1`, {
-      headers: { Authorization: `Bearer ${apiToken}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(10_000),
-    })
-    if (!verify.ok) {
+    // Verify token works against Cloudflare Pages API (and returns success: true) before sealing in D1.
+    let verify: Response
+    try {
+      verify = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects?per_page=1`, {
+        headers: { Authorization: `Bearer ${apiToken}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(10_000),
+      })
+    } catch {
+      throw new HttpError(502, 'Could not reach the Cloudflare Pages API. Please try again.')
+    }
+    const verifyJson = await verify.json().catch(() => null) as { success?: boolean } | null
+    if (!verify.ok || !verifyJson || verifyJson.success !== true) {
       throw new HttpError(400, 'Could not verify Cloudflare Pages access with that Account ID and API token.')
     }
 

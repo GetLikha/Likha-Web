@@ -25,7 +25,7 @@ export const MAX_CSS_PLUGIN_BLOCKS = 8
  * stylesheets, or execute legacy script expressions.
  */
 export const UNSAFE_CSS_RE =
-  /(?:javascript|vbscript):|expression\s*\(|@import|<\/style|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:text\/html)/i
+  /(?:javascript|vbscript):|expression\s*\(|@import|<\/style|behavior\s*:|-moz-binding\s*:|url\(\s*['"]?\s*(?:javascript|vbscript|data:(?:text\/html|image\/svg\+xml|application\/))/i
 
 /** HTML element names forbidden in untrusted project markup and embeds. */
 export const FORBIDDEN_HTML_TAGS = [
@@ -95,12 +95,38 @@ export function escapeHtml(value: string): string {
   )
 }
 
+/** Returns true if a string contains ASCII control characters (0x00–0x1F or 0x7F). */
+export function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1F || code === 0x7F) return true
+  }
+  return false
+}
+
+/** Strips ASCII control characters (0x00–0x1F and 0x7F) from untrusted text. */
+export function stripControlChars(value: string): string {
+  let out = ''
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code > 0x1F && code !== 0x7F) out += value[i]
+  }
+  return out
+}
+
+/** Returns true if a hostname targets loopback, RFC1918, link-local, or ULA private space. */
+export function isPrivateHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase()
+  return !host || PRIVATE_HOST_RE.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)
+}
+
 /**
  * Validates that a URL used in HTML attributes or assets uses a safe scheme
  * (`https:`, `http:`, `mailto:`, `tel:`, or base64 raster image `data:`).
- * Rejects entity-encoded schemes (such as `&#` or `&colon;`).
+ * Rejects control characters and entity-encoded schemes (such as `&#` or `&colon;`).
  */
 export function safeUrl(value: string): boolean {
+  if (hasControlChars(value)) return false
   if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z\d+/=]+$/i.test(value)) return true
   if (/&#|&colon;/i.test(value)) return false
   try {

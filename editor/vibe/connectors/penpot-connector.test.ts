@@ -71,7 +71,9 @@ describe('Suite 3: Penpot Importer Connector (v0.1.0)', () => {
     expect(json).not.toContain('expression(alert(1))')
   })
 
-  it('rejects empty Penpot documents with a clear error', () => {
+  it('rejects empty Penpot documents and corrupted .penpot ZIP archives cleanly', () => {
     expect(() => importFromPenpot({ name: 'Empty' })).toThrow(/no pages/i)
+    expect(() => importFromPenpot(new Uint8Array(0))).toThrow(/empty/i)
+    expect(() => importFromPenpot(new Uint8Array([1, 2, 3, 4]))).toThrow(/corrupted|valid ZIP/i)
   })
 })

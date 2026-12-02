@@ -235,10 +235,18 @@ function extractPenpotPayload(input: Uint8Array | Record<string, unknown>): {
   if (!(input instanceof Uint8Array)) {
     return { raw: input, media, warnings }
   }
+  if (input.byteLength === 0) {
+    throw new Error('The selected .penpot file is empty.')
+  }
   if (input.byteLength > MAX_PENPOT_ZIP_BYTES) {
     throw new Error('Penpot archive exceeds the 15 MiB safe import limit.')
   }
-  const files = unzipSync(input)
+  let files: Record<string, Uint8Array>
+  try {
+    files = unzipSync(input)
+  } catch {
+    throw new Error('This .penpot file is corrupted or is not a valid ZIP archive.')
+  }
   const fileNames = Object.keys(files)
 
   // Extract supported raster images from `objects/` or `media/` inside the .penpot ZIP.

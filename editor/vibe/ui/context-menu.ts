@@ -189,7 +189,9 @@ export function attachContextMenuAndShortcuts(editor: Editor, callbacks: Context
   }
 
   const openAt = (clientX: number, clientY: number) => {
-    const items = buildMenuItems(editor, clipboard, callbacks, { x: clientX, y: clientY })
+    const safeX = Number.isFinite(clientX) ? clientX : 24
+    const safeY = Number.isFinite(clientY) ? clientY : 24
+    const items = buildMenuItems(editor, clipboard, callbacks, { x: safeX, y: safeY })
     menu.replaceChildren()
     items.forEach(item => {
       const btn = document.createElement('button')

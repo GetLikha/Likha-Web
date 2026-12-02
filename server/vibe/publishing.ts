@@ -12,16 +12,20 @@ import { Authenticated, Env, HttpError, body, json, now } from './types'
 import { rate } from './session'
 import { resolveProjectAccess } from './collaboration'
 import { readProviderConnection } from './github-auth'
+import { isPrivateHost, utf8ByteLength } from '../../editor/vibe/shared/security'
 
 const MAX_PUBLISH_FILES = 60
 const MAX_PUBLISH_BYTES = 4 * 1024 * 1024
 const MAX_DEPLOYMENTS_PER_SITE = 20
+const MAX_MOTION_JS_BYTES = 12 * 1024
 
 const SAFE_PUBLISH_PATH_RE = /^(?:[a-zA-Z0-9._-]+\/)*[a-zA-Z0-9._-]+$/
 const ALLOWED_PUBLISH_FILE_RE = /^(?:_headers|_redirects|CNAME|robots\.txt|assets\/likha-motion\.js|.+\.(?:html|css|txt|png|jpe?g|webp|gif))$/i
 const GH_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/
-const BRANCH_RE = /^[a-zA-Z0-9._/-]{1,80}$/
+const BRANCH_RE = /^(?![-/])(?!.*\/\/)(?!.*\.\.)(?!.*\.lock$)[a-zA-Z0-9._/-]{1,80}(?<!\/)$/
 const CF_PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,57}$/
+const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/
+const UNSAFE_MOTION_JS_RE = /\b(?:eval|Function|fetch|XMLHttpRequest|WebSocket|sendBeacon|import|document\.cookie|localStorage|sessionStorage)\b/
 
 export interface PublishFileEntry {
   content: string
@@ -38,9 +42,12 @@ export function validatePublishFiles(raw: unknown): Record<string, PublishFileEn
     throw new HttpError(400, `Publish bundle must contain between 1 and ${MAX_PUBLISH_FILES} files.`)
   }
   let totalBytes = 0
-  const validated: Record<string, PublishFileEntry> = {}
+  const validated: Record<string, PublishFileEntry> = Object.create(null) as Record<string, PublishFileEntry>
   for (const [rawPath, value] of entries) {
     const filePath = rawPath.trim()
+    if (['__proto__', 'constructor', 'prototype'].includes(filePath)) {
+      throw new HttpError(400, 'Unsafe publish file key.')
+    }
     if (
       !SAFE_PUBLISH_PATH_RE.test(filePath)
       || filePath.includes('..')
@@ -57,7 +64,19 @@ export function validatePublishFiles(raw: unknown): Record<string, PublishFileEn
       throw new HttpError(400, `Missing content for ${filePath}.`)
     }
     const encoding = obj.encoding === 'base64' ? 'base64' : 'utf-8'
-    totalBytes += obj.content.length
+    if (encoding === 'base64') {
+      const compact = obj.content.replace(/\s+/g, '')
+      if (compact.length % 4 !== 0 || !BASE64_RE.test(compact)) {
+        throw new HttpError(400, `Invalid base64 payload for ${filePath}.`)
+      }
+    }
+    // Prevent arbitrary attacker-supplied JS from being smuggled through the allowlisted motion runtime path.
+    if (filePath.toLowerCase() === 'assets/likha-motion.js') {
+      if (encoding !== 'utf-8' || utf8ByteLength(obj.content) > MAX_MOTION_JS_BYTES || UNSAFE_MOTION_JS_RE.test(obj.content)) {
+        throw new HttpError(400, 'assets/likha-motion.js failed static safety validation.')
+      }
+    }
+    totalBytes += utf8ByteLength(obj.content)
     if (totalBytes > MAX_PUBLISH_BYTES) {
       throw new HttpError(413, 'Publish bundle exceeds the 4 MiB direct-publish limit.')
     }
@@ -70,17 +89,21 @@ export function validatePublishFiles(raw: unknown): Record<string, PublishFileEn
 }
 
 async function ghFetch(token: string, url: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'Likha-Web',
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init.headers || {}),
-    },
-    signal: AbortSignal.timeout(15_000),
-  })
+  try {
+    return await fetch(url, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'Likha-Web',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.headers || {}),
+      },
+      signal: AbortSignal.timeout(15_000),
+    })
+  } catch {
+    throw new HttpError(502, 'Could not reach GitHub API (network error or timeout). Please retry.')
+  }
 }
 
 async function publishToGitHub(
@@ -137,9 +160,10 @@ async function publishToGitHub(
   })
   if (!updateRef.ok) throw new Error(`Failed updating GitHub branch "${target.branch}" (HTTP ${updateRef.status}).`)
 
+  const isRootPagesRepo = target.repo.toLowerCase() === `${target.owner.toLowerCase()}.github.io`
   const liveUrl = target.customDomain
     ? `https://${target.customDomain}`
-    : `https://${target.owner.toLowerCase()}.github.io/${target.repo}/`
+    : (isRootPagesRepo ? `https://${target.owner.toLowerCase()}.github.io/` : `https://${target.owner.toLowerCase()}.github.io/${target.repo}/`)
   return { commitSha: newCommit.sha, url: liveUrl }
 }
 
@@ -154,22 +178,34 @@ async function publishToCloudflarePages(
   for (const [filePath, entry] of Object.entries(files)) {
     const key = `/${filePath}`
     manifest[key] = filePath
-    const blob = entry.encoding === 'base64'
-      ? new Blob([Uint8Array.from(atob(entry.content), c => c.charCodeAt(0))])
-      : new Blob([entry.content], { type: 'text/plain;charset=utf-8' })
+    let blob: Blob
+    if (entry.encoding === 'base64') {
+      try {
+        blob = new Blob([Uint8Array.from(atob(entry.content), c => c.charCodeAt(0))])
+      } catch {
+        throw new Error(`Invalid base64 binary payload for ${filePath}.`)
+      }
+    } else {
+      blob = new Blob([entry.content], { type: 'text/plain;charset=utf-8' })
+    }
     form.append(filePath, blob, filePath)
   }
   form.append('manifest', JSON.stringify(manifest))
 
-  const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(target.project)}/deployments`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
-      signal: AbortSignal.timeout(20_000),
-    },
-  )
+  let res: Response
+  try {
+    res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/pages/projects/${encodeURIComponent(target.project)}/deployments`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+        signal: AbortSignal.timeout(20_000),
+      },
+    )
+  } catch {
+    throw new Error('Cloudflare Pages API timed out or could not be reached. Please retry.')
+  }
   const payload = await res.json().catch(() => ({})) as {
     success?: boolean
     result?: { id?: string; url?: string }
@@ -196,12 +232,18 @@ export async function handlePublishingRequest(request: Request, env: Env, auth: 
       ghFetch(conn.token, 'https://api.github.com/user/repos?per_page=50&sort=updated&affiliation=owner,organization_member'),
     ])
     if (!reposRes.ok) throw new HttpError(502, 'Could not load repositories from GitHub. Try reconnecting GitHub.')
-    const orgs = orgsRes.ok ? (await orgsRes.json() as Array<{ login: string }>).map(o => o.login) : []
-    const repos = (await reposRes.json() as Array<{ full_name: string; name: string; owner: { login: string }; default_branch?: string; private?: boolean }>)
+    const rawOrgs = orgsRes.ok ? await orgsRes.json().catch(() => []) : []
+    const rawRepos = await reposRes.json().catch(() => null)
+    if (!Array.isArray(rawRepos)) throw new HttpError(502, 'GitHub returned an unexpected repository list format.')
+    const orgs = Array.isArray(rawOrgs)
+      ? (rawOrgs as Array<{ login?: string }>).filter(o => typeof o?.login === 'string').map(o => o.login!)
+      : []
+    const repos = (rawRepos as Array<{ full_name?: string; name?: string; owner?: { login?: string }; default_branch?: string; private?: boolean }>)
+      .filter(r => typeof r?.full_name === 'string' && typeof r?.name === 'string' && typeof r?.owner?.login === 'string')
       .map(r => ({
-        fullName: r.full_name,
-        owner: r.owner.login,
-        name: r.name,
+        fullName: r.full_name!,
+        owner: r.owner!.login!,
+        name: r.name!,
         defaultBranch: r.default_branch || 'main',
         private: Boolean(r.private),
       }))
@@ -216,8 +258,8 @@ export async function handlePublishingRequest(request: Request, env: Env, auth: 
     const input = await body(request)
     const repoName = typeof input.name === 'string' ? input.name.trim() : ''
     const orgName = typeof input.org === 'string' ? input.org.trim() : ''
-    if (!GH_NAME_RE.test(repoName)) throw new HttpError(400, 'Enter a valid GitHub repository name.')
-    if (orgName && !GH_NAME_RE.test(orgName)) throw new HttpError(400, 'Invalid GitHub organization name.')
+    if (!GH_NAME_RE.test(repoName) || repoName === '.' || repoName === '..') throw new HttpError(400, 'Enter a valid GitHub repository name.')
+    if (orgName && (!GH_NAME_RE.test(orgName) || orgName === '.' || orgName === '..')) throw new HttpError(400, 'Invalid GitHub organization name.')
     const endpoint = orgName && orgName.toLowerCase() !== conn.accountLabel.toLowerCase()
       ? `https://api.github.com/orgs/${encodeURIComponent(orgName)}/repos`
       : 'https://api.github.com/user/repos'
@@ -226,7 +268,10 @@ export async function handlePublishingRequest(request: Request, env: Env, auth: 
       body: JSON.stringify({ name: repoName, private: Boolean(input.private), auto_init: true, description: 'Published with Likha Web' }),
     })
     if (!res.ok) throw new HttpError(400, `GitHub could not create repository "${repoName}" (HTTP ${res.status}).`)
-    const created = await res.json() as { full_name: string; name: string; owner: { login: string }; default_branch?: string }
+    const created = await res.json().catch(() => null) as { full_name?: string; name?: string; owner?: { login?: string }; default_branch?: string } | null
+    if (!created?.full_name || !created?.name || !created?.owner?.login) {
+      throw new HttpError(502, 'GitHub returned an incomplete repository creation response.')
+    }
     return json({
       repository: {
         fullName: created.full_name,
@@ -276,8 +321,8 @@ export async function handlePublishingRequest(request: Request, env: Env, auth: 
       const customDomain = typeof input.customDomain === 'string'
         ? input.customDomain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')
         : ''
-      if (customDomain && !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(customDomain)) {
-        throw new HttpError(400, 'Enter a valid custom domain hostname (e.g. cafe.example.com).')
+      if (customDomain && (isPrivateHost(customDomain) || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(customDomain))) {
+        throw new HttpError(400, 'Enter a valid public custom domain hostname (e.g. cafe.example.com).')
       }
 
       let targetOwner = ''

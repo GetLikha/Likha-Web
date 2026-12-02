@@ -2,22 +2,27 @@
 
 Living checkpoint for whoever continues Likha Web development (human or AI agent). Read this together with [`devs/AGENT.md`](../AGENT.md) and [`ROADMAP.md`](ROADMAP.md) before starting work. Update it before ending every substantial session.
 
-**Last updated:** 2026-12-01 (Milestone 4.1 — Smooth Mode Transitions, Likha Crimson/Gold Branding & Modular Plugin Ecosystem)
-**Current milestone:** Milestone 4.1 complete in code & tested locally → Ready for Milestone 4.2 / Milestone 5
-**Active branch:** `antigravity/m4-1-plugins-and-polish`
+**Last updated:** 2026-12-01 (Milestone 4.2 — Deep Bug Hunt, Security Hardening & Error-Handling Audit)
+**Current milestone:** Milestone 4.2 complete & verified → Ready for Milestone 5 (Cloudflare Free-Tier Guardrails)
+**Active branch:** `antigravity/m4-2-security-and-bug-audit`
 
-## Verification Baseline (Milestone 4.1)
+## Verification Baseline (Milestone 4.2)
 
 | Check | Result |
 | :--- | :--- |
 | `npm run security:secrets` | Pass (0 secret signatures) |
 | `npm run typecheck` (`tsconfig.vibe.json` + `tsconfig.platform.json`) | Pass (0 errors; `editor/vibe/` clean under `--strict`) |
 | `npm run lint` (i18n sync + strict ESLint on `editor/vibe/**` & `server/vibe/**`) | Pass (0 errors, 0 warnings) |
-| `npm test -- --runInBand` (Jest) | Pass — **56 suites / 264 tests** (including 4 new connector suites: Silex, GrapesJS, Penpot, AI/Chrome Gemini Nano) |
-| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (Organizations + Brevo invite emails, GitHub OAuth, Direct Publishing, Collaboration) |
-| `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass (emits `plugins.html` alongside `editor.html`, `dashboard.html`, `signin.html`, `index.html`) |
-| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (148.80 KiB / 36.69 KiB gzipped) |
+| `npm test -- --runInBand` (Jest) | Pass — **57 suites / 268 tests** (including `shared/security.test.ts` and all 4 connector suites) |
+| `npm run test:platform` (`workerd` + D1 + `CollabRoom` Durable Object) | Pass — **28 / 28 tests** (including malicious `likha-motion.js`, invalid base64, bad Git ref, private `customDomain`, and atomic invite race hardening) |
+| `npm run build` (Webpack production bundle → `dist/vibe/`) | Pass |
+| `npm run build:platform` (Wrangler dry-run with `COLLAB_ROOM` Durable Object) | Pass (155.44 KiB / 38.34 KiB gzipped) |
 | `npm run benchmark:bundles` | Pass → `devs/benchmarks/vibe-bundle.json` |
+
+## Completed in Milestone 4.2
+
+- **Security Hardening (15 vulnerabilities patched, V1–V15 — Issue `#22`):** Hardened `crypto.ts` (`unseal` IV/tag checks, chunked `base64url`, `readCookie` bounds), `shared/security.ts` (`data:image/svg+xml` CSS block, `hasControlChars`/`stripControlChars`, `isPrivateHost`), `public/vibe-headers` (COOP/CORP/X-Permitted-Cross-Domain-Policies), `collab-room.ts` (`x-collab-internal` guard, 40-socket room cap, presence scrub), `collaboration.ts` & `organizations.ts` (atomic single-use invite redemption preventing TOCTOU races), `github-auth.ts` (callback rate limit, empty-cookie short-circuit, Cloudflare `success: true` check), and `publishing.ts` (static JS safety check on `assets/likha-motion.js`, prototype-key/base64 validation, strict Git ref regex, private `customDomain` block).
+- **Bugs Squashed (10 bugs, B1–B10) & Error-Handling Hardened (15 paths, E1–E15):** Fixed org-scoped site creation quota, root `owner.github.io` Pages URL, UTF-8 byte counting, Durable Object zombie socket close, duplicate `:root` token rules on Silex/GrapesJS exports, corrupt `.penpot` ZIP handling, floating AI card unmount race, and wrapped all upstream GitHub/Cloudflare/AI/cron/WebSocket I/O in explicit timeout and JSON error handlers.
 
 ## Completed in Milestone 4.1
 
