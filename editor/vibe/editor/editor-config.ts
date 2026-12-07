@@ -11,6 +11,7 @@ import { blocksPlugin } from '~/editor/grapesjs/blocks'
 import bodyRemap from '~/editor/grapesjs/body-remap'
 import cssProps from '~/editor/grapesjs/css-props'
 import { semanticPlugin } from '~/editor/grapesjs/semantic'
+import { createSilexCorePlugins } from './silex-plugins-adapter'
 import { BUILTIN_DEVICES } from '../breakpoints'
 import { addRemoteImageAsset, extractUploadFiles, uploadImageAssets } from '../asset-manager'
 import { DEFAULT_EMBED_SANDBOX, safeEmbedSandbox, safeEmbedUrl } from '../custom-html'
@@ -63,7 +64,10 @@ export function createGrapesEditor(callbacks: EditorInitCallbacks): Editor {
               dimension: 'Size',
               typography: 'Typography',
               decorations: 'Appearance',
-              flex: 'Flex & grid',
+              flex: 'Flex',
+              grid: 'Grid',
+              object: 'Object',
+              list: 'List',
               position: 'Position & overflow',
               extra: 'Effects',
             },
@@ -122,17 +126,6 @@ export function createGrapesEditor(callbacks: EditorInitCallbacks): Editor {
           properties: [
             'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
             { property: 'aspect-ratio', type: 'base' },
-            {
-              property: 'object-fit',
-              type: 'select',
-              defaults: 'fill',
-              options: [
-                { id: 'fill', label: 'Fill' },
-                { id: 'cover', label: 'Cover' },
-                { id: 'contain', label: 'Contain' },
-                { id: 'none', label: 'None' },
-              ],
-            },
             'margin', 'padding',
           ],
         },
@@ -210,10 +203,16 @@ export function createGrapesEditor(callbacks: EditorInitCallbacks): Editor {
         },
         {
           id: 'flex',
-          name: 'Flex & grid',
+          name: 'Flex',
           open: false,
           properties: [
-            'flex-direction', 'justify-content', 'align-items',
+            'flex-direction', 'flex-wrap', 'justify-content', 'align-items', 'align-content',
+            { property: 'row-gap', type: 'integer', units: ['px', 'rem', '%'] },
+            { property: 'column-gap', type: 'integer', units: ['px', 'rem', '%'] },
+            'flex-grow',
+            { property: 'flex-shrink', type: 'number', defaults: '1', min: 0 },
+            'flex-basis',
+            'order',
             {
               property: 'align-self',
               type: 'select',
@@ -226,9 +225,13 @@ export function createGrapesEditor(callbacks: EditorInitCallbacks): Editor {
                 { id: 'stretch', label: 'Stretch' },
               ],
             },
-            'flex-wrap', 'flex-grow',
-            { property: 'flex-shrink', type: 'number', defaults: '1', min: 0 },
-            'order',
+          ],
+        },
+        {
+          id: 'grid',
+          name: 'Grid',
+          open: false,
+          properties: [
             { property: 'grid-template-columns', type: 'base' },
             { property: 'grid-template-rows', type: 'base' },
             { property: 'grid-column', type: 'base' },
@@ -296,6 +299,7 @@ export function createGrapesEditor(callbacks: EditorInitCallbacks): Editor {
       bodyRemap,
       cssProps,
       semanticPlugin,
+      ...createSilexCorePlugins({ onNotify: callbacks.onNotify }),
       forms,
     ],
     pluginsOpts: {

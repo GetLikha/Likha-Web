@@ -9,7 +9,7 @@ module.exports = {
   devtool: false,
   entry: { main: './editor/vibe/index.ts', home: './editor/vibe/home.ts', dashboard: './editor/vibe/dashboard.ts', plugins: './editor/vibe/plugins.ts', signin: './editor/vibe/signin.ts', admin: './editor/vibe/admin.ts' },
   output: { path: path.resolve(__dirname, 'dist/vibe'), filename: 'js/[name].[contenthash:8].js', publicPath: '/', clean: true },
-  resolve: { extensions: ['.ts', '.js'], alias: { '~/editor': path.resolve(__dirname, 'editor') } },
+  resolve: { extensions: ['.ts', '.js'], alias: { '~/editor': path.resolve(__dirname, 'editor'), '~/common': path.resolve(__dirname, 'common') } },
   module: { rules: [
     { test: /\.ts$/, loader: 'ts-loader', options: { transpileOnly: true } },
     { test: /\.scss$/, use: [MiniCssExtractPlugin.loader, 'css-loader', { loader: 'sass-loader', options: { sassOptions: { quietDeps: true } } }] },

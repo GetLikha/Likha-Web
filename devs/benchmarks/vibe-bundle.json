@@ -3,8 +3,8 @@
   "measurements": {
     "index.html": {
       "htmlBytes": 36991,
-      "initialJavaScriptBytes": 16275,
-      "initialAssetBytes": 75601,
+      "initialJavaScriptBytes": 16290,
+      "initialAssetBytes": 75616,
       "files": [
         {
           "path": "css/home.14541d67.css",
@@ -12,9 +12,9 @@
           "gzipBytes": 12086
         },
         {
-          "path": "js/runtime.4d8a1d77.js",
-          "bytes": 3040,
-          "gzipBytes": 1598
+          "path": "js/runtime.1beedbd1.js",
+          "bytes": 3055,
+          "gzipBytes": 1609
         },
         {
           "path": "js/home.4c4253c4.js",
@@ -25,8 +25,8 @@
     },
     "dashboard.html": {
       "htmlBytes": 4930,
-      "initialJavaScriptBytes": 55378,
-      "initialAssetBytes": 76484,
+      "initialJavaScriptBytes": 55393,
+      "initialAssetBytes": 76499,
       "files": [
         {
           "path": "css/dashboard.d932a856.css",
@@ -34,9 +34,9 @@
           "gzipBytes": 5129
         },
         {
-          "path": "js/runtime.4d8a1d77.js",
-          "bytes": 3040,
-          "gzipBytes": 1598
+          "path": "js/runtime.1beedbd1.js",
+          "bytes": 3055,
+          "gzipBytes": 1609
         },
         {
           "path": "js/941.b5974cb1.js",
@@ -52,8 +52,8 @@
     },
     "editor.html": {
       "htmlBytes": 16437,
-      "initialJavaScriptBytes": 1481725,
-      "initialAssetBytes": 1594553,
+      "initialJavaScriptBytes": 1482383,
+      "initialAssetBytes": 1595211,
       "files": [
         {
           "path": "css/main.404fa4f9.css",
@@ -61,9 +61,9 @@
           "gzipBytes": 22148
         },
         {
-          "path": "js/runtime.4d8a1d77.js",
-          "bytes": 3040,
-          "gzipBytes": 1598
+          "path": "js/runtime.1beedbd1.js",
+          "bytes": 3055,
+          "gzipBytes": 1609
         },
         {
           "path": "js/editor-engine.21a13619.js",
@@ -91,9 +91,9 @@
           "gzipBytes": 16224
         },
         {
-          "path": "js/main.44130ee8.js",
-          "bytes": 220110,
-          "gzipBytes": 64956
+          "path": "js/main.4a6dd6dd.js",
+          "bytes": 220753,
+          "gzipBytes": 65268
         }
       ]
     }

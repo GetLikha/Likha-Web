@@ -26,7 +26,7 @@ import {
   RectSnapshot,
   triggerMotionClass,
 } from './ui/motion'
-import { createOnboardingTour, shouldAutoStartTour } from './ui/onboarding-tour'
+import type { OnboardingTourController } from './ui/onboarding-tour'
 import { installIcons } from './ui/icons'
 import { bindInspectorTabs, bindPropertySearch, bindRailKeyboard, configureInspector } from './ui/inspector'
 import { attachContextMenuAndShortcuts, wrapInContainer } from './ui/context-menu'
@@ -84,7 +84,7 @@ let selectionFrame: number | undefined
 let pendingViewportRect: RectSnapshot | null = null
 let propertySearch: ReturnType<typeof bindPropertySearch> | undefined
 let simpleMode: ReturnType<typeof createSimpleModeController> | undefined
-let onboardingTour: ReturnType<typeof createOnboardingTour> | undefined
+let onboardingTour: OnboardingTourController | undefined
 let frozen: FrozenEditorIntegrations | undefined
 let previewController: PreviewController | undefined
 let projectDialogs: ProjectDialogs
@@ -840,7 +840,7 @@ async function start(): Promise<void> {
     openProject,
     createProject,
     exportProject,
-    replayTour: () => onboardingTour?.start(0),
+    replayTour: () => { void startOnboardingTour() },
   })
   bindControls()
   bindEditorPalette({
@@ -855,7 +855,7 @@ async function start(): Promise<void> {
     fitCanvas,
     updateSelection,
     closeMobilePanels,
-    replayTour: () => onboardingTour?.start(0),
+    replayTour: () => { void startOnboardingTour() },
     onError: ui.report,
   })
 
@@ -901,14 +901,31 @@ async function start(): Promise<void> {
   const account = currentAccount()
   if (account) frozen.connectCloudFeatures(account)
 
-  onboardingTour = createOnboardingTour({
-    onFinish: outcome => {
-      ui.notify(outcome === 'completed' ? 'Tour complete — happy building!' : 'Tutorial skipped. You can replay it anytime from Website options.')
-    },
-  })
-  if (shouldAutoStartTour() && !suppressTour) {
-    setTimeout(() => onboardingTour?.start(0), 380)
+  if (!suppressTour) {
+    setTimeout(() => {
+      void import('./ui/onboarding-tour').then(({ createOnboardingTour, shouldAutoStartTour }) => {
+        if (!shouldAutoStartTour()) return
+        onboardingTour ??= createOnboardingTour({
+          onFinish: outcome => {
+            ui.notify(outcome === 'completed' ? 'Tour complete — happy building!' : 'Tutorial skipped. You can replay it anytime from Website options.')
+          },
+        })
+        onboardingTour.start(0)
+      })
+    }, 380)
   }
+}
+
+async function startOnboardingTour(): Promise<void> {
+  if (!onboardingTour) {
+    const { createOnboardingTour } = await import('./ui/onboarding-tour')
+    onboardingTour = createOnboardingTour({
+      onFinish: outcome => {
+        ui.notify(outcome === 'completed' ? 'Tour complete — happy building!' : 'Tutorial skipped. You can replay it anytime from Website options.')
+      },
+    })
+  }
+  onboardingTour.start(0)
 }
 
 start().catch(error => {
