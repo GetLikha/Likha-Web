@@ -2,7 +2,7 @@
 
 ## 1. Project Mission & Core Philosophy
 
-**Likha Web** (`https://github.com/GetLikha/Likha-Web`) is a lightweight, open-source, mobile-first visual website builder based on **Silex** and **GrapesJS** (`AGPL-3.0-only`).
+**Likha Web** (`https://github.com/GetLikha/Likha-Web`, `AGPL-3.0-only`) is a lightweight, open-source, mobile-first visual website builder based on **Silex** (`AGPL-3.0-only`) and **GrapesJS** (`BSD-3-Clause`), with third-party dependencies and plugins governed by their own respective licenses.
 
 **Core philosophy:**
 - **Reliability before features.**
@@ -19,9 +19,9 @@ We would rather spend six months to over a year building a rock-solid, dependabl
 
 Likha Web's long-term engineering goal is to stay **leaner, cleaner, more maintainable, and less unnecessarily custom** by reusing proven upstream Silex, GrapesJS, and compatible open-source implementations wherever practical—without a wholesale rewrite, without breaking backward compatibility or existing projects, and without compromising Likha's product identity.
 
-- **Open-source before custom:** Before building a new custom system, evaluate 2–3 maintained FOSS candidates against maintenance activity, `AGPL-3.0-only` compatibility, security, API stability, GrapesJS/Silex/Cloudflare compatibility, bundle size, and upgrade cost. Do not add dependencies merely to replace a few lines of stable code.
+- **Open-source before custom:** Before building a new custom system, evaluate 2–3 maintained FOSS candidates against maintenance activity and project health, security and API stability, GrapesJS/Silex/Cloudflare compatibility, bundle size and upgrade cost, and each candidate's actual license, licensing obligations, redistribution requirements, and compatibility with Likha's `AGPL-3.0-only` licensing, distribution model, and intended usage. Do not make unsupported legal conclusions—flag uncertain licensing questions for owner/legal review. Do not add dependencies merely to replace a few lines of stable code.
 - **Keep upstream clean and pinned:** Keep upstream Silex (`editor/grapesjs/*`, `grapesjs-plugins/*`) as close to upstream as practical and track exact immutable commit SHAs (currently `b159d24303b64923157ec77eaf68122a29e4ed46`) rather than moving branches. Isolate Likha-specific behavior in thin adapters under `editor/vibe/editor/`.
-- **Silex monorepo plugins:** `grapesjs-symbols`, `grapesjs-css-variables`, `grapesjs-ai-capabilities`, and `grapesjs-data-source` live in the Silex monorepo (`grapesjs-plugins/*/src`); their standalone `@silexlabs/*` npm packages are frozen. Consume maintained monorepo source via thin adapters and explicitly test runtime compatibility with Likha's pinned `grapesjs` (`0.23.9`, since upstream declares `<0.23.0`).
+- **Silex monorepo plugins & verified licenses:** At pinned Silex commit `b159d24303b64923157ec77eaf68122a29e4ed46`, all 13 `grapesjs-plugins/*` workspace packages declare `AGPL-3.0-only` in `package.json` (10 include a local `AGPL-3.0` `LICENSE` file; `grapesjs-filter-styles`, `grapesjs-keymaps-dialog`, and `grapesjs-loading` rely on `package.json` and root `LICENSE`), and Silex `editor/grapesjs/*` files carry Silex Labs `AGPL-3.0-only` headers (helper/adapter files without headers inherit the repository `AGPL-3.0-only` license unless noted). `grapesjs` (`0.23.9`) is `BSD-3-Clause` (Artur Arseniev); never attribute Silex's `AGPL-3.0-only` license to GrapesJS or unrelated third-party dependencies (`MIT`, `BSD-3-Clause`, `MPL-2.0 OR Apache-2.0`, etc.). `grapesjs-symbols`, `grapesjs-css-variables`, `grapesjs-ai-capabilities`, and `grapesjs-data-source` live in the Silex monorepo (`grapesjs-plugins/*/src`); their standalone `@silexlabs/*` npm packages are frozen. Consume maintained monorepo source via thin adapters and explicitly test runtime compatibility with Likha's pinned `grapesjs` (`0.23.9`, since upstream declares `<0.23.0`).
 - **Document retained custom code:** Whenever custom code is kept over an upstream alternative (e.g., script-disabled canvas security, local static CMS), document the reason clearly.
 
 ### Likha vs. Vibe Boundary
@@ -42,9 +42,10 @@ Never redesign, replace, simplify away, or break:
 ### Plugin Package Distribution (`@getlikha/*` — Stage A / Stage B Separation)
 
 - The six independent `GetLikha/likha-plugin-*` GitHub repositories remain the canonical sources of truth.
-- Distribution uses versioned `@getlikha/*` npm packages (SemVer, aligned 1:1 with GitHub Releases, published via **GitHub Actions OIDC Trusted Publishing** — with automatic provenance on public repos/packages) pinned to exact versions in `Likha-Web/package.json` with a committed lockfile.
+- Distribution uses versioned `@getlikha/*` npm packages (SemVer, aligned 1:1 with GitHub Releases, published via **GitHub Actions OIDC Trusted Publishing**) pinned to exact versions in `Likha-Web/package.json` with a committed `pnpm-lock.yaml`.
+- **npm provenance eligibility:** Automatic npm provenance generation via OIDC Trusted Publishing has strict eligibility requirements—verify current npm documentation at Stage A setup. In particular, automatic provenance requires **both** a **public** GitHub repository and a **public** npm package, execution on a **GitHub-hosted runner** (self-hosted runners are not eligible), `id-token: write` workflow permission, and an exact `package.json` `repository.url` match. Never promise automatic provenance for private repositories, non-public packages, or non-eligible runners.
 - **Strict two-stage separation (each package and stage requires its own GitHub issue and owner approval):**
-  - **Stage A (Publication):** Audit repo, verify license/metadata/tests, configure OIDC Trusted Publishing, pilot-publish, and verify provenance. Publishing does **not** authorize migrating `Likha-Web`.
+  - **Stage A (Publication):** Audit repo, verify license/metadata/tests, configure OIDC Trusted Publishing, pilot-publish, and verify provenance when eligible. Publishing does **not** authorize migrating `Likha-Web`.
   - **Stage B (Migration):** Evaluate one package at a time in `Likha-Web`, verify API/behavior parity, add thin adapters if needed, pass full regression checks, document rollback, and only then remove inline copies.
 
 ---
@@ -84,10 +85,10 @@ These systems return only in **Phase 8 (Community Extensibility)** and **Phase 9
 Never claim a feature "works" or is "complete" simply because code exists or automated unit tests pass. Every status claim in docs, PRs, and summaries must use one of these five exact tiers:
 
 1. **Implemented** — Code exists in the repository.
-2. **Automated-test verified** — Relevant automated Jest (`jsdom`) or Miniflare (`workerd` + D1) tests pass.
-3. **Manually verified** — A human has tested the workflow end-to-end.
-4. **Browser verified** — Tested in an actual browser against a running build.
-5. **Production verified** — Verified in a real deployed environment.
+2. **Automated-test verified** — Relevant automated tests pass, including Jest (`jsdom`/node), Miniflare (`workerd` + D1), and Playwright E2E where applicable. Automated tests alone never qualify as manual, browser-accepted, or production verification.
+3. **Manually verified** — A human has completed and verified the relevant workflow end-to-end.
+4. **Browser verified** — Tested in an actual browser against a running build, with recorded evidence and browser-specific acceptance checks.
+5. **Production verified** — Confirmed in an actual deployed environment.
 
 Never promote a feature to a higher tier without recorded evidence in [`devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md`](devs/testing/CORE-FUNCTIONALITY-CHECKLIST.md).
 
@@ -99,15 +100,15 @@ Never promote a feature to a higher tier without recorded evidence in [`devs/tes
 2. **Single source of truth:** Read [`devs/AGENT.md`](devs/AGENT.md), [`devs/specs/DEVELOPMENT_STATUS.md`](devs/specs/DEVELOPMENT_STATUS.md), and [`devs/specs/ROADMAP.md`](devs/specs/ROADMAP.md) at the start of every session.
 3. **Small, focused changes:** Work on one coherent milestone at a time. Avoid unrelated refactoring and never rewrite entire modules without a demonstrated need.
 4. **Preserve working functionality:** Never silently discard unfinished or experimental work; isolate behind flags and document decisions.
-5. **Tests alongside code:** Write automated tests with every fix or feature, and run relevant verification gates after meaningful changes:
-   - `npm run security:secrets`
-   - `npm run typecheck`
-   - `npm run lint`
-   - `npm test -- --runInBand`
-   - `npm run test:platform`
-   - `npm run build`
-   - `npm run benchmark:bundles`
-   - `npm run test:e2e` (Playwright real-browser suite)
+5. **Tests alongside code:** Write automated tests with every fix or feature, and run relevant verification gates after meaningful changes (this repository uses `pnpm` and a `pnpm` workspace):
+   - `pnpm security:secrets`
+   - `pnpm typecheck`
+   - `pnpm lint`
+   - `pnpm test --runInBand`
+   - `pnpm test:platform`
+   - `pnpm build`
+   - `pnpm benchmark:bundles`
+   - `pnpm test:e2e` (Playwright real-browser suite)
 6. **One GitHub Issue per step (Mandatory):** Create a dedicated GitHub Issue for every distinct step, bug fix, refactor, or documentation update (not just big milestones), and append step-by-step progress comments to that issue as work proceeds so human contributors have a complete engineering trail.
 7. **Strict phase-by-phase testing & approval gate:** For every approved step, capture the baseline, implement only the approved scope, run all required automated verification gates, provide explicit manual verification instructions, and **stop for explicit owner sign-off** before starting the next phase or step.
 8. **Token-efficient engineering:** Reuse existing audits, specs, and checklists instead of re-exploring the repository; prefer targeted file reads over broad scans; keep plans, issue updates, and summaries concise and actionable.
@@ -125,9 +126,9 @@ Before deleting **any** file, directory, or dependency, complete all 10 safeguar
 4. Audit tests, fixtures, and runtime-loaded `public/` assets.
 5. Verify upstream Silex/GrapesJS compatibility impact.
 6. Assess merge/cherry-pick friction against `upstream` (`silexlabs/Silex`).
-7. Preserve all `AGPL-3.0-only` license headers, `LICENSE`, `THANKS.md`, and copyright notices.
+7. Preserve all original copyright notices, license headers (Silex `AGPL-3.0-only`, GrapesJS `BSD-3-Clause`, and third-party dependency notices), `LICENSE`, `THANKS.md`, and attribution requirements.
 8. Document what the code does, why it is unnecessary, and what replaces it.
-9. Run the full verification suite (`security:secrets`, `typecheck`, `lint`, `jest`, `test:platform`, `build`, `benchmark:bundles`, `test:e2e`).
+9. Run the full verification suite (`pnpm security:secrets`, `pnpm typecheck`, `pnpm lint`, `pnpm test --runInBand`, `pnpm test:platform`, `pnpm build`, `pnpm benchmark:bundles`, `pnpm test:e2e`).
 10. Record the exact deleted paths and verification results in the dedicated GitHub issue.
 
 ---
@@ -140,7 +141,7 @@ Before deleting **any** file, directory, or dependency, complete all 10 safeguar
 - Never overwrite unrelated user changes, discard uncommitted work, delete branches, rewrite Git history, or force-push.
 - Keep commits small, descriptive, and reviewable. Separate documentation/planning commits from code commits.
 - Never commit secrets, credentials, tokens, or private user data.
-- Preserve all upstream `AGPL-3.0-only` licensing, copyright notices, and Silex/GrapesJS attributions.
+- Preserve all original copyright notices, license headers, and attribution requirements across Silex (`AGPL-3.0-only`), GrapesJS (`BSD-3-Clause`), and third-party dependencies without misattributing Silex's license to other components.
 
 ---
 

@@ -71,18 +71,22 @@ server/vibe/                                                                  # 
 5. **D1 & Worker invariants (for any touch to `server/vibe/`):**
    - Parameterized `.bind(...)` queries only (zero SQL string interpolation).
    - Every project query must enforce server-side ownership/membership checks.
-   - Every state-changing API route must pass `requireOrigin` + `csrf`.
+   - **Per-protocol request security controls (no blanket exemptions):**
+     - *Browser-originated state-changing requests:* Must retain `requireOrigin` validation and `csrf` token protection (`server/vibe/session.ts`).
+     - *OAuth callbacks* (`/api/auth/google/callback`, `/api/auth/github/callback`): Cross-site GET redirects cannot carry browser CSRF headers; must enforce cryptographic `state` bound to an HTTP-only `oauth` cookie in D1 (`oauth_states`), expiration checks, PKCE `code_verifier` + `nonce` (where OIDC supports them), and rate limiting.
+     - *Webhooks (if introduced):* Must enforce provider cryptographic signature verification, timestamp/nonce replay protection, and bounded payload validation.
+     - *Scheduled or internal tasks* (e.g., Worker `scheduled()` cron handler): Must not be exposed as unauthenticated public HTTP routes; enforce dedicated runtime bindings or internal secret authentication, parameterized D1 queries, and bounded execution controls.
    - Never call `origin(env)` unguarded inside a `catch` block (use `isHttpsOrigin(env)`).
 6. **Modular architecture & layer separation:** Keep modules small and focused (`< 300` lines where practical), with `@fileoverview` headers and TSDoc on exported APIs. Do not add new dialogs/panels/feature wiring into `editor/vibe/index.ts`. Maintain clear separation across four layers: **(1) Upstream** (`grapesjs`, `editor/grapesjs/*`, `grapesjs-plugins/*`), **(2) Vibe reusable engines/adapters**, **(3) Likha product shell**, and **(4) Third-party npm dependencies**.
-7. **Upstream read-only zone & adapter boundary:** Treat `editor/grapesjs/*` and `grapesjs-plugins/*` (pinned to Silex commit `b159d24303b64923157ec77eaf68122a29e4ed46`) as read-only upstream sources. Place Likha-specific behavior in thin adapters under `editor/vibe/editor/` instead of editing upstream files. Never depend on frozen standalone `@silexlabs/*` npm packages; consume monorepo source via adapters and test runtime compatibility against Likha's pinned `grapesjs` (`0.23.9`). Follow the 10-step safe deletion protocol in [`AGENTS.md`](../AGENTS.md) before removing any file or dependency.
+7. **Upstream read-only zone & adapter boundary:** Treat `editor/grapesjs/*` and `grapesjs-plugins/*` (pinned to Silex commit `b159d24303b64923157ec77eaf68122a29e4ed46`, `AGPL-3.0-only` for Silex sources) as read-only upstream sources. Place Likha-specific behavior in thin adapters under `editor/vibe/editor/` instead of editing upstream files. Never depend on frozen standalone `@silexlabs/*` npm packages; consume monorepo source via adapters and test runtime compatibility against Likha's pinned `grapesjs` (`0.23.9`, `BSD-3-Clause`). Follow the 10-step safe deletion protocol in [`AGENTS.md`](../AGENTS.md) before removing any file or dependency.
 8. **Branding & attribution:**
    - Follow Likha Studios branding (`#0038A8` Royal Blue, `#FBD116` Sun Gold, `#CE1126` Crimson, Obsidian & Light Gallery surfaces).
    - Preserve all protected product surfaces (Likha homepage, dashboard, editor UI/UX, Simple/Guided/Advanced modes, Photoshop-style floating AI card UI, and the 6 independent `GetLikha/likha-plugin-*` repos).
    - Never reference third-party proprietary competitors in UI strings, command palette keywords, or code comments.
-   - Always preserve upstream `AGPL-3.0-only` attribution to **Silex** and **GrapesJS**.
+   - Always preserve original copyright notices, license headers, and attribution requirements: **Silex** (`AGPL-3.0-only`), **GrapesJS** (`BSD-3-Clause`), and each third-party dependency's actual license (never attribute Silex's `AGPL-3.0-only` license to GrapesJS or unrelated dependencies).
 9. **Git safety:** Never change the GitHub default branch, never force-push, and never merge into `main` without explicit owner approval.
-10. **Verification gate before reporting work done:**
+10. **Verification gate before reporting work done (`pnpm` workspace commands):**
     ```sh
-    npm run security:secrets && npm run typecheck && npm run lint && npm test -- --runInBand && npm run test:platform && npm run build && npm run benchmark:bundles && npm run test:e2e
+    pnpm security:secrets && pnpm typecheck && pnpm lint && pnpm test --runInBand && pnpm test:platform && pnpm build && pnpm benchmark:bundles && pnpm test:e2e
     ```
-    Automated checks prove **Automated-test verified** only — never claim **Manually verified**, **Browser verified**, or **Production verified** without actual evidence.
+    Automated checks (including Jest, Miniflare, and Playwright E2E) prove **Automated-test verified** only — never claim **Manually verified**, **Browser verified** (which requires recorded browser-specific human acceptance checks), or **Production verified** without actual recorded evidence.
