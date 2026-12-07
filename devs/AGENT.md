@@ -10,19 +10,23 @@
 
 ```text
 editor/vibe/
-├── index.ts                     # /editor bootstrap, autosave, mode switching & canvas fit (~1,140 lines; target for Phase 1 slimming)
+├── index.ts                     # /editor bootstrap, autosave, mode switching & canvas fit (~917 lines; Phase 1 slimming in progress)
 ├── dashboard.ts                 # /dashboard site management entrypoint
 ├── home.ts, home-motion.ts      # / product landing page
 ├── shared/
 │   ├── dom.ts                   # Shared $, element(), downloadBlob() DOM helpers
 │   ├── error-codes.ts           # SINGLE SOURCE OF TRUTH: LW-* error codes, REF-* support IDs, secret-scrubbed support reports
+│   ├── feature-flags.ts         # SINGLE SOURCE OF TRUTH: DOM-free feature flags isolating frozen Phase 8/9 platform features
 │   └── security.ts              # SINGLE SOURCE OF TRUTH: UNSAFE_CSS_RE, safeUrl, safeEmbedUrl, safeEmbedSandbox, escapeHtml
 ├── editor/
 │   ├── dialog-helpers.ts        # Toast notifications, error reporting, accessible <dialog> helpers
 │   ├── editor-config.ts         # GrapesJS init, style sectors, blocks, SVG icons, live attribute guard
 │   ├── dialogs.ts               # Custom CSS, CSS plugins, Embeds, Custom HTML, Breakpoints, Tokens, Remote Asset & CMS dialogs
+│   ├── frozen-integrations.ts   # Lazy-loaded wiring for frozen Phase 8/9 integrations (loaded only when flags enabled)
 │   ├── panels.ts                # Pages, Components, Tokens, CSS Plugins, Assets, CMS & Navigator search panels
-│   └── palette-commands.ts      # Ctrl/Cmd+K command palette registration & canvas shortcut forwarding
+│   ├── palette-commands.ts      # Ctrl/Cmd+K command palette registration & canvas shortcut forwarding
+│   ├── preview-controller.ts    # Live preview iframe & device viewport controller (extracted from index.ts)
+│   └── project-dialogs.ts       # Project create, open, rename & recovery dialogs (extracted from index.ts)
 ├── ui/                          # Focused UI chrome (command-palette, context-menu, error-banner, icons, inspector, motion, onboarding-tour, simple-mode, state-preview, theme)
 └── [core domain modules]        # asset-manager, breakpoints, cms, cms-data, components-manager, css-plugins, custom-css,
                                  # custom-html, dashboard-data, design-tokens, interactions, page-settings, project-format,
@@ -51,7 +55,7 @@ server/vibe/                                                                  # 
 
 - `devs/audits/` — Repository, architecture, documentation, and offline-access audit records.
 - `devs/architecture/` — Technical Decision Records (`PROJECT-FORMAT-TDR.md`, `EXTENSION-ECOSYSTEM-RESEARCH.md`).
-- `devs/testing/` — Structured testing checklists (`CORE-FUNCTIONALITY-CHECKLIST.md`).
+- `devs/testing/` — Structured testing checklists (`CORE-FUNCTIONALITY-CHECKLIST.md`) and Playwright E2E guide (`PLAYWRIGHT.md`; suite in `e2e/core-editor.spec.ts`).
 - `devs/specs/` — Single-source-of-truth status (`DEVELOPMENT_STATUS.md`), roadmap (`ROADMAP.md`), and historical brief (`PROJECT-BRIEF.md`).
 - `devs/guides/` — Developer, deployment, platform-setup, and plugin guides.
 - `devs/archive/` & `devs/upstream/` — Historical records and upstream Silex documentation.
@@ -69,14 +73,16 @@ server/vibe/                                                                  # 
    - Every project query must enforce server-side ownership/membership checks.
    - Every state-changing API route must pass `requireOrigin` + `csrf`.
    - Never call `origin(env)` unguarded inside a `catch` block (use `isHttpsOrigin(env)`).
-6. **Modular architecture:** Keep modules small and focused (`< 300` lines where practical), with `@fileoverview` headers and TSDoc on exported APIs. Do not add new dialogs/panels/feature wiring into `editor/vibe/index.ts`.
-7. **Branding & attribution:**
+6. **Modular architecture & layer separation:** Keep modules small and focused (`< 300` lines where practical), with `@fileoverview` headers and TSDoc on exported APIs. Do not add new dialogs/panels/feature wiring into `editor/vibe/index.ts`. Maintain clear separation across four layers: **(1) Upstream** (`grapesjs`, `editor/grapesjs/*`, `grapesjs-plugins/*`), **(2) Vibe reusable engines/adapters**, **(3) Likha product shell**, and **(4) Third-party npm dependencies**.
+7. **Upstream read-only zone & adapter boundary:** Treat `editor/grapesjs/*` and `grapesjs-plugins/*` (pinned to Silex commit `b159d24303b64923157ec77eaf68122a29e4ed46`) as read-only upstream sources. Place Likha-specific behavior in thin adapters under `editor/vibe/editor/` instead of editing upstream files. Never depend on frozen standalone `@silexlabs/*` npm packages; consume monorepo source via adapters and test runtime compatibility against Likha's pinned `grapesjs` (`0.23.9`). Follow the 10-step safe deletion protocol in [`AGENTS.md`](../AGENTS.md) before removing any file or dependency.
+8. **Branding & attribution:**
    - Follow Likha Studios branding (`#0038A8` Royal Blue, `#FBD116` Sun Gold, `#CE1126` Crimson, Obsidian & Light Gallery surfaces).
+   - Preserve all protected product surfaces (Likha homepage, dashboard, editor UI/UX, Simple/Guided/Advanced modes, Photoshop-style floating AI card UI, and the 6 independent `GetLikha/likha-plugin-*` repos).
    - Never reference third-party proprietary competitors in UI strings, command palette keywords, or code comments.
    - Always preserve upstream `AGPL-3.0-only` attribution to **Silex** and **GrapesJS**.
-8. **Git safety:** Never change the GitHub default branch, never force-push, and never merge into `main` without explicit owner approval.
-9. **Verification gate before reporting work done:**
-   ```sh
-   npm run security:secrets && npm run typecheck && npm run lint && npm test -- --runInBand && npm run test:platform && npm run build
-   ```
-   Automated checks prove **Automated-test verified** only — never claim **Manually verified**, **Browser verified**, or **Production verified** without actual evidence.
+9. **Git safety:** Never change the GitHub default branch, never force-push, and never merge into `main` without explicit owner approval.
+10. **Verification gate before reporting work done:**
+    ```sh
+    npm run security:secrets && npm run typecheck && npm run lint && npm test -- --runInBand && npm run test:platform && npm run build && npm run benchmark:bundles && npm run test:e2e
+    ```
+    Automated checks prove **Automated-test verified** only — never claim **Manually verified**, **Browser verified**, or **Production verified** without actual evidence.

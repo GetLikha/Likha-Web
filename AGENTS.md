@@ -7,10 +7,45 @@
 **Core philosophy:**
 - **Reliability before features.**
 - **Compatibility before customization.**
+- **Upstream & open-source before custom code.**
 - **Documentation before assumptions.**
 - **Testing before releases.**
 
 We would rather spend six months to over a year building a rock-solid, dependable visual website editor than ship dozens of half-verified platform features.
+
+---
+
+## 1.1 Silex-First, GrapesJS-First & Open-Source-Before-Custom Architecture
+
+Likha Web's long-term engineering goal is to stay **leaner, cleaner, more maintainable, and less unnecessarily custom** by reusing proven upstream Silex, GrapesJS, and compatible open-source implementations wherever practical—without a wholesale rewrite, without breaking backward compatibility or existing projects, and without compromising Likha's product identity.
+
+- **Open-source before custom:** Before building a new custom system, evaluate 2–3 maintained FOSS candidates against maintenance activity, `AGPL-3.0-only` compatibility, security, API stability, GrapesJS/Silex/Cloudflare compatibility, bundle size, and upgrade cost. Do not add dependencies merely to replace a few lines of stable code.
+- **Keep upstream clean and pinned:** Keep upstream Silex (`editor/grapesjs/*`, `grapesjs-plugins/*`) as close to upstream as practical and track exact immutable commit SHAs (currently `b159d24303b64923157ec77eaf68122a29e4ed46`) rather than moving branches. Isolate Likha-specific behavior in thin adapters under `editor/vibe/editor/`.
+- **Silex monorepo plugins:** `grapesjs-symbols`, `grapesjs-css-variables`, `grapesjs-ai-capabilities`, and `grapesjs-data-source` live in the Silex monorepo (`grapesjs-plugins/*/src`); their standalone `@silexlabs/*` npm packages are frozen. Consume maintained monorepo source via thin adapters and explicitly test runtime compatibility with Likha's pinned `grapesjs` (`0.23.9`, since upstream declares `<0.23.0`).
+- **Document retained custom code:** Whenever custom code is kept over an upstream alternative (e.g., script-disabled canvas security, local static CMS), document the reason clearly.
+
+### Likha vs. Vibe Boundary
+
+- **Likha** = the user-facing website builder, brand, homepage, dashboard, editor shell, 3 editor modes (**Simple**, **Guided**, **Advanced**), and accounts/cloud infrastructure.
+- **Vibe** = reusable first-party technology, engines, adapters, and utilities powering Likha (e.g., DOM-free security validator, AI core, static exporter, local static CMS).
+- Start Vibe modules as clean **internal modules** under `editor/vibe/shared/` and `editor/vibe/editor/`. Do **not** over-abstract ordinary app logic into premature packages, and do **not** disruptively rename existing paths or project keys (`editor/vibe/`, `server/vibe/`, `vibeCms`, `vibeTokens`, `vibeCustomCss`, `GetLikha/likha-plugin-*`) without an explicit migration adapter.
+
+### Protected Product Surfaces (Non-Negotiable)
+
+Never redesign, replace, simplify away, or break:
+- Likha's **homepage** (`/`) and **dashboard** (`/dashboard`).
+- Likha's **editor UI/UX** (layout, panels, inspector, topbar, styling, motion, responsive behavior, onboarding, keyboard shortcuts).
+- All three editor modes: **Simple**, **Guided**, and **Advanced**.
+- The **Photoshop-style floating AI card UI** (`editor/vibe/editor/ai-assistant.ts`), contextual/topbar AI entry points, and zero-cost-first provider workflow (Chrome Built-in AI / Gemini Nano, opt-in BYOK, local Ollama).
+- All six independent `GetLikha/likha-plugin-{ai,silex,grapesjs,penpot,search,store}` repositories.
+
+### Plugin Package Distribution (`@getlikha/*` — Stage A / Stage B Separation)
+
+- The six independent `GetLikha/likha-plugin-*` GitHub repositories remain the canonical sources of truth.
+- Distribution uses versioned `@getlikha/*` npm packages (SemVer, aligned 1:1 with GitHub Releases, published via **GitHub Actions OIDC Trusted Publishing** — with automatic provenance on public repos/packages) pinned to exact versions in `Likha-Web/package.json` with a committed lockfile.
+- **Strict two-stage separation (each package and stage requires its own GitHub issue and owner approval):**
+  - **Stage A (Publication):** Audit repo, verify license/metadata/tests, configure OIDC Trusted Publishing, pilot-publish, and verify provenance. Publishing does **not** authorize migrating `Likha-Web`.
+  - **Stage B (Migration):** Evaluate one package at a time in `Likha-Web`, verify API/behavior parity, add thin adapters if needed, pass full regression checks, document rollback, and only then remove inline copies.
 
 ---
 
@@ -74,8 +109,26 @@ Never promote a feature to a higher tier without recorded evidence in [`devs/tes
    - `npm run benchmark:bundles`
    - `npm run test:e2e` (Playwright real-browser suite)
 6. **One GitHub Issue per step (Mandatory):** Create a dedicated GitHub Issue for every distinct step, bug fix, refactor, or documentation update (not just big milestones), and append step-by-step progress comments to that issue as work proceeds so human contributors have a complete engineering trail.
-7. **Document architectural decisions:** If a change has significant long-term consequences (e.g., project format, storage schema, extension boundaries), write a Technical Decision Record in `devs/architecture/` before implementing.
-8. **Stop and ask when uncertain:** If requirements are unclear or an action could be destructive, stop and ask the owner.
+7. **Strict phase-by-phase testing & approval gate:** For every approved step, capture the baseline, implement only the approved scope, run all required automated verification gates, provide explicit manual verification instructions, and **stop for explicit owner sign-off** before starting the next phase or step.
+8. **Token-efficient engineering:** Reuse existing audits, specs, and checklists instead of re-exploring the repository; prefer targeted file reads over broad scans; keep plans, issue updates, and summaries concise and actionable.
+9. **Document architectural decisions:** If a change has significant long-term consequences (e.g., project format, storage schema, extension boundaries), write a Technical Decision Record in `devs/architecture/` before implementing.
+10. **Stop and ask when uncertain:** If requirements are unclear or an action could be destructive, stop and ask the owner.
+
+### Continuous Cleanup & 10-Step Safe Deletion Protocol
+
+Codebase cleanup is an ongoing discipline, never a one-time mass deletion. Measure cleanup by **reduced duplication, clearer ownership, fewer unnecessary dependencies, and lower maintenance burden**—not raw line-count reduction. Classify every candidate into one of six categories before acting: **Retain**, **Reuse upstream**, **Consolidate**, **Refactor**, **Remove**, or **Investigate**.
+
+Before deleting **any** file, directory, or dependency, complete all 10 safeguards:
+1. Search the entire repository for direct and indirect references (`grep` / `tsc`).
+2. Inspect static and dynamic `import()` paths.
+3. Audit `package.json` scripts, `webpack*.js`, `tsconfig*.json`, `.github/workflows/ci.yml`, and `jest.config.js`.
+4. Audit tests, fixtures, and runtime-loaded `public/` assets.
+5. Verify upstream Silex/GrapesJS compatibility impact.
+6. Assess merge/cherry-pick friction against `upstream` (`silexlabs/Silex`).
+7. Preserve all `AGPL-3.0-only` license headers, `LICENSE`, `THANKS.md`, and copyright notices.
+8. Document what the code does, why it is unnecessary, and what replaces it.
+9. Run the full verification suite (`security:secrets`, `typecheck`, `lint`, `jest`, `test:platform`, `build`, `benchmark:bundles`, `test:e2e`).
+10. Record the exact deleted paths and verification results in the dedicated GitHub issue.
 
 ---
 
